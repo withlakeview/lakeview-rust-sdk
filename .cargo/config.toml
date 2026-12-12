@@ -11,3 +11,5 @@ incompatible-rust-versions = "fallback"
 # this line; the gate fails when no test ran.
 [build]
 rustflags = ["--cfg", "repo_tests"]
+# The same for rustdoc, so the agent skill's examples (skills/) run as doc tests here.
+rustdocflags = ["--cfg", "repo_tests"]

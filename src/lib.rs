@@ -26,6 +26,13 @@ mod wire;
 #[cfg(all(test, repo_tests))]
 mod tests;
 
+// The agent skill shows the same calls to coding agents, so its examples run as doc
+// tests too. The skill is in the repository and not in the published crate, so the
+// item exists only where `.cargo/config.toml` sets `repo_tests` for rustdoc.
+#[cfg(all(doctest, repo_tests))]
+#[doc = include_str!("../skills/lakeview-rust-sdk/SKILL.md")]
+pub struct SkillExamples;
+
 pub use client::{Client, ClientBuilder, DEFAULT_BASE_URL};
 pub use error::{ApiError, ApiErrorEntry, ApiErrorKind, Error, ErrorCategory};
 pub use exports::{ExportDownload, ExportObject, ExportOutcome, ExportProgress};

@@ -226,6 +226,10 @@ fn test_client() -> Result<lakeview::Client, lakeview::Error> {
 }
 ```
 
+## For coding agents
+
+Install the SDK's agent skill into your project with `npx skills add withlakeview/lakeview-rust-sdk`.
+
 ## Documentation
 
 - Crate reference: [docs.rs/lakeview](https://docs.rs/lakeview)
