@@ -1,0 +1,56 @@
+#![doc = include_str!("../README.md")]
+#![forbid(unsafe_code)]
+#![warn(missing_docs, missing_debug_implementations)]
+
+mod client;
+mod error;
+mod exports;
+mod extras;
+mod generated {
+    pub(crate) mod models;
+    pub(crate) mod params;
+    pub(crate) mod resources;
+}
+mod http;
+mod list;
+mod operations;
+mod secret;
+mod trace;
+mod uploads;
+pub mod webhooks;
+mod wire;
+
+#[cfg(test)]
+mod tests;
+
+pub use client::{Client, ClientBuilder, DEFAULT_BASE_URL};
+pub use error::{ApiError, ApiErrorEntry, ApiErrorKind, Error, ErrorCategory};
+pub use exports::{ExportDownload, ExportObject, ExportOutcome, ExportProgress};
+pub use list::{ListStream, Page};
+pub use operations::{TrackedOperation, DEFAULT_MAX_POLLS};
+pub use secret::{PresignedUrl, Secret};
+pub use uploads::{Upload, UploadProgress, UploadResult};
+
+/// The resources the API returns.
+pub mod models {
+    pub use crate::generated::models::*;
+}
+
+/// The request bodies and filters the calls take.
+pub mod params {
+    pub use crate::generated::params::*;
+}
+
+/// The groups of calls, each reached from a [`Client`] method of the same name.
+pub mod resources {
+    pub use crate::generated::resources::*;
+}
+
+/// What a progress callback asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Flow {
+    /// Go on.
+    Continue,
+    /// Stop after the part or file just finished. An upload can be resumed.
+    Pause,
+}

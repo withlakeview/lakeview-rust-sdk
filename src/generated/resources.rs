@@ -1,0 +1,1786 @@
+// Written by scripts/generate.py from openapi/v1.json and names.json. Do not edit.
+
+#[allow(unused_imports)]
+use super::models::*;
+#[allow(unused_imports)]
+use super::params::*;
+use crate::http::ApiRequest;
+use crate::list::{self, ListStream};
+use crate::wire::{enc, ToWire};
+use crate::{Client, Error};
+
+impl Client {
+    /// The `apiTokens` calls.
+    pub fn api_tokens(&self) -> ApiTokens<'_> {
+        ApiTokens { client: self }
+    }
+
+    /// The `assets` calls.
+    pub fn assets(&self) -> Assets<'_> {
+        Assets { client: self }
+    }
+
+    /// The `audioTracks` calls.
+    pub fn audio_tracks(&self) -> AudioTracks<'_> {
+        AudioTracks { client: self }
+    }
+
+    /// The `capabilities` calls.
+    pub fn capabilities(&self) -> Capabilities<'_> {
+        Capabilities { client: self }
+    }
+
+    /// The `exports` calls.
+    pub fn exports(&self) -> Exports<'_> {
+        Exports { client: self }
+    }
+
+    /// The `fieldSchemas` calls.
+    pub fn field_schemas(&self) -> FieldSchemas<'_> {
+        FieldSchemas { client: self }
+    }
+
+    /// The `folders` calls.
+    pub fn folders(&self) -> Folders<'_> {
+        Folders { client: self }
+    }
+
+    /// The `imports` calls.
+    pub fn imports(&self) -> Imports<'_> {
+        Imports { client: self }
+    }
+
+    /// The `liveStreams` calls.
+    pub fn live_streams(&self) -> LiveStreams<'_> {
+        LiveStreams { client: self }
+    }
+
+    /// The `operations` calls.
+    pub fn operations(&self) -> Operations<'_> {
+        Operations { client: self }
+    }
+
+    /// The `renditions` calls.
+    pub fn renditions(&self) -> Renditions<'_> {
+        Renditions { client: self }
+    }
+
+    /// The `screenings` calls.
+    pub fn screenings(&self) -> Screenings<'_> {
+        Screenings { client: self }
+    }
+
+    /// The `search` calls.
+    pub fn search(&self) -> Search<'_> {
+        Search { client: self }
+    }
+
+    /// The `stats` calls.
+    pub fn stats(&self) -> Stats<'_> {
+        Stats { client: self }
+    }
+
+    /// The `team` calls.
+    pub fn team(&self) -> Team<'_> {
+        Team { client: self }
+    }
+
+    /// The `testAccounts` calls.
+    pub fn test_accounts(&self) -> TestAccounts<'_> {
+        TestAccounts { client: self }
+    }
+
+    /// The `uploads` calls.
+    pub fn uploads(&self) -> Uploads<'_> {
+        Uploads { client: self }
+    }
+
+    /// The `videos` calls.
+    pub fn videos(&self) -> Videos<'_> {
+        Videos { client: self }
+    }
+
+    /// The `webhookEndpoints` calls.
+    pub fn webhook_endpoints(&self) -> WebhookEndpoints<'_> {
+        WebhookEndpoints { client: self }
+    }
+}
+
+/// The `apiTokens` calls, from [`Client::api_tokens`].
+#[derive(Debug, Clone, Copy)]
+pub struct ApiTokens<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl ApiTokens<'_> {
+    /// Revoke an API token
+    ///
+    /// Deletes one of your tokens. A token that isn't yours, or doesn't exist, returns 404.
+    /// Returns no content.
+    pub async fn revoke(&self, token_id: &str) -> Result<(), Error> {
+        self.client.send(ApiRequest::new("DELETE", format!("/team/tokens/{}", enc(token_id)))).await.map(|_| ())
+    }
+
+    /// List API tokens
+    ///
+    /// Returns your tokens with their id, name, abilities and timestamps. The token value itself
+    /// is never included.
+    pub async fn list(&self) -> Result<Vec<ApiToken>, Error> {
+        self.client.send(ApiRequest::new("GET", "/team/tokens".to_owned())).await?.many()
+    }
+}
+
+/// The `assets` calls, from [`Client::assets`].
+#[derive(Debug, Clone, Copy)]
+pub struct Assets<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl Assets<'_> {
+    /// Delete a caption Asset
+    ///
+    /// Removes a caption track and its stored file. Only captions can be deleted here, so any
+    /// other Asset returns 404. Returns no content.
+    pub async fn delete(&self, asset_id: &str) -> Result<(), Error> {
+        self.client.send(ApiRequest::new("DELETE", format!("/assets/{}", enc(asset_id)))).await.map(|_| ())
+    }
+
+    /// Read one Asset
+    ///
+    /// Returns a single Asset as a JSON:API resource. You can read it when you can view its
+    /// Video.
+    pub async fn get(&self, asset_id: &str) -> Result<Asset, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/assets/{}", enc(asset_id)))).await?.one()
+    }
+
+    /// List a Video's assets
+    ///
+    /// Returns the Video's images, sidecar files and caption tracks as a JSON:API collection.
+    /// You can list them when you can view the Video.
+    pub async fn for_video(&self, video_id: &str) -> Result<Vec<Asset>, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/videos/{}/assets", enc(video_id)))).await?.many()
+    }
+}
+
+/// The `audioTracks` calls, from [`Client::audio_tracks`].
+#[derive(Debug, Clone, Copy)]
+pub struct AudioTracks<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl AudioTracks<'_> {
+    /// Relabel an audio track
+    ///
+    /// Updates the track's display `label`, its `language`, or both. Leave a field out to keep
+    /// it, or send null to clear it. The fields that identify the track (`key`,
+    /// `source_stream_index`, `is_primary`) can't be changed, and the track's playable audio
+    /// and other files stay where they are. Returns the updated resource.
+    pub async fn update(&self, audio_track_id: &str, body: &AudioTrackRelabel) -> Result<AudioTrack, Error> {
+        self.client
+            .send(ApiRequest::new("PATCH", format!("/audio-tracks/{}", enc(audio_track_id))).json(body.to_wire()))
+            .await?
+            .one()
+    }
+}
+
+/// The `capabilities` calls, from [`Client::capabilities`].
+#[derive(Debug, Clone, Copy)]
+pub struct Capabilities<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl Capabilities<'_> {
+    /// List capabilities
+    ///
+    /// Returns the actions the authenticated caller can perform and what each costs,
+    /// filtered to the caller's token abilities and plan. Cross-reference these names with
+    /// a resource's `meta.available_actions` to confirm both that you may perform an action
+    /// and that the resource is in a state where it can run. For a test account's key,
+    /// `meta.test_account` gives `expires_at`, when the account is deleted, and `claim_url`, the
+    /// link a person opens to keep it.
+    pub async fn list(&self) -> Result<Vec<Capability>, Error> {
+        self.client.send(ApiRequest::new("GET", "/capabilities".to_owned())).await?.many()
+    }
+}
+
+/// The `exports` calls, from [`Client::exports`].
+#[derive(Debug, Clone, Copy)]
+pub struct Exports<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl Exports<'_> {
+    /// Export a single Video as a list of presigned download URLs
+    ///
+    /// Answers straight away with a presigned download URL for each of the Video's files. The
+    /// Source and any Assets a person uploaded are always included. Renditions and generated
+    /// Assets can be rebuilt from the Source, so they are included only when you ask with
+    /// `?tiers=renditions,assets`. A Video you don't own returns the same 404 as one that
+    /// doesn't exist. A Video staff have taken down returns 409 until they lift the takedown.
+    pub async fn manifest_for_video(&self, video_id: &str) -> Result<ExportManifest, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/videos/{}/export", enc(video_id)))).await?.whole()
+    }
+
+    /// Export a single Video as a list of presigned download URLs
+    ///
+    /// Answers straight away with a presigned download URL for each of the Video's files. The
+    /// Source and any Assets a person uploaded are always included. Renditions and generated
+    /// Assets can be rebuilt from the Source, so they are included only when you ask with
+    /// `?tiers=renditions,assets`. A Video you don't own returns the same 404 as one that
+    /// doesn't exist. A Video staff have taken down returns 409 until they lift the takedown.
+    ///
+    /// Takes filters.
+    pub async fn manifest_for_video_with(
+        &self,
+        video_id: &str,
+        query: &ExportsManifestForVideoQuery,
+    ) -> Result<ExportManifest, Error> {
+        self.client
+            .send(ApiRequest::new("GET", format!("/videos/{}/export", enc(video_id))).query(query.to_query()))
+            .await?
+            .whole()
+    }
+}
+
+/// The `fieldSchemas` calls, from [`Client::field_schemas`].
+#[derive(Debug, Clone, Copy)]
+pub struct FieldSchemas<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl FieldSchemas<'_> {
+    /// List field schemas
+    ///
+    /// Returns your Team's field schemas, sorted by name. A field schema names the custom fields
+    /// a Video or a Live Stream can hold and the kind of value each one takes. The list is not
+    /// paginated and field schemas can't be changed through the API.
+    pub async fn list(&self) -> Result<Vec<FieldSchema>, Error> {
+        self.client.send(ApiRequest::new("GET", "/field-schemas".to_owned())).await?.many()
+    }
+}
+
+/// The `folders` calls, from [`Client::folders`].
+#[derive(Debug, Clone, Copy)]
+pub struct Folders<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl Folders<'_> {
+    /// Revoke a Folder share link
+    ///
+    /// The link stops working at once for every Video under the Folder. People already watching
+    /// are cut off when their current playlist expires. Revoking a link twice is harmless. A
+    /// watch link id returns 403; revoke it through `DELETE /watch-links/{watchLink}`. Returns no
+    /// content.
+    pub async fn revoke_share_link(&self, share_link_id: &str) -> Result<(), Error> {
+        self.client
+            .send(ApiRequest::new("DELETE", format!("/folder-share-links/{}", enc(share_link_id))))
+            .await
+            .map(|_| ())
+    }
+
+    /// Delete a Folder
+    ///
+    /// The Folders and Videos directly inside it move up to its parent, so nothing inside is
+    /// deleted. A moved Folder whose name is already used there gets a number added, such as
+    /// `drafts-2`. Returns no content.
+    pub async fn delete(&self, folder_id: &str) -> Result<(), Error> {
+        self.client.send(ApiRequest::new("DELETE", format!("/folders/{}", enc(folder_id)))).await.map(|_| ())
+    }
+
+    /// List Folders
+    ///
+    /// Returns a paginated, flat list of all your Team's Folders, ordered by name. Pass
+    /// `filter\[parent_id\]` with a Folder id to list only the Folders directly inside it, or
+    /// `filter\[parent_id\]=null` for the top level. Each Folder's `meta.videos_count` counts the
+    /// Videos directly in it, not those in the Folders inside it.
+    pub fn list(&self) -> ListStream<Folder> {
+        list::pages(self.client.clone(), ApiRequest::new("GET", "/folders".to_owned()))
+    }
+
+    /// List Folders
+    ///
+    /// Returns a paginated, flat list of all your Team's Folders, ordered by name. Pass
+    /// `filter\[parent_id\]` with a Folder id to list only the Folders directly inside it, or
+    /// `filter\[parent_id\]=null` for the top level. Each Folder's `meta.videos_count` counts the
+    /// Videos directly in it, not those in the Folders inside it.
+    ///
+    /// Takes filters.
+    pub fn list_with(&self, query: &FoldersListQuery) -> ListStream<Folder> {
+        list::pages(self.client.clone(), ApiRequest::new("GET", "/folders".to_owned()).query(query.to_query()))
+    }
+
+    /// Move a Folder
+    ///
+    /// Moves the Folder, with everything inside it, under another of your Folders, or to the
+    /// top level when `parent_id` is null. Moving a Folder inside itself or one of its own
+    /// Folders, or next to a Folder with the same name, returns 422.
+    pub async fn move_to(&self, folder_id: &str, body: &MoveFolder) -> Result<Folder, Error> {
+        self.client
+            .send(ApiRequest::new("PATCH", format!("/folders/{}/parent", enc(folder_id))).json(body.to_wire()))
+            .await?
+            .one()
+    }
+
+    /// List a Folder's share links
+    ///
+    /// Returns the Folder's share links that are still active, newest first. Revoked and expired
+    /// links are left out. A listed link has no `url`: it is shown only once, when created.
+    pub async fn share_links(&self, folder_id: &str) -> Result<Vec<FolderShareLink>, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/folders/{}/share-links", enc(folder_id)))).await?.many()
+    }
+
+    /// Create a Folder share link
+    ///
+    /// Creates a link that lets anyone who has it watch every Video in this Folder and in the
+    /// Folders inside it, without signing in. Videos moved in or out later are covered or not
+    /// from that moment. `expiry` is one of `1h`, `24h`, `7d`, `30d` or `none`. The response is
+    /// the only time the link's `url` is shown, because the server keeps only a hash of it.
+    pub async fn create_share_link(
+        &self,
+        folder_id: &str,
+        body: &CreateFolderShareLink,
+    ) -> Result<CreatedFolderShareLink, Error> {
+        self.client
+            .send(ApiRequest::new("POST", format!("/folders/{}/share-links", enc(folder_id))).json(body.to_wire()))
+            .await?
+            .one()
+    }
+
+    /// Retrieve a Folder
+    ///
+    /// Returns the Folder. Use `include=subfolders,videos` to get the Folders and Videos
+    /// directly inside it. Each included list holds at most 100: Subfolders ordered by name,
+    /// Videos newest first. `meta.subfolders_count` and `meta.videos_count` always give the full
+    /// counts, so a count above 100 means the list was cut short. For the full set, page through
+    /// `GET /v1/folders?filter\[parent_id\]=` and `GET /v1/videos?filter\[folder_id\]=` with this
+    /// Folder's id. `include` accepts only `parent`, `subfolders` and `videos`; a nested include
+    /// such as `subfolders.videos` returns 422.
+    pub async fn get(&self, folder_id: &str) -> Result<Folder, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/folders/{}", enc(folder_id)))).await?.one()
+    }
+
+    /// Create a Folder
+    ///
+    /// Creates a Folder at the top level, or inside `parent_id`. The name is normalized to
+    /// lowercase words joined by hyphens. If a Folder with that name already exists in the
+    /// same place, it is returned with 200 instead of a new one with 201.
+    pub async fn create(&self, body: &CreateFolder) -> Result<Folder, Error> {
+        self.client.send(ApiRequest::new("POST", "/folders".to_owned()).json(body.to_wire())).await?.one()
+    }
+
+    /// Rename a Folder
+    ///
+    /// The new name is normalized the same way as on create. A name another Folder in the same
+    /// place already has returns 422.
+    pub async fn update(&self, folder_id: &str, body: &RenameFolder) -> Result<Folder, Error> {
+        self.client
+            .send(ApiRequest::new("PATCH", format!("/folders/{}", enc(folder_id))).json(body.to_wire()))
+            .await?
+            .one()
+    }
+}
+
+/// The `imports` calls, from [`Client::imports`].
+#[derive(Debug, Clone, Copy)]
+pub struct Imports<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl Imports<'_> {
+    /// Retry an Import
+    ///
+    /// Fetches again the files of a finished Import that failed. Files that already became a
+    /// Video are not fetched or billed twice. An Import that is still running is returned as it
+    /// is. Poll `GET /imports/{import}` until it has succeeded or failed.
+    pub async fn retry(&self, import_id: &str) -> Result<ImportOperation, Error> {
+        self.client.send(ApiRequest::new("POST", format!("/imports/{}/retry", enc(import_id)))).await?.one()
+    }
+
+    /// Poll an Import
+    ///
+    /// Returns the Import's status and the progress of each file it fetches. Its statuses have
+    /// the same names as an Operation's. Another Team's Import returns the same 404 as one
+    /// that doesn't exist.
+    pub async fn get(&self, import_id: &str) -> Result<ImportOperation, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/imports/{}", enc(import_id)))).await?.one()
+    }
+
+    /// Create a Video from a caller-controlled URL
+    ///
+    /// Starts fetching the file at the URL in the background, and returns the Import. Poll
+    /// `GET /imports/{import}` until it has succeeded or failed; the Operations
+    /// endpoint doesn't serve imports.
+    pub async fn create_from_url(&self, body: &CreateImport) -> Result<ImportOperation, Error> {
+        self.client.send(ApiRequest::new("POST", "/imports".to_owned()).json(body.to_wire())).await?.one()
+    }
+}
+
+/// The `liveStreams` calls, from [`Client::live_streams`].
+#[derive(Debug, Clone, Copy)]
+pub struct LiveStreams<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl LiveStreams<'_> {
+    /// Update a Live Stream's custom fields
+    ///
+    /// Replaces the Live Stream's custom field values, and moves it to another field schema when
+    /// you send `field_schema_id`. The replay starts with what is saved here. Values sent while
+    /// the team has no field schema return a 422.
+    pub async fn update_custom_fields(
+        &self,
+        live_stream_id: &str,
+        body: &UpdateLiveStreamCustomFields,
+    ) -> Result<LiveStream, Error> {
+        self.client
+            .send(
+                ApiRequest::new("PUT", format!("/live-streams/{}/custom-fields", enc(live_stream_id)))
+                    .json(body.to_wire()),
+            )
+            .await?
+            .one()
+    }
+
+    /// End or cancel a Live Stream
+    ///
+    /// Ends a `live` stream, or cancels a `scheduled` or `prep` stream that never went live. For a
+    /// meeting stream, it also removes the bot. A stream that went live with `dvr_mode` on is archived
+    /// into a Video shortly after it ends. Ending a stream that has already ended returns it unchanged.
+    pub async fn end(&self, live_stream_id: &str) -> Result<LiveStream, Error> {
+        self.client.send(ApiRequest::new("POST", format!("/live-streams/{}/end", enc(live_stream_id)))).await?.one()
+    }
+
+    /// Go Live
+    ///
+    /// Moves a stream from `prep` to `live`, which makes the audience playlist available. A stream
+    /// that isn't in `prep` returns a 409.
+    pub async fn go_live(&self, live_stream_id: &str) -> Result<LiveStream, Error> {
+        self.client.send(ApiRequest::new("POST", format!("/live-streams/{}/go-live", enc(live_stream_id)))).await?.one()
+    }
+
+    /// Get a host-preview grant for a Live Stream
+    ///
+    /// Returns a grant, as a JSON:API resource, that lives 120 seconds and works once. Your host page POSTs it as
+    /// `{"token": "\<grant>"}` to `pass_url` and gets a live pass back. The preview takes no realtime
+    /// seat and is never counted. The swap works only from a browser page whose `Origin` is one of
+    /// the stream's allowed sites, so a server-side swap is refused. Ask for a new grant before
+    /// each swap, and again before the live pass expires. An ended stream returns a 409.
+    pub async fn host_preview_grant(&self, live_stream_id: &str) -> Result<LiveHostPreviewGrant, Error> {
+        self.client
+            .send(ApiRequest::new("POST", format!("/live-streams/{}/host-preview-grant", enc(live_stream_id))))
+            .await?
+            .one()
+    }
+
+    /// List the caller's Live Streams
+    ///
+    /// Returns a paginated list of the Acting Team's live streams, most recent first, as a
+    /// JSON:API collection spanning scheduled, active, ended, and archived streams.
+    pub fn list(&self) -> ListStream<LiveStream> {
+        list::pages(self.client.clone(), ApiRequest::new("GET", "/live-streams".to_owned()))
+    }
+
+    /// Bring a meeting live
+    ///
+    /// With `now`, it reserves the stream, sets up the Meeting Bridge and sends the bot into the
+    /// meeting. With `scheduled`, it books the stream, holding room on a live server for its time,
+    /// and has the bot join at the start time. A booking with no room at that time is refused at
+    /// once. The stream key is never returned, because only the bot uses it. When the stream can't
+    /// be reserved, you get the same status the dashboard returns. When the meeting provider can't
+    /// start the bot, you get a 502 with `live_bridge_dispatch_failed`.
+    pub async fn meeting(&self, body: &CreateMeetingBridge) -> Result<LiveStream, Error> {
+        self.client.send(ApiRequest::new("POST", "/live-streams/meeting".to_owned()).json(body.to_wire())).await?.one()
+    }
+
+    /// Say a Live Stream gets no recording
+    ///
+    /// For an ended stream without DVR whose recording comes from outside Lakeview, such as a
+    /// Shorelive Studio stream: no recording will come, so the library shows No recording at once
+    /// instead of waiting for one. Saying it again changes nothing, and a recording set later still
+    /// counts. A stream that has not ended returns a 409.
+    pub async fn mark_no_recording(&self, live_stream_id: &str) -> Result<LiveStream, Error> {
+        self.client
+            .send(ApiRequest::new("POST", format!("/live-streams/{}/no-recording", enc(live_stream_id))))
+            .await?
+            .one()
+    }
+
+    /// Fetch playback credentials for a Live Stream
+    ///
+    /// Creates a short-lived URL for the audience playlist, with a Playback Token in its path, and
+    /// returns it as a JSON:API resource. The URL is there while the stream is live. A `normal` stream also keeps it for a
+    /// short time after it ends so viewers can reach the end. At any other time `playable` is false and the URL is null. The
+    /// URL expires after 20 minutes; call this endpoint again for a fresh one.
+    pub async fn playback(&self, live_stream_id: &str) -> Result<LivePlayback, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/live-streams/{}/playback", enc(live_stream_id)))).await?.one()
+    }
+
+    /// Fetch playback credentials for a Live Stream
+    ///
+    /// Creates a short-lived URL for the audience playlist, with a Playback Token in its path, and
+    /// returns it as a JSON:API resource. The URL is there while the stream is live. A `normal` stream also keeps it for a
+    /// short time after it ends so viewers can reach the end. At any other time `playable` is false and the URL is null. The
+    /// URL expires after 20 minutes; call this endpoint again for a fresh one.
+    ///
+    /// Takes filters.
+    pub async fn playback_with(
+        &self,
+        live_stream_id: &str,
+        query: &LiveStreamsPlaybackQuery,
+    ) -> Result<LivePlayback, Error> {
+        self.client
+            .send(
+                ApiRequest::new("GET", format!("/live-streams/{}/playback", enc(live_stream_id)))
+                    .query(query.to_query()),
+            )
+            .await?
+            .one()
+    }
+
+    /// Set a Live Stream's recording
+    ///
+    /// Makes an uploaded Video the recording of an ended stream without DVR, such as a Shorelive
+    /// Studio stream. The stream's live viewing then counts under that Video, in its Viewer Rows
+    /// and the live part of its Video Totals. A stream that has not ended returns a 409.
+    pub async fn link_recording(
+        &self,
+        live_stream_id: &str,
+        body: &LinkLiveStreamRecording,
+    ) -> Result<LiveStream, Error> {
+        self.client
+            .send(
+                ApiRequest::new("PUT", format!("/live-streams/{}/recording", enc(live_stream_id))).json(body.to_wire()),
+            )
+            .await?
+            .one()
+    }
+
+    /// Remove a restream destination
+    ///
+    /// The feed stops going there the next time it connects. Returns no content.
+    pub async fn remove_restream_destination(
+        &self,
+        live_stream_id: &str,
+        restream_destination_id: &str,
+    ) -> Result<(), Error> {
+        self.client
+            .send(ApiRequest::new(
+                "DELETE",
+                format!("/live-streams/{}/restream-destinations/{}", enc(live_stream_id), enc(restream_destination_id)),
+            ))
+            .await
+            .map(|_| ())
+    }
+
+    /// List a Live Stream's restream destinations
+    ///
+    /// Returns where else the stream's feed is pushed, oldest first. Stream keys are never shown.
+    pub async fn restream_destinations(&self, live_stream_id: &str) -> Result<Vec<RestreamDestination>, Error> {
+        self.client
+            .send(ApiRequest::new("GET", format!("/live-streams/{}/restream-destinations", enc(live_stream_id))))
+            .await?
+            .many()
+    }
+
+    /// Add a restream destination
+    ///
+    /// Pushes the stream's feed to another platform too, such as LinkedIn, YouTube or Facebook.
+    /// Every kind of live stream can have up to 5. A 6th is a 422. The change takes effect the next
+    /// time the feed connects.
+    pub async fn add_restream_destination(
+        &self,
+        live_stream_id: &str,
+        body: &AddRestreamDestination,
+    ) -> Result<RestreamDestination, Error> {
+        self.client
+            .send(
+                ApiRequest::new("POST", format!("/live-streams/{}/restream-destinations", enc(live_stream_id)))
+                    .json(body.to_wire()),
+            )
+            .await?
+            .one()
+    }
+
+    /// Change a restream destination
+    ///
+    /// Changes its label, its address or its stream key. Send only the fields that change. The
+    /// change takes effect the next time the feed connects.
+    pub async fn change_restream_destination(
+        &self,
+        live_stream_id: &str,
+        restream_destination_id: &str,
+        body: &ChangeRestreamDestination,
+    ) -> Result<RestreamDestination, Error> {
+        self.client
+            .send(
+                ApiRequest::new(
+                    "PATCH",
+                    format!(
+                        "/live-streams/{}/restream-destinations/{}",
+                        enc(live_stream_id),
+                        enc(restream_destination_id)
+                    ),
+                )
+                .json(body.to_wire()),
+            )
+            .await?
+            .one()
+    }
+
+    /// Move a Live Stream's scheduled start
+    ///
+    /// Sets or clears when an encoder stream is planned to start, which the watch page shows as a
+    /// countdown, and how long it is planned to run. Only before the stream goes live; a meeting
+    /// stream returns a 422.
+    pub async fn update_scheduled_start(
+        &self,
+        live_stream_id: &str,
+        body: &UpdateLiveStreamScheduledStart,
+    ) -> Result<LiveStream, Error> {
+        self.client
+            .send(
+                ApiRequest::new("PUT", format!("/live-streams/{}/scheduled-start", enc(live_stream_id)))
+                    .json(body.to_wire()),
+            )
+            .await?
+            .one()
+    }
+
+    /// Read a Live Stream
+    ///
+    /// Returns the live stream: its status and whether the feed is connected. A stream that streams
+    /// a meeting also has the meeting bot's status. Once the stream is archived, it links to the
+    /// Video that holds the recording. Poll this to follow a stream's status.
+    pub async fn get(&self, live_stream_id: &str) -> Result<LiveStream, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/live-streams/{}", enc(live_stream_id)))).await?.one()
+    }
+
+    /// Reserve an encoder Live Stream
+    ///
+    /// Checks that your plan allows the stream and that there is capacity for it, then creates a
+    /// stream key and returns the ingest credentials. This is the only response that shows the
+    /// stream key. No capacity is a 503, a plan that doesn't allow it is a 402, and too many
+    /// streams at once is a 409. The dashboard returns the same statuses.
+    pub async fn reserve(&self, body: &ReserveLiveStream) -> Result<LiveStreamCredential, Error> {
+        self.client.send(ApiRequest::new("POST", "/live-streams".to_owned()).json(body.to_wire())).await?.one()
+    }
+}
+
+/// The `operations` calls, from [`Client::operations`].
+#[derive(Debug, Clone, Copy)]
+pub struct Operations<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl Operations<'_> {
+    /// Cancel an Operation
+    ///
+    /// Asks the worker to stop. The worker stops when it finishes its current step. Returns the
+    /// Operation, so you can keep polling until it shows `cancelled`. If the workers can't be
+    /// reached, this returns a server error you can retry, so a failed cancel is never silent.
+    pub async fn cancel(&self, operation_id: &str) -> Result<Operation, Error> {
+        self.client.send(ApiRequest::new("POST", format!("/operations/{}/cancel", enc(operation_id)))).await?.one()
+    }
+}
+
+/// The `renditions` calls, from [`Client::renditions`].
+#[derive(Debug, Clone, Copy)]
+pub struct Renditions<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl Renditions<'_> {
+    /// Read one Rendition
+    ///
+    /// Returns one HLS rendition as a JSON:API resource. You can read it when you can view its
+    /// Video.
+    pub async fn get(&self, rendition_id: &str) -> Result<Rendition, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/renditions/{}", enc(rendition_id)))).await?.one()
+    }
+}
+
+/// The `screenings` calls, from [`Client::screenings`].
+#[derive(Debug, Clone, Copy)]
+pub struct Screenings<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl Screenings<'_> {
+    /// Cancel a Screening
+    ///
+    /// Stops a scheduled or playing Screening at once: new viewers are refused, and viewers already
+    /// watching stop when their pass runs out. Cancelling it again is harmless. An ended Screening is
+    /// a 409.
+    pub async fn cancel(&self, screening_id: &str) -> Result<Screening, Error> {
+        self.client.send(ApiRequest::new("POST", format!("/screenings/{}/cancel", enc(screening_id)))).await?.one()
+    }
+
+    /// List a Screening's HLS links
+    ///
+    /// Returns the playlist's or channel's HLS links that still play, newest first, each with its
+    /// address. Revoked and expired links are left out.
+    pub async fn hls_links(&self, screening_id: &str) -> Result<Vec<HlsLink>, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/screenings/{}/hls-links", enc(screening_id)))).await?.many()
+    }
+
+    /// Create an HLS link
+    ///
+    /// Creates an address an outside player plays the playlist or channel from, end to end, with
+    /// no clock. `expiry` is one of `1h`, `24h`, `7d`, `30d` or `none`. A premiere has no HLS links
+    /// (422). Revoke a link with `DELETE /watch-links/{watchLink}`.
+    pub async fn create_hls_link(&self, screening_id: &str, body: &CreateHlsLink) -> Result<HlsLink, Error> {
+        self.client
+            .send(ApiRequest::new("POST", format!("/screenings/{}/hls-links", enc(screening_id))).json(body.to_wire()))
+            .await?
+            .one()
+    }
+
+    /// List the Team's Screenings
+    ///
+    /// Returns a paginated list of the Acting Team's Screenings, newest first: premieres, go-live-now
+    /// Screenings and 24/7 channels, in every status.
+    pub fn list(&self) -> ListStream<Screening> {
+        list::pages(self.client.clone(), ApiRequest::new("GET", "/screenings".to_owned()))
+    }
+
+    /// Fetch playback details for a Screening
+    ///
+    /// Returns the address of the Stream Worker's pass and the Screening's id. A player POSTs
+    /// `{"screening": "\<screening_id>", "viewer_ref": "\<your viewer id>"}` to `pass_url` and gets a
+    /// pass for the Video playing now, with how far into it the clock is. Before the Screening starts
+    /// the pass is refused as `not_started`, and after one that does not loop has ended, as `ended`.
+    /// `viewer_ref` is optional; each one that plays gets its own Viewer Row on the Video it watched.
+    /// A playlist has no clock and no pass: it answers 409, and plays through its HLS links.
+    pub async fn playback(&self, screening_id: &str) -> Result<ScreeningPlayback, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/screenings/{}/playback", enc(screening_id)))).await?.one()
+    }
+
+    /// Read a Screening
+    ///
+    /// Returns the Screening with its status and the Videos it plays. Poll this, or subscribe to
+    /// the `screening.started` and `screening.ended` webhooks, to follow its status.
+    pub async fn get(&self, screening_id: &str) -> Result<Screening, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/screenings/{}", enc(screening_id)))).await?.one()
+    }
+
+    /// Create a Screening
+    ///
+    /// Plays your stored Videos on the server clock with the regular player, so nobody streams. A
+    /// premiere plays one Video (`video_id`) at `starts_at`; with no `starts_at` it plays now. A 24/7
+    /// channel plays a list (`items`) and `loops`. Each Video must be ready to play and have a length.
+    /// The Pro plan keeps one looping Screening scheduled or playing at a time.
+    pub async fn create(&self, body: &CreateScreening) -> Result<Screening, Error> {
+        self.client.send(ApiRequest::new("POST", "/screenings".to_owned()).json(body.to_wire())).await?.one()
+    }
+
+    /// Update a Screening
+    ///
+    /// Changes its start time, list, loop, title or label. A field left out stays as it is. The
+    /// start time changes only before the Screening starts. While it plays, only a channel takes a
+    /// new list or loop: the Video playing now plays to its end, then the new list goes on with the
+    /// Video after it in the new list, or with its first Video when the new list no longer has it.
+    /// A title or label change shows at once. Any other change to a playing, ended or cancelled
+    /// Screening is a 409.
+    pub async fn update(&self, screening_id: &str, body: &UpdateScreening) -> Result<Screening, Error> {
+        self.client
+            .send(ApiRequest::new("PATCH", format!("/screenings/{}", enc(screening_id))).json(body.to_wire()))
+            .await?
+            .one()
+    }
+}
+
+/// The `search` calls, from [`Client::search`].
+#[derive(Debug, Clone, Copy)]
+pub struct Search<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl Search<'_> {
+    /// Search video moments
+    ///
+    /// Searches the transcripts of your Videos by meaning and returns the matching moments.
+    /// When nothing in the search scope has been indexed yet, it returns a 200 with
+    /// `index_status: unavailable` and no results, not an error.
+    pub async fn query(&self, query: &SearchQuery) -> Result<SearchResults, Error> {
+        self.client.send(ApiRequest::new("GET", "/search".to_owned()).query(query.to_query())).await?.whole()
+    }
+}
+
+/// The `stats` calls, from [`Client::stats`].
+#[derive(Debug, Clone, Copy)]
+pub struct Stats<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl Stats<'_> {
+    /// List Daily Rows
+    ///
+    /// Returns the viewing totals of each of your Videos for each finished UTC day, ordered by
+    /// date and then by Video, in cursor pages. Pass `filter\[from\]` and `filter\[to\]` for a range
+    /// of days, or `filter\[changed_since\]` for the rows that changed since your last read. Pass
+    /// both to get only the rows in the range that changed. Today's row comes back only when Lakeview counted today early by hand. A deleted Video's rows come back with `video_deleted: true`.
+    pub fn daily_rows(&self) -> ListStream<DailyRow> {
+        list::cursor(self.client.clone(), ApiRequest::new("GET", "/daily-rows".to_owned()))
+    }
+
+    /// List Daily Rows
+    ///
+    /// Returns the viewing totals of each of your Videos for each finished UTC day, ordered by
+    /// date and then by Video, in cursor pages. Pass `filter\[from\]` and `filter\[to\]` for a range
+    /// of days, or `filter\[changed_since\]` for the rows that changed since your last read. Pass
+    /// both to get only the rows in the range that changed. Today's row comes back only when Lakeview counted today early by hand. A deleted Video's rows come back with `video_deleted: true`.
+    ///
+    /// Takes filters.
+    pub fn daily_rows_with(&self, query: &StatsDailyRowsQuery) -> ListStream<DailyRow> {
+        list::cursor(self.client.clone(), ApiRequest::new("GET", "/daily-rows".to_owned()).query(query.to_query()))
+    }
+
+    /// List Live Rows
+    ///
+    /// Returns the live viewing totals of each of your Live Streams for each finished UTC day,
+    /// ordered by date and then by Live Stream, in cursor pages. Pass `filter\[from\]` and
+    /// `filter\[to\]` for a range of days, or `filter\[changed_since\]` for the rows that changed
+    /// since your last read. Pass both to get only the rows in the range that changed. Add
+    /// `filter\[live_stream_id\]` for one Live Stream. Today's row comes back only when Lakeview
+    /// counted today early by hand. A row names
+    /// its recording Video once the live has one; the replay counts on that Video's Daily Rows.
+    pub fn live_rows(&self) -> ListStream<LiveRow> {
+        list::cursor(self.client.clone(), ApiRequest::new("GET", "/live-rows".to_owned()))
+    }
+
+    /// List Live Rows
+    ///
+    /// Returns the live viewing totals of each of your Live Streams for each finished UTC day,
+    /// ordered by date and then by Live Stream, in cursor pages. Pass `filter\[from\]` and
+    /// `filter\[to\]` for a range of days, or `filter\[changed_since\]` for the rows that changed
+    /// since your last read. Pass both to get only the rows in the range that changed. Add
+    /// `filter\[live_stream_id\]` for one Live Stream. Today's row comes back only when Lakeview
+    /// counted today early by hand. A row names
+    /// its recording Video once the live has one; the replay counts on that Video's Daily Rows.
+    ///
+    /// Takes filters.
+    pub fn live_rows_with(&self, query: &StatsLiveRowsQuery) -> ListStream<LiveRow> {
+        list::cursor(self.client.clone(), ApiRequest::new("GET", "/live-rows".to_owned()).query(query.to_query()))
+    }
+
+    /// Get a Video's Totals
+    ///
+    /// Returns the Video's all-time viewing as three parts: `live` is the viewing of the Live
+    /// Stream the Video was recorded from, `on_demand` is the viewing of the Video itself, and
+    /// `whole` is both together. Each part has viewers, plays, minutes watched, completion rate
+    /// and average percent watched. A viewer with a `viewer_ref` counts once in a part however
+    /// many days they came back, and once in `whole` when they watched both live and on demand.
+    /// A viewer without a `viewer_ref` counts once per day by the edge's daily hash of their IP
+    /// address and User-Agent, made with a key deleted at the end of the day, so one who came back
+    /// on another day counts again. A Play without that hash counts as one viewer. The totals are
+    /// counted each night for finished UTC days, so today's viewing is not in them yet, unless
+    /// Lakeview counted today early by hand. A Video that was not recorded from a live answers in
+    /// the same shape, with an empty `live` part.
+    pub async fn totals(&self, video_id: &str) -> Result<VideoTotals, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/videos/{}/totals", enc(video_id)))).await?.one()
+    }
+
+    /// List a Video's Viewer Rows
+    ///
+    /// Returns one row for each `viewer_ref` that played the Video, or the Live Stream it was
+    /// recorded from, with the seconds that viewer watched live and on demand, ordered by
+    /// `viewer_ref`, in cursor pages. A part of the Video or a minute of the live counts once per
+    /// viewer, however often and on however many devices it was played. Viewing without a
+    /// `viewer_ref` has no row. The rows are counted each night for finished UTC days, so today's
+    /// viewing is not in them yet, unless Lakeview counted today early by hand. Pass `filter\[viewer_ref\]` for one viewer, or
+    /// `filter\[changed_since\]` for the rows that changed since your last read. To get a percent,
+    /// divide the seconds by the Video's `duration`.
+    pub fn viewers(&self, video_id: &str) -> ListStream<ViewerRow> {
+        list::cursor(self.client.clone(), ApiRequest::new("GET", format!("/videos/{}/viewers", enc(video_id))))
+    }
+
+    /// List a Video's Viewer Rows
+    ///
+    /// Returns one row for each `viewer_ref` that played the Video, or the Live Stream it was
+    /// recorded from, with the seconds that viewer watched live and on demand, ordered by
+    /// `viewer_ref`, in cursor pages. A part of the Video or a minute of the live counts once per
+    /// viewer, however often and on however many devices it was played. Viewing without a
+    /// `viewer_ref` has no row. The rows are counted each night for finished UTC days, so today's
+    /// viewing is not in them yet, unless Lakeview counted today early by hand. Pass `filter\[viewer_ref\]` for one viewer, or
+    /// `filter\[changed_since\]` for the rows that changed since your last read. To get a percent,
+    /// divide the seconds by the Video's `duration`.
+    ///
+    /// Takes filters.
+    pub fn viewers_with(&self, video_id: &str, query: &StatsViewersQuery) -> ListStream<ViewerRow> {
+        list::cursor(
+            self.client.clone(),
+            ApiRequest::new("GET", format!("/videos/{}/viewers", enc(video_id))).query(query.to_query()),
+        )
+    }
+}
+
+/// The `team` calls, from [`Client::team`].
+#[derive(Debug, Clone, Copy)]
+pub struct Team<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl Team<'_> {
+    /// Get the Team's embed origins
+    ///
+    /// Returns the Team-wide origins (`https://host\[:port\]`) allowed to embed the Team's
+    /// Videos, newest first. A Video with its own origin list uses that list instead.
+    pub async fn embed_origins(&self) -> Result<TeamEmbedOrigins, Error> {
+        self.client.send(ApiRequest::new("GET", "/team/embed-origins".to_owned())).await?.one()
+    }
+
+    /// Remove an origin from the Team's Origin Allowlist
+    ///
+    /// Stops one origin from embedding the Team's Videos. Removing an origin that is not listed
+    /// changes nothing and still succeeds, so the call is safe to repeat. Returns the list after
+    /// the change.
+    pub async fn remove_embed_origin(&self, origin: &str) -> Result<TeamEmbedOrigins, Error> {
+        self.client
+            .send(
+                ApiRequest::new("DELETE", "/team/embed-origins".to_owned())
+                    .query(vec![("origin".to_owned(), origin.to_string())]),
+            )
+            .await?
+            .one()
+    }
+
+    /// Add an origin to the Team's Origin Allowlist
+    ///
+    /// Allows one more origin (`http` or `https`, `scheme://host\[:port\]`, with no path and no
+    /// wildcard) to embed the Team's Videos. Adding an origin that is already listed changes
+    /// nothing and still succeeds, so the call is safe to repeat. A Team can list 50 origins; one
+    /// more gets a 422. Returns the list after the change.
+    pub async fn add_embed_origin(&self, body: &EmbedOrigin) -> Result<TeamEmbedOrigins, Error> {
+        self.client.send(ApiRequest::new("POST", "/team/embed-origins".to_owned()).json(body.to_wire())).await?.one()
+    }
+
+    /// Get the overage budget
+    ///
+    /// Returns the monthly overage limit you set, the projected overage for this period, how much
+    /// is left, and the alert level. Amounts are whole cents.
+    pub async fn overage_budget(&self) -> Result<TeamOverageBudget, Error> {
+        self.client.send(ApiRequest::new("GET", "/team/overage-budget".to_owned())).await?.one()
+    }
+
+    /// Set or clear the overage budget
+    ///
+    /// Sets the monthly overage limit in whole cents. Send null, or
+    /// leave the amount out, to remove the limit. Only paid plans can set one; a free plan gets a
+    /// 422. The smallest amount is one cent. Returns the updated budget and projected overage.
+    pub async fn update_overage_budget_cents(
+        &self,
+        body: &TeamUpdateOverageBudgetCents,
+    ) -> Result<TeamOverageBudget, Error> {
+        self.client.send(ApiRequest::new("PUT", "/team/overage-budget".to_owned()).json(body.to_wire())).await?.one()
+    }
+
+    /// Get storage sync status
+    ///
+    /// Returns two storage figures and whether they agree: the running total that usage checks
+    /// use, and the sum of every recorded storage change, which is the true figure. A daily job
+    /// corrects the running total when the two drift apart.
+    pub async fn storage(&self) -> Result<StorageSyncStatus, Error> {
+        self.client.send(ApiRequest::new("GET", "/team/storage".to_owned())).await?.one()
+    }
+
+    /// Get the Team's usage
+    ///
+    /// Returns this period's usage lines for storage, processing and semantic searches, plus
+    /// live streaming when the plan includes it. Each line has the amount used, the plan cap
+    /// and, for the monthly meters, a projected end-of-period figure. Live streaming is counted
+    /// in hundredths of a connected minute, whatever kind of stream it is. The
+    /// response also says whether the plan includes live streaming, and gives the overage
+    /// budget's state: the budget, the projected overage, the headroom left, and the alert level.
+    pub async fn usage(&self) -> Result<TeamUsage, Error> {
+        self.client.send(ApiRequest::new("GET", "/team/usage".to_owned())).await?.one()
+    }
+}
+
+/// The `testAccounts` calls, from [`Client::test_accounts`].
+#[derive(Debug, Clone, Copy)]
+pub struct TestAccounts<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl TestAccounts<'_> {
+    /// Create a test account
+    ///
+    /// Makes a test account that lasts 12 hours and answers once with its API token. Send no
+    /// token and no body. The account can upload, caption, search and embed on localhost only,
+    /// every Video carries a TEST mark, and the account is deleted with everything in it when
+    /// it expires, unless a person opens `claim_url` first and keeps it as a Free account.
+    /// Making one accepts the acceptable use policy.
+    pub async fn create(&self) -> Result<TestAccount, Error> {
+        self.client.send(ApiRequest::new("POST", "/test-accounts".to_owned())).await?.one()
+    }
+}
+
+/// The `uploads` calls, from [`Client::uploads`].
+#[derive(Debug, Clone, Copy)]
+pub struct Uploads<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl Uploads<'_> {
+    /// Cancel an Upload Session
+    ///
+    /// Stops the multipart upload, discards the parts uploaded so far, and marks the session
+    /// `cancelled`.
+    pub async fn cancel(&self, upload_session_id: &str) -> Result<UploadSession, Error> {
+        self.client.send(ApiRequest::new("POST", format!("/uploads/{}/cancel", enc(upload_session_id)))).await?.one()
+    }
+
+    /// Check for duplicate content
+    ///
+    /// Says whether you already have a Video whose file matches the given SHA-256 hash, and
+    /// points to that Video when you do. It only warns: no match is a 200 with
+    /// `duplicate: false`, and a match never blocks an upload.
+    pub async fn check_duplicate(&self, content_hash: &str) -> Result<DuplicateContent, Error> {
+        self.client
+            .send(
+                ApiRequest::new("GET", "/uploads/duplicate-check".to_owned())
+                    .query(vec![("content_hash".to_owned(), content_hash.to_string())]),
+            )
+            .await?
+            .one()
+    }
+
+    /// Retrieve an Upload Session
+    ///
+    /// Returns the session's status, the file it is for, and the part size and count. To see
+    /// which parts are already uploaded, call resume instead.
+    pub async fn get(&self, upload_session_id: &str) -> Result<UploadSession, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/uploads/{}", enc(upload_session_id)))).await?.one()
+    }
+}
+
+/// The `videos` calls, from [`Client::videos`].
+#[derive(Debug, Clone, Copy)]
+pub struct Videos<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl Videos<'_> {
+    /// Delete a tag
+    ///
+    /// Takes the tag off every Video that has it, deleted Videos included. The Videos are not
+    /// changed in any other way: no `video.updated` webhook is sent for them, and their
+    /// `updated_at` stays as it is. Find the tag's id in `GET /v1/tags`. Returns no content.
+    pub async fn delete_tag(&self, tag_id: &str) -> Result<(), Error> {
+        self.client.send(ApiRequest::new("DELETE", format!("/tags/{}", enc(tag_id)))).await.map(|_| ())
+    }
+
+    /// List tags
+    ///
+    /// Returns all of your Team's tags, including unused tags, sorted by name. The list is not
+    /// paginated.
+    pub async fn tags(&self) -> Result<Vec<Tag>, Error> {
+        self.client.send(ApiRequest::new("GET", "/tags".to_owned())).await?.many()
+    }
+
+    /// Rename a tag
+    ///
+    /// Every Video that has the tag shows the new name. The name is normalized to lowercase words
+    /// joined by hyphens and may be at most 50 characters in that form. A name another tag of
+    /// your Team already has returns 422: the two tags are not merged. No `video.updated` webhook
+    /// is sent for the Videos that have the tag, and their `updated_at` stays as it is.
+    pub async fn rename_tag(&self, tag_id: &str, body: &RenameTag) -> Result<Tag, Error> {
+        self.client.send(ApiRequest::new("PATCH", format!("/tags/{}", enc(tag_id))).json(body.to_wire())).await?.one()
+    }
+
+    /// Archive a Video
+    ///
+    /// Deletes the Video's renditions and storyboard and keeps the Source, poster and thumbnail.
+    /// The Video can't be played until you reprocess it. Only a Ready Video that didn't come from
+    /// a live stream can be archived. Archiving costs nothing. Returns the updated Video.
+    pub async fn archive(&self, video_id: &str) -> Result<Video, Error> {
+        self.client.send(ApiRequest::new("POST", format!("/videos/{}/archive", enc(video_id)))).await?.one()
+    }
+
+    /// Request a caption translation
+    ///
+    /// Starts one translation per requested language from the captions of one of the Video's
+    /// audio tracks: the primary track unless you send `audio_track_id`. It returns what
+    /// happened to each language. Each new caption track appears in
+    /// the Video's assets when its translation finishes. A language that matches the source,
+    /// or that already has a caption when `retranslate` is false, comes back as skipped and
+    /// costs nothing. A plan without caption translation gets a 402.
+    pub async fn request_caption_translations(
+        &self,
+        video_id: &str,
+        body: &RequestCaptionTranslation,
+    ) -> Result<Vec<CaptionTranslation>, Error> {
+        self.client
+            .send(
+                ApiRequest::new("POST", format!("/videos/{}/caption-translations", enc(video_id))).json(body.to_wire()),
+            )
+            .await?
+            .many()
+    }
+
+    /// What `request_caption_translations` would cost, without doing it.
+    pub async fn preview_request_caption_translations(
+        &self,
+        video_id: &str,
+        body: &RequestCaptionTranslation,
+    ) -> Result<OperationCost, Error> {
+        self.client
+            .send(
+                ApiRequest::new("POST", format!("/videos/{}/caption-translations", enc(video_id)))
+                    .json(body.to_wire())
+                    .dry_run(),
+            )
+            .await?
+            .cost()
+    }
+
+    /// Replace a Video's chapters
+    ///
+    /// Stores the list you send as the Video's chapters, in place of the ones it has, and
+    /// rebuilds the chapters WebVTT track from it. Send every chapter, in time order: the first
+    /// starts at 0, and each one ends where the next starts. An empty list removes the chapters.
+    /// A later processing run never replaces chapters saved here; after an empty list the Video
+    /// has none saved, so a later run may add generated ones. The Video needs a known duration,
+    /// so it must have finished processing. Returns the stored chapters.
+    pub async fn replace_chapters(&self, video_id: &str, body: &EditChapters) -> Result<Chapters, Error> {
+        self.client
+            .send(ApiRequest::new("PUT", format!("/videos/{}/chapters", enc(video_id))).json(body.to_wire()))
+            .await?
+            .one()
+    }
+
+    /// Delete a Video
+    ///
+    /// Deletes the Video and all its files, including the Source, and stops any processing still
+    /// running. The files can't be recovered. Returns no content.
+    pub async fn delete(&self, video_id: &str) -> Result<(), Error> {
+        self.client.send(ApiRequest::new("DELETE", format!("/videos/{}", enc(video_id)))).await.map(|_| ())
+    }
+
+    /// Move a Video to a Folder
+    ///
+    /// Files the Video in one of your Folders, or takes it back to the top level when
+    /// `folder_id` is null. A Video is in at most one Folder. Returns the updated Video.
+    pub async fn move_to_folder(&self, video_id: &str, body: &MoveVideoToFolder) -> Result<Video, Error> {
+        self.client
+            .send(ApiRequest::new("PUT", format!("/videos/{}/folder", enc(video_id))).json(body.to_wire()))
+            .await?
+            .one()
+    }
+
+    /// List Videos
+    ///
+    /// Returns a paginated list of all your Videos, newest first. Pass `filter\[folder_id\]` with a
+    /// Folder id to list only the Videos directly in it, add `filter\[include_subfolders\]=true` to
+    /// also list the Videos in every Folder inside it, or pass `filter\[folder_id\]=null` for the
+    /// Videos not in any Folder. Pass `filter\[tags\]=a,b` to list only the Videos that have every
+    /// one of those tags. Pass `filter\[custom_fields.\<key>\]=\<value>` to list only the Videos whose
+    /// custom field holds that value, `filter\[custom_fields_missing\]=a,b` for the Videos with no
+    /// value for those fields, and `filter\[not_matching_fields\]=true` for the Videos with fields that
+    /// do not match their field schema. Pass `filter\[search\]` to list only the Videos whose title
+    /// contains the text, `filter\[status\]=ready` for the Videos that can play now, and
+    /// `filter\[origin\]` for the Videos that were `uploaded`, `imported` or recorded `live`, or a
+    /// comma-separated mix such as `uploaded,imported`. The filters can be used together.
+    /// `meta.total` counts every Video the filters list, and `meta.ready_total` how many of
+    /// them can play now.
+    pub fn list(&self) -> ListStream<Video> {
+        list::pages(self.client.clone(), ApiRequest::new("GET", "/videos".to_owned()))
+    }
+
+    /// List Videos
+    ///
+    /// Returns a paginated list of all your Videos, newest first. Pass `filter\[folder_id\]` with a
+    /// Folder id to list only the Videos directly in it, add `filter\[include_subfolders\]=true` to
+    /// also list the Videos in every Folder inside it, or pass `filter\[folder_id\]=null` for the
+    /// Videos not in any Folder. Pass `filter\[tags\]=a,b` to list only the Videos that have every
+    /// one of those tags. Pass `filter\[custom_fields.\<key>\]=\<value>` to list only the Videos whose
+    /// custom field holds that value, `filter\[custom_fields_missing\]=a,b` for the Videos with no
+    /// value for those fields, and `filter\[not_matching_fields\]=true` for the Videos with fields that
+    /// do not match their field schema. Pass `filter\[search\]` to list only the Videos whose title
+    /// contains the text, `filter\[status\]=ready` for the Videos that can play now, and
+    /// `filter\[origin\]` for the Videos that were `uploaded`, `imported` or recorded `live`, or a
+    /// comma-separated mix such as `uploaded,imported`. The filters can be used together.
+    /// `meta.total` counts every Video the filters list, and `meta.ready_total` how many of
+    /// them can play now.
+    ///
+    /// Takes filters.
+    pub fn list_with(&self, query: &VideosListQuery) -> ListStream<Video> {
+        list::pages(self.client.clone(), ApiRequest::new("GET", "/videos".to_owned()).query(query.to_query()))
+    }
+
+    /// Fetch playback credentials for a Video
+    ///
+    /// Creates a Playback Token and returns the playlist URL and the other media URLs
+    /// that carry it, as a JSON:API resource. The token expires after 20 minutes by default; call this
+    /// endpoint again for a fresh one.
+    pub async fn playback(&self, video_id: &str) -> Result<Playback, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/videos/{}/playback", enc(video_id)))).await?.one()
+    }
+
+    /// Fetch playback credentials for a Video
+    ///
+    /// Creates a Playback Token and returns the playlist URL and the other media URLs
+    /// that carry it, as a JSON:API resource. The token expires after 20 minutes by default; call this
+    /// endpoint again for a fresh one.
+    ///
+    /// Takes filters.
+    pub async fn playback_with(&self, video_id: &str, query: &VideosPlaybackQuery) -> Result<Playback, Error> {
+        self.client
+            .send(ApiRequest::new("GET", format!("/videos/{}/playback", enc(video_id))).query(query.to_query()))
+            .await?
+            .one()
+    }
+
+    /// Turn off a Video's public link
+    ///
+    /// The public link stops working at once. People already watching are cut off within about a
+    /// minute. The Video's watch links keep working. Turning it on again creates a new
+    /// link. Calling this twice is harmless. Returns no content.
+    pub async fn turn_off_public_link(&self, video_id: &str) -> Result<(), Error> {
+        self.client.send(ApiRequest::new("DELETE", format!("/videos/{}/public-link", enc(video_id)))).await.map(|_| ())
+    }
+
+    /// Get a Video's public link
+    ///
+    /// Returns the Video's public link with its `url`. Unlike a watch link, a public link can be
+    /// read again at any time. Returns 404 while the Video has no public link.
+    pub async fn public_link(&self, video_id: &str) -> Result<PublicLink, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/videos/{}/public-link", enc(video_id)))).await?.one()
+    }
+
+    /// Turn on a Video's public link
+    ///
+    /// Gives the Video one public link that never expires and shows no viewer watermark. Anyone
+    /// who has the link can watch without signing in. Calling this again returns the same link.
+    /// On the Free plan it is refused with 422, because links there last 24 hours at most.
+    pub async fn turn_on_public_link(&self, video_id: &str) -> Result<PublicLink, Error> {
+        self.client.send(ApiRequest::new("PUT", format!("/videos/{}/public-link", enc(video_id)))).await?.one()
+    }
+
+    /// List a Video's renditions
+    ///
+    /// Returns the Video's HLS renditions, one per quality level, as a JSON:API collection. A
+    /// Video read can include the same renditions. This endpoint returns them on their own,
+    /// without the Video.
+    pub async fn renditions(&self, video_id: &str) -> Result<Vec<Rendition>, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/videos/{}/renditions", enc(video_id)))).await?.many()
+    }
+
+    /// Replace a Video's Source
+    ///
+    /// Uses the file from an Upload Session, with every part uploaded but not finalized, as the
+    /// Video's new Source and reprocesses the Video. Corrections to the Transcript are dropped with
+    /// the old file. Returns an Operation for the new job. A retry with the same Idempotency-Key
+    /// returns the same Operation and doesn't process the file twice. When the file doesn't fit
+    /// your storage quota, you get `storage_quota_exceeded` (402) with the cost estimate in `meta.cost`.
+    pub async fn replace_source(&self, video_id: &str, body: &ReplaceVideoSource) -> Result<Operation, Error> {
+        self.client
+            .send(ApiRequest::new("POST", format!("/videos/{}/replace-source", enc(video_id))).json(body.to_wire()))
+            .await?
+            .one()
+    }
+
+    /// Reprocess a Video
+    ///
+    /// Deletes the generated files and builds them all again from the Video's Source. A
+    /// Transcript you corrected is kept, and its captions are made again from it. Returns an
+    /// Operation for the new job. This call costs money, so it supports a dry run that returns
+    /// the cost estimate in `meta.cost` without starting anything. A call your quota or budget
+    /// refuses returns the same estimate.
+    pub async fn reprocess(&self, video_id: &str) -> Result<Operation, Error> {
+        self.client.send(ApiRequest::new("POST", format!("/videos/{}/reprocess", enc(video_id)))).await?.one()
+    }
+
+    /// What `reprocess` would cost, without doing it.
+    pub async fn preview_reprocess(&self, video_id: &str) -> Result<OperationCost, Error> {
+        self.client
+            .send(ApiRequest::new("POST", format!("/videos/{}/reprocess", enc(video_id))).dry_run())
+            .await?
+            .cost()
+    }
+
+    /// Transcribe a Video again
+    ///
+    /// Runs transcription again on the primary audio track, from its audio. The new transcript
+    /// replaces the old one, even one a person corrected, and the captions made from it are made
+    /// again. Translations made from the old transcript are kept, with
+    /// `made_from_replaced_transcript` set, until you translate them again. Captions a person
+    /// uploaded stay. You get a 422 while processing or a transcription is still running. It
+    /// records transcription cost like a first run. Returns the Video.
+    pub async fn retranscribe(&self, video_id: &str, body: &Retranscribe) -> Result<Video, Error> {
+        self.client
+            .send(ApiRequest::new("POST", format!("/videos/{}/retranscribe", enc(video_id))).json(body.to_wire()))
+            .await?
+            .one()
+    }
+
+    /// What `retranscribe` would cost, without doing it.
+    pub async fn preview_retranscribe(&self, video_id: &str, body: &Retranscribe) -> Result<OperationCost, Error> {
+        self.client
+            .send(
+                ApiRequest::new("POST", format!("/videos/{}/retranscribe", enc(video_id)))
+                    .json(body.to_wire())
+                    .dry_run(),
+            )
+            .await?
+            .cost()
+    }
+
+    /// Retry a Video's failed stages
+    ///
+    /// Runs again only the steps of the most recent job that didn't finish. Returns an Operation
+    /// for those steps. It supports a dry run and returns the cost estimate the same way as
+    /// reprocess.
+    pub async fn retry_failed(&self, video_id: &str) -> Result<Operation, Error> {
+        self.client.send(ApiRequest::new("POST", format!("/videos/{}/retry-failed", enc(video_id)))).await?.one()
+    }
+
+    /// What `retry_failed` would cost, without doing it.
+    pub async fn preview_retry_failed(&self, video_id: &str) -> Result<OperationCost, Error> {
+        self.client
+            .send(ApiRequest::new("POST", format!("/videos/{}/retry-failed", enc(video_id))).dry_run())
+            .await?
+            .cost()
+    }
+
+    /// Retrieve a Video
+    ///
+    /// Returns the Video, including its most recent processing job.
+    pub async fn get(&self, video_id: &str) -> Result<Video, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/videos/{}", enc(video_id)))).await?.one()
+    }
+
+    /// Create a Video
+    ///
+    /// Creates a Video from the metadata you send and returns it.
+    pub async fn create(&self, body: &CreateVideo) -> Result<Video, Error> {
+        self.client.send(ApiRequest::new("POST", "/videos".to_owned()).json(body.to_wire())).await?.one()
+    }
+
+    /// Transcribe a Video anyway
+    ///
+    /// Lakeview does not transcribe a track it heard no speech in, so the Video gets no captions.
+    /// Speech that is very quiet, or limited hard under music, can be missed. This sends the
+    /// primary audio track for transcription anyway. It is offered only when that check skipped
+    /// the track, or when an earlier forced run was refused by spending limits or failed; otherwise
+    /// you get a 422. It records transcription cost. The transcript and captions appear in the
+    /// Video's assets when the run finishes. Returns the Video.
+    pub async fn transcribe_anyway(&self, video_id: &str) -> Result<Video, Error> {
+        self.client.send(ApiRequest::new("POST", format!("/videos/{}/transcribe-anyway", enc(video_id)))).await?.one()
+    }
+
+    /// What `transcribe_anyway` would cost, without doing it.
+    pub async fn preview_transcribe_anyway(&self, video_id: &str) -> Result<OperationCost, Error> {
+        self.client
+            .send(ApiRequest::new("POST", format!("/videos/{}/transcribe-anyway", enc(video_id))).dry_run())
+            .await?
+            .cost()
+    }
+
+    /// Export a Video's Transcript
+    ///
+    /// Writes the Transcript out as one file and returns it as text in `content`, with a
+    /// `filename` to save it under. `txt` has one line for each segment, with the speaker's
+    /// name first when the Transcript has speakers. `srt` and `vtt` hold the same cues as the
+    /// Video's auto captions. `json` is the stored Transcript, with every word's timing. A
+    /// Video that has no Transcript yet answers 404.
+    pub async fn export_transcript(
+        &self,
+        video_id: &str,
+        format: &TranscriptFormat,
+    ) -> Result<TranscriptExport, Error> {
+        self.client
+            .send(
+                ApiRequest::new("GET", format!("/videos/{}/transcript/export", enc(video_id)))
+                    .query(vec![("format".to_owned(), format.to_string())]),
+            )
+            .await?
+            .one()
+    }
+
+    /// Fetch a Video's Transcript
+    ///
+    /// Returns what was said in the Video, segment by segment, with times in seconds. It is the
+    /// Transcript of the Video's primary audio track, the one its auto captions are made from.
+    /// A Video that has no Transcript yet answers 404. The word timings are not in this
+    /// answer: export the Transcript as `json` to get them.
+    pub async fn transcript(&self, video_id: &str) -> Result<Transcript, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/videos/{}/transcript", enc(video_id)))).await?.one()
+    }
+
+    /// Correct a Video's Transcript
+    ///
+    /// Replaces the text of the segments you send and leaves every other segment, and all the
+    /// times, as they are. The auto captions of that language and the search index are made
+    /// again from the corrected Transcript, with no new transcription and at no cost. Captions
+    /// that a person uploaded, corrected or removed stay as they are (`rebuilds_captions` is false then),
+    /// and translated captions are not translated again. A corrected Transcript is
+    /// kept when the Video is transcribed again or reprocessed, and its captions are then made
+    /// again from it. Replacing the Video's source makes a new Transcript without the
+    /// corrections.
+    pub async fn correct_transcript(&self, video_id: &str, body: &EditTranscript) -> Result<Transcript, Error> {
+        self.client
+            .send(ApiRequest::new("PUT", format!("/videos/{}/transcript", enc(video_id))).json(body.to_wire()))
+            .await?
+            .one()
+    }
+
+    /// Update a Video's metadata
+    ///
+    /// Replaces the metadata in full. The `tags` you send replace all the current tags, so
+    /// `tags` is required on every request. Send an empty array to remove every tag.
+    pub async fn update(&self, video_id: &str, body: &VideoMetadata) -> Result<Video, Error> {
+        self.client.send(ApiRequest::new("PUT", format!("/videos/{}", enc(video_id))).json(body.to_wire())).await?.one()
+    }
+
+    /// List a Video's watch links
+    ///
+    /// Returns the Video's watch links that are still active, newest first. Revoked and expired
+    /// links are left out. A listed link has no `url`: it is shown only once, when created.
+    pub async fn watch_links(&self, video_id: &str) -> Result<Vec<WatchLink>, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/videos/{}/watch-links", enc(video_id)))).await?.many()
+    }
+
+    /// Create a watch link
+    ///
+    /// Creates a link that lets anyone who has it watch this Video without signing in. `expiry`
+    /// is one of `1h`, `24h`, `7d`, `30d` or `none`. The response is the only time the link's
+    /// `url` is shown, because the server keeps only a hash of it.
+    pub async fn create_watch_link(&self, video_id: &str, body: &CreateWatchLink) -> Result<CreatedWatchLink, Error> {
+        self.client
+            .send(ApiRequest::new("POST", format!("/videos/{}/watch-links", enc(video_id))).json(body.to_wire()))
+            .await?
+            .one()
+    }
+
+    /// Revoke a watch link
+    ///
+    /// The link stops working at once. People already watching are cut off when their current
+    /// playlist expires. Revoking a link twice is harmless. A Screening's HLS link is revoked
+    /// here too. A Folder share link id returns 403;
+    /// revoke it through `DELETE /folder-share-links/{shareLink}`. Returns no content.
+    pub async fn revoke_watch_link(&self, watch_link_id: &str) -> Result<(), Error> {
+        self.client.send(ApiRequest::new("DELETE", format!("/watch-links/{}", enc(watch_link_id)))).await.map(|_| ())
+    }
+}
+
+/// The `webhookEndpoints` calls, from [`Client::webhook_endpoints`].
+#[derive(Debug, Clone, Copy)]
+pub struct WebhookEndpoints<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl WebhookEndpoints<'_> {
+    /// List webhook dead letters
+    ///
+    /// Returns a paginated list of the webhook deliveries that failed every retry, for all your
+    /// endpoints, most recent first. With no endpoints, the page is empty.
+    pub fn dead_letters(&self) -> ListStream<WebhookDeadLetter> {
+        list::pages(self.client.clone(), ApiRequest::new("GET", "/team/webhook/dead-letters".to_owned()))
+    }
+
+    /// Replay a webhook dead letter
+    ///
+    /// Sends the dead letter's original payload to its endpoint again as a new delivery, with a
+    /// new event id and its own retries. A dead letter you don't own returns 404. When its
+    /// endpoint is disabled, you get a 422, because a disabled endpoint receives nothing.
+    pub async fn replay_dead_letter(&self, dead_letter_id: &str) -> Result<WebhookDeadLetter, Error> {
+        self.client
+            .send(ApiRequest::new("POST", format!("/team/webhook/dead-letters/{}/replay", enc(dead_letter_id))))
+            .await?
+            .one()
+    }
+
+    /// List webhook delivery attempts
+    ///
+    /// Returns a paginated list of every delivery attempt to any of your webhook endpoints, most
+    /// recent first, both successful and failed. With no endpoints, the page is empty.
+    pub fn delivery_attempts(&self) -> ListStream<WebhookDeliveryAttempt> {
+        list::pages(self.client.clone(), ApiRequest::new("GET", "/team/webhook/delivery-attempts".to_owned()))
+    }
+
+    /// Delete a webhook endpoint
+    ///
+    /// Deletes the endpoint. Its delivery attempts and dead letters are deleted with it.
+    pub async fn delete(&self, webhook_endpoint_id: &str) -> Result<(), Error> {
+        self.client
+            .send(ApiRequest::new("DELETE", format!("/webhook-endpoints/{}", enc(webhook_endpoint_id))))
+            .await
+            .map(|_| ())
+    }
+
+    /// List webhook endpoints
+    ///
+    /// Returns all your webhook endpoints, newest first. The signing secret is never included.
+    pub async fn list(&self) -> Result<Vec<WebhookEndpoint>, Error> {
+        self.client.send(ApiRequest::new("GET", "/webhook-endpoints".to_owned())).await?.many()
+    }
+
+    /// Rotate the signing secret
+    ///
+    /// Replaces the endpoint's signing secret with a new one and returns it this once.
+    /// Signatures made with the old secret stop verifying straight away. Other endpoints keep
+    /// their secrets.
+    pub async fn rotate_secret(&self, webhook_endpoint_id: &str) -> Result<WebhookEndpoint, Error> {
+        self.client
+            .send(ApiRequest::new("POST", format!("/webhook-endpoints/{}/secret", enc(webhook_endpoint_id))))
+            .await?
+            .one()
+    }
+
+    /// Get a webhook endpoint
+    ///
+    /// Returns one endpoint's URL, subscriptions, status and timestamps. The signing secret is
+    /// never returned. An endpoint you don't own returns 404.
+    pub async fn get(&self, webhook_endpoint_id: &str) -> Result<WebhookEndpoint, Error> {
+        self.client
+            .send(ApiRequest::new("GET", format!("/webhook-endpoints/{}", enc(webhook_endpoint_id))))
+            .await?
+            .one()
+    }
+
+    /// Create a webhook endpoint
+    ///
+    /// Adds an endpoint with a delivery URL, the events it subscribes to, and a status. It
+    /// creates the endpoint's signing secret and returns it this once. An endpoint created here
+    /// always has `is_default` false.
+    pub async fn create(&self, body: &WebhookEndpointInput) -> Result<WebhookEndpoint, Error> {
+        self.client.send(ApiRequest::new("POST", "/webhook-endpoints".to_owned()).json(body.to_wire())).await?.one()
+    }
+
+    /// Update a webhook endpoint
+    ///
+    /// Replaces the endpoint's delivery URL, subscriptions and status. The signing secret and
+    /// `is_default` stay the same. To change the secret, rotate it.
+    pub async fn update(
+        &self,
+        webhook_endpoint_id: &str,
+        body: &WebhookEndpointInput,
+    ) -> Result<WebhookEndpoint, Error> {
+        self.client
+            .send(
+                ApiRequest::new("PUT", format!("/webhook-endpoints/{}", enc(webhook_endpoint_id))).json(body.to_wire()),
+            )
+            .await?
+            .one()
+    }
+}
+
+/// Every operation of the spec: its id, HTTP method, path, the `resource.method` that
+/// sends it, and the other methods that send it too.
+#[cfg(test)]
+pub(crate) const OPERATIONS: &[(&str, &str, &str, &str, &[&str])] = &[
+    ("v1.team.tokens.destroy", "DELETE", "/team/tokens/{tokenId}", "apiTokens.revoke", &[]),
+    ("v1.team.tokens.index", "GET", "/team/tokens", "apiTokens.list", &[]),
+    ("v1.assets.destroy", "DELETE", "/assets/{asset}", "assets.delete", &[]),
+    ("v1.assets.show", "GET", "/assets/{asset}", "assets.get", &[]),
+    ("v1.assets.update", "PUT", "/assets/{asset}", "assets.update", &[]),
+    ("v1.videos.assets.index", "GET", "/videos/{video}/assets", "assets.forVideo", &[]),
+    ("v1.videos.assets.store", "POST", "/videos/{video}/assets", "assets.attach", &[]),
+    ("v1.audio-tracks.update", "PATCH", "/audio-tracks/{audioTrack}", "audioTracks.update", &[]),
+    (
+        "v1.videos.audio-track-uploads.finalize",
+        "POST",
+        "/videos/{video}/audio-track-uploads/{uploadSession}/finalize",
+        "audioTracks.upload",
+        &[],
+    ),
+    ("v1.videos.audio-track-uploads.store", "POST", "/videos/{video}/audio-track-uploads", "audioTracks.upload", &[]),
+    ("v1.capabilities.index", "GET", "/capabilities", "capabilities.list", &[]),
+    ("v1.exports.show", "GET", "/exports/{export}", "exports.library", &[]),
+    ("v1.exports.store", "POST", "/exports", "exports.library", &[]),
+    ("v1.videos.export", "GET", "/videos/{video}/export", "exports.manifestForVideo", &["exports.video"]),
+    ("v1.field-schemas.index", "GET", "/field-schemas", "fieldSchemas.list", &[]),
+    ("v1.folder-share-links.destroy", "DELETE", "/folder-share-links/{shareLink}", "folders.revokeShareLink", &[]),
+    ("v1.folders.destroy", "DELETE", "/folders/{folder}", "folders.delete", &[]),
+    ("v1.folders.index", "GET", "/folders", "folders.list", &["folders.topLevel", "folders.inside"]),
+    ("v1.folders.parent.update", "PATCH", "/folders/{folder}/parent", "folders.move", &[]),
+    ("v1.folders.share-links.index", "GET", "/folders/{folder}/share-links", "folders.shareLinks", &[]),
+    ("v1.folders.share-links.store", "POST", "/folders/{folder}/share-links", "folders.createShareLink", &[]),
+    ("v1.folders.show", "GET", "/folders/{folder}", "folders.get", &[]),
+    ("v1.folders.store", "POST", "/folders", "folders.create", &[]),
+    ("v1.folders.update", "PATCH", "/folders/{folder}", "folders.update", &[]),
+    ("v1.imports.retry", "POST", "/imports/{import}/retry", "imports.retry", &[]),
+    ("v1.imports.show", "GET", "/imports/{import}", "imports.get", &[]),
+    ("v1.imports.store", "POST", "/imports", "imports.createFromUrl", &[]),
+    (
+        "v1.live-streams.custom-fields.update",
+        "PUT",
+        "/live-streams/{liveStream}/custom-fields",
+        "liveStreams.updateCustomFields",
+        &[],
+    ),
+    ("v1.live-streams.end", "POST", "/live-streams/{liveStream}/end", "liveStreams.end", &[]),
+    ("v1.live-streams.go-live", "POST", "/live-streams/{liveStream}/go-live", "liveStreams.goLive", &[]),
+    (
+        "v1.live-streams.host-preview-grant.store",
+        "POST",
+        "/live-streams/{liveStream}/host-preview-grant",
+        "liveStreams.hostPreviewGrant",
+        &[],
+    ),
+    ("v1.live-streams.index", "GET", "/live-streams", "liveStreams.list", &[]),
+    ("v1.live-streams.meeting", "POST", "/live-streams/meeting", "liveStreams.meeting", &[]),
+    (
+        "v1.live-streams.no-recording.store",
+        "POST",
+        "/live-streams/{liveStream}/no-recording",
+        "liveStreams.markNoRecording",
+        &[],
+    ),
+    ("v1.live-streams.playback.show", "GET", "/live-streams/{liveStream}/playback", "liveStreams.playback", &[]),
+    (
+        "v1.live-streams.recording.update",
+        "PUT",
+        "/live-streams/{liveStream}/recording",
+        "liveStreams.linkRecording",
+        &[],
+    ),
+    (
+        "v1.live-streams.restream-destinations.destroy",
+        "DELETE",
+        "/live-streams/{liveStream}/restream-destinations/{restreamDestination}",
+        "liveStreams.removeRestreamDestination",
+        &[],
+    ),
+    (
+        "v1.live-streams.restream-destinations.index",
+        "GET",
+        "/live-streams/{liveStream}/restream-destinations",
+        "liveStreams.restreamDestinations",
+        &[],
+    ),
+    (
+        "v1.live-streams.restream-destinations.store",
+        "POST",
+        "/live-streams/{liveStream}/restream-destinations",
+        "liveStreams.addRestreamDestination",
+        &[],
+    ),
+    (
+        "v1.live-streams.restream-destinations.update",
+        "PATCH",
+        "/live-streams/{liveStream}/restream-destinations/{restreamDestination}",
+        "liveStreams.changeRestreamDestination",
+        &[],
+    ),
+    (
+        "v1.live-streams.scheduled-start.update",
+        "PUT",
+        "/live-streams/{liveStream}/scheduled-start",
+        "liveStreams.updateScheduledStart",
+        &[],
+    ),
+    ("v1.live-streams.show", "GET", "/live-streams/{liveStream}", "liveStreams.get", &[]),
+    ("v1.live-streams.store", "POST", "/live-streams", "liveStreams.reserve", &[]),
+    ("v1.operations.cancel", "POST", "/operations/{operation}/cancel", "operations.cancel", &[]),
+    ("v1.operations.show", "GET", "/operations/{operation}", "operations.wait", &["operations.track"]),
+    ("v1.renditions.show", "GET", "/renditions/{rendition}", "renditions.get", &[]),
+    ("v1.screenings.cancel", "POST", "/screenings/{screening}/cancel", "screenings.cancel", &[]),
+    ("v1.screenings.hls-links.index", "GET", "/screenings/{screening}/hls-links", "screenings.hlsLinks", &[]),
+    ("v1.screenings.hls-links.store", "POST", "/screenings/{screening}/hls-links", "screenings.createHlsLink", &[]),
+    ("v1.screenings.index", "GET", "/screenings", "screenings.list", &[]),
+    ("v1.screenings.playback.show", "GET", "/screenings/{screening}/playback", "screenings.playback", &[]),
+    ("v1.screenings.show", "GET", "/screenings/{screening}", "screenings.get", &[]),
+    ("v1.screenings.store", "POST", "/screenings", "screenings.create", &[]),
+    ("v1.screenings.update", "PATCH", "/screenings/{screening}", "screenings.update", &[]),
+    ("v1.search", "GET", "/search", "search.query", &[]),
+    ("v1.daily-rows.index", "GET", "/daily-rows", "stats.dailyRows", &[]),
+    ("v1.live-rows.index", "GET", "/live-rows", "stats.liveRows", &[]),
+    ("v1.videos.totals.show", "GET", "/videos/{video}/totals", "stats.totals", &[]),
+    ("v1.videos.viewers.index", "GET", "/videos/{video}/viewers", "stats.viewers", &[]),
+    ("v1.team.embed-origins", "GET", "/team/embed-origins", "team.embedOrigins", &[]),
+    ("v1.team.embed-origins.destroy", "DELETE", "/team/embed-origins", "team.removeEmbedOrigin", &[]),
+    ("v1.team.embed-origins.store", "POST", "/team/embed-origins", "team.addEmbedOrigin", &[]),
+    ("v1.team.overage-budget.show", "GET", "/team/overage-budget", "team.overageBudget", &[]),
+    ("v1.team.overage-budget.update", "PUT", "/team/overage-budget", "team.updateOverageBudgetCents", &[]),
+    ("v1.team.storage", "GET", "/team/storage", "team.storage", &[]),
+    ("v1.team.usage", "GET", "/team/usage", "team.usage", &[]),
+    ("v1.test-accounts.store", "POST", "/test-accounts", "testAccounts.create", &[]),
+    ("v1.uploads.cancel", "POST", "/uploads/{uploadSession}/cancel", "uploads.cancel", &[]),
+    ("v1.uploads.duplicate-check", "GET", "/uploads/duplicate-check", "uploads.checkDuplicate", &[]),
+    ("v1.uploads.finalize", "POST", "/uploads/{uploadSession}/finalize", "uploads.start", &["uploads.resume"]),
+    ("v1.uploads.resume", "POST", "/uploads/{uploadSession}/resume", "uploads.resume", &[]),
+    ("v1.uploads.show", "GET", "/uploads/{uploadSession}", "uploads.get", &[]),
+    ("v1.uploads.store", "POST", "/uploads", "uploads.start", &["uploads.preview"]),
+    ("v1.tags.destroy", "DELETE", "/tags/{tag}", "videos.deleteTag", &[]),
+    ("v1.tags.index", "GET", "/tags", "videos.tags", &[]),
+    ("v1.tags.update", "PATCH", "/tags/{tag}", "videos.renameTag", &[]),
+    ("v1.videos.archive", "POST", "/videos/{video}/archive", "videos.archive", &[]),
+    (
+        "v1.videos.captionTranslations.store",
+        "POST",
+        "/videos/{video}/caption-translations",
+        "videos.requestCaptionTranslations",
+        &[],
+    ),
+    ("v1.videos.chapters.update", "PUT", "/videos/{video}/chapters", "videos.replaceChapters", &[]),
+    ("v1.videos.destroy", "DELETE", "/videos/{video}", "videos.delete", &[]),
+    ("v1.videos.folder.update", "PUT", "/videos/{video}/folder", "videos.moveToFolder", &[]),
+    ("v1.videos.index", "GET", "/videos", "videos.list", &["videos.page"]),
+    ("v1.videos.playback.show", "GET", "/videos/{video}/playback", "videos.playback", &[]),
+    ("v1.videos.public-link.destroy", "DELETE", "/videos/{video}/public-link", "videos.turnOffPublicLink", &[]),
+    ("v1.videos.public-link.show", "GET", "/videos/{video}/public-link", "videos.publicLink", &[]),
+    ("v1.videos.public-link.update", "PUT", "/videos/{video}/public-link", "videos.turnOnPublicLink", &[]),
+    ("v1.videos.renditions.index", "GET", "/videos/{video}/renditions", "videos.renditions", &[]),
+    ("v1.videos.replaceSource", "POST", "/videos/{video}/replace-source", "videos.replaceSource", &[]),
+    ("v1.videos.reprocess", "POST", "/videos/{video}/reprocess", "videos.reprocess", &[]),
+    (
+        "v1.videos.retranscribe",
+        "POST",
+        "/videos/{video}/retranscribe",
+        "videos.retranscribe",
+        &["videos.previewRetranscribe"],
+    ),
+    ("v1.videos.retryFailed", "POST", "/videos/{video}/retry-failed", "videos.retryFailed", &[]),
+    ("v1.videos.show", "GET", "/videos/{video}", "videos.get", &[]),
+    ("v1.videos.store", "POST", "/videos", "videos.create", &[]),
+    (
+        "v1.videos.transcribeAnyway",
+        "POST",
+        "/videos/{video}/transcribe-anyway",
+        "videos.transcribeAnyway",
+        &["videos.previewTranscribeAnyway"],
+    ),
+    ("v1.videos.transcript.export", "GET", "/videos/{video}/transcript/export", "videos.exportTranscript", &[]),
+    ("v1.videos.transcript.show", "GET", "/videos/{video}/transcript", "videos.transcript", &[]),
+    ("v1.videos.transcript.update", "PUT", "/videos/{video}/transcript", "videos.correctTranscript", &[]),
+    ("v1.videos.update", "PUT", "/videos/{video}", "videos.update", &[]),
+    ("v1.videos.watch-links.index", "GET", "/videos/{video}/watch-links", "videos.watchLinks", &[]),
+    ("v1.videos.watch-links.store", "POST", "/videos/{video}/watch-links", "videos.createWatchLink", &[]),
+    (
+        "v1.watch-links.destroy",
+        "DELETE",
+        "/watch-links/{watchLink}",
+        "videos.revokeWatchLink",
+        &["screenings.revokeHlsLink"],
+    ),
+    ("v1.team.webhook.dead-letters.index", "GET", "/team/webhook/dead-letters", "webhookEndpoints.deadLetters", &[]),
+    (
+        "v1.team.webhook.dead-letters.replay",
+        "POST",
+        "/team/webhook/dead-letters/{deadLetter}/replay",
+        "webhookEndpoints.replayDeadLetter",
+        &[],
+    ),
+    (
+        "v1.team.webhook.delivery-attempts.index",
+        "GET",
+        "/team/webhook/delivery-attempts",
+        "webhookEndpoints.deliveryAttempts",
+        &[],
+    ),
+    ("v1.webhook-endpoints.destroy", "DELETE", "/webhook-endpoints/{webhookEndpoint}", "webhookEndpoints.delete", &[]),
+    ("v1.webhook-endpoints.index", "GET", "/webhook-endpoints", "webhookEndpoints.list", &[]),
+    (
+        "v1.webhook-endpoints.secret.rotate",
+        "POST",
+        "/webhook-endpoints/{webhookEndpoint}/secret",
+        "webhookEndpoints.rotateSecret",
+        &[],
+    ),
+    ("v1.webhook-endpoints.show", "GET", "/webhook-endpoints/{webhookEndpoint}", "webhookEndpoints.get", &[]),
+    ("v1.webhook-endpoints.store", "POST", "/webhook-endpoints", "webhookEndpoints.create", &[]),
+    ("v1.webhook-endpoints.update", "PUT", "/webhook-endpoints/{webhookEndpoint}", "webhookEndpoints.update", &[]),
+];

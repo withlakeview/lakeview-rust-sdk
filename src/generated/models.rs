@@ -1,0 +1,7353 @@
+// Written by scripts/generate.py from openapi/v1.json and names.json. Do not edit.
+
+use crate::wire::{self, Doc, FromWire, ToWire, WireError};
+use serde_json::Value;
+/// `auto` when Lakeview generated the Asset, `manual` when a person wrote it. Null when
+/// it doesn't apply.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum AssetOrigin {
+    /// `auto`
+    Auto,
+    /// `manual`
+    Manual,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl AssetOrigin {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Auto => "auto",
+            Self::Manual => "manual",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for AssetOrigin {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for AssetOrigin {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "auto" => Self::Auto,
+            "manual" => Self::Manual,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for AssetOrigin {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// `pending` while the Asset is made, `ready` once its file can be used, `failed` if
+/// making it failed.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum AssetStatus {
+    /// `pending`
+    Pending,
+    /// `ready`
+    Ready,
+    /// `failed`
+    Failed,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl AssetStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Pending => "pending",
+            Self::Ready => "ready",
+            Self::Failed => "failed",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for AssetStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for AssetStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "pending" => Self::Pending,
+            "ready" => Self::Ready,
+            "failed" => Self::Failed,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for AssetStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What the Asset is, such as a poster image, a Caption file or a transcript.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum AssetType {
+    /// `poster`
+    Poster,
+    /// `poster_alternate`
+    PosterAlternate,
+    /// `thumbnail`
+    Thumbnail,
+    /// `storyboard_sprite`
+    StoryboardSprite,
+    /// `storyboard_vtt`
+    StoryboardVtt,
+    /// `content_key`
+    ContentKey,
+    /// `transcription_input`
+    TranscriptionInput,
+    /// `transcript`
+    Transcript,
+    /// `transcript_raw`
+    TranscriptRaw,
+    /// `caption`
+    Caption,
+    /// `chapters`
+    Chapters,
+    /// `chapters_vtt`
+    ChaptersVtt,
+    /// `summary`
+    Summary,
+    /// `takeaways`
+    Takeaways,
+    /// `study_guide`
+    StudyGuide,
+    /// `blog_draft`
+    BlogDraft,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl AssetType {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Poster => "poster",
+            Self::PosterAlternate => "poster_alternate",
+            Self::Thumbnail => "thumbnail",
+            Self::StoryboardSprite => "storyboard_sprite",
+            Self::StoryboardVtt => "storyboard_vtt",
+            Self::ContentKey => "content_key",
+            Self::TranscriptionInput => "transcription_input",
+            Self::Transcript => "transcript",
+            Self::TranscriptRaw => "transcript_raw",
+            Self::Caption => "caption",
+            Self::Chapters => "chapters",
+            Self::ChaptersVtt => "chapters_vtt",
+            Self::Summary => "summary",
+            Self::Takeaways => "takeaways",
+            Self::StudyGuide => "study_guide",
+            Self::BlogDraft => "blog_draft",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for AssetType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for AssetType {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "poster" => Self::Poster,
+            "poster_alternate" => Self::PosterAlternate,
+            "thumbnail" => Self::Thumbnail,
+            "storyboard_sprite" => Self::StoryboardSprite,
+            "storyboard_vtt" => Self::StoryboardVtt,
+            "content_key" => Self::ContentKey,
+            "transcription_input" => Self::TranscriptionInput,
+            "transcript" => Self::Transcript,
+            "transcript_raw" => Self::TranscriptRaw,
+            "caption" => Self::Caption,
+            "chapters" => Self::Chapters,
+            "chapters_vtt" => Self::ChaptersVtt,
+            "summary" => Self::Summary,
+            "takeaways" => Self::Takeaways,
+            "study_guide" => Self::StudyGuide,
+            "blog_draft" => Self::BlogDraft,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for AssetType {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// An ability that lets an API token perform the action. Where the action accepts any one of several abilities, this is the first one your token holds.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum CapabilityAbility {
+    /// `videos:read`
+    VideosRead,
+    /// `videos:write`
+    VideosWrite,
+    /// `videos:delete`
+    VideosDelete,
+    /// `folders:read`
+    FoldersRead,
+    /// `folders:write`
+    FoldersWrite,
+    /// `uploads:read`
+    UploadsRead,
+    /// `uploads:write`
+    UploadsWrite,
+    /// `assets:write`
+    AssetsWrite,
+    /// `live:read`
+    LiveRead,
+    /// `live:write`
+    LiveWrite,
+    /// `operations:read`
+    OperationsRead,
+    /// `operations:write`
+    OperationsWrite,
+    /// `playback:read`
+    PlaybackRead,
+    /// `team:read`
+    TeamRead,
+    /// `team:write`
+    TeamWrite,
+    /// `origins:write`
+    OriginsWrite,
+    /// `webhooks:write`
+    WebhooksWrite,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl CapabilityAbility {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::VideosRead => "videos:read",
+            Self::VideosWrite => "videos:write",
+            Self::VideosDelete => "videos:delete",
+            Self::FoldersRead => "folders:read",
+            Self::FoldersWrite => "folders:write",
+            Self::UploadsRead => "uploads:read",
+            Self::UploadsWrite => "uploads:write",
+            Self::AssetsWrite => "assets:write",
+            Self::LiveRead => "live:read",
+            Self::LiveWrite => "live:write",
+            Self::OperationsRead => "operations:read",
+            Self::OperationsWrite => "operations:write",
+            Self::PlaybackRead => "playback:read",
+            Self::TeamRead => "team:read",
+            Self::TeamWrite => "team:write",
+            Self::OriginsWrite => "origins:write",
+            Self::WebhooksWrite => "webhooks:write",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for CapabilityAbility {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for CapabilityAbility {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "videos:read" => Self::VideosRead,
+            "videos:write" => Self::VideosWrite,
+            "videos:delete" => Self::VideosDelete,
+            "folders:read" => Self::FoldersRead,
+            "folders:write" => Self::FoldersWrite,
+            "uploads:read" => Self::UploadsRead,
+            "uploads:write" => Self::UploadsWrite,
+            "assets:write" => Self::AssetsWrite,
+            "live:read" => Self::LiveRead,
+            "live:write" => Self::LiveWrite,
+            "operations:read" => Self::OperationsRead,
+            "operations:write" => Self::OperationsWrite,
+            "playback:read" => Self::PlaybackRead,
+            "team:read" => Self::TeamRead,
+            "team:write" => Self::TeamWrite,
+            "origins:write" => Self::OriginsWrite,
+            "webhooks:write" => Self::WebhooksWrite,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for CapabilityAbility {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// The Plan feature the action needs, or null when every Plan has it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum CapabilityFeature {
+    /// `semantic_search`
+    SemanticSearch,
+    /// `additional_track_transcription`
+    AdditionalTrackTranscription,
+    /// `caption_translation`
+    CaptionTranslation,
+    /// `live_streaming`
+    LiveStreaming,
+    /// `screenings`
+    Screenings,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl CapabilityFeature {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::SemanticSearch => "semantic_search",
+            Self::AdditionalTrackTranscription => "additional_track_transcription",
+            Self::CaptionTranslation => "caption_translation",
+            Self::LiveStreaming => "live_streaming",
+            Self::Screenings => "screenings",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for CapabilityFeature {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for CapabilityFeature {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "semantic_search" => Self::SemanticSearch,
+            "additional_track_transcription" => Self::AdditionalTrackTranscription,
+            "caption_translation" => Self::CaptionTranslation,
+            "live_streaming" => Self::LiveStreaming,
+            "screenings" => Self::Screenings,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for CapabilityFeature {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// `queued` when a translation was sent off. `skipped` when nothing was done for this language. `requires_confirmation` when it would overwrite a translation someone edited by hand: nothing is sent or charged until you ask again with `force`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum CaptionTranslationStatus {
+    /// `queued`
+    Queued,
+    /// `skipped`
+    Skipped,
+    /// `requires_confirmation`
+    RequiresConfirmation,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl CaptionTranslationStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Queued => "queued",
+            Self::Skipped => "skipped",
+            Self::RequiresConfirmation => "requires_confirmation",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for CaptionTranslationStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for CaptionTranslationStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "queued" => Self::Queued,
+            "skipped" => Self::Skipped,
+            "requires_confirmation" => Self::RequiresConfirmation,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for CaptionTranslationStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum CreatedFolderShareLinkCreatedByType {
+    /// `user`
+    User,
+    /// `api_key`
+    ApiKey,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl CreatedFolderShareLinkCreatedByType {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::User => "user",
+            Self::ApiKey => "api_key",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for CreatedFolderShareLinkCreatedByType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for CreatedFolderShareLinkCreatedByType {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "user" => Self::User,
+            "api_key" => Self::ApiKey,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for CreatedFolderShareLinkCreatedByType {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// `active` while the link opens, `expired` once `expires_at` has passed, and `revoked`
+/// once it has been revoked.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum CreatedFolderShareLinkStatus {
+    /// `active`
+    Active,
+    /// `expired`
+    Expired,
+    /// `revoked`
+    Revoked,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl CreatedFolderShareLinkStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Active => "active",
+            Self::Expired => "expired",
+            Self::Revoked => "revoked",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for CreatedFolderShareLinkStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for CreatedFolderShareLinkStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "active" => Self::Active,
+            "expired" => Self::Expired,
+            "revoked" => Self::Revoked,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for CreatedFolderShareLinkStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum CreatedWatchLinkCreatedByType {
+    /// `user`
+    User,
+    /// `api_key`
+    ApiKey,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl CreatedWatchLinkCreatedByType {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::User => "user",
+            Self::ApiKey => "api_key",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for CreatedWatchLinkCreatedByType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for CreatedWatchLinkCreatedByType {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "user" => Self::User,
+            "api_key" => Self::ApiKey,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for CreatedWatchLinkCreatedByType {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// `active` while the link opens, `expired` once `expires_at` has passed, and `revoked`
+/// once it has been revoked.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum CreatedWatchLinkStatus {
+    /// `active`
+    Active,
+    /// `expired`
+    Expired,
+    /// `revoked`
+    Revoked,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl CreatedWatchLinkStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Active => "active",
+            Self::Expired => "expired",
+            Self::Revoked => "revoked",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for CreatedWatchLinkStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for CreatedWatchLinkStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "active" => Self::Active,
+            "expired" => Self::Expired,
+            "revoked" => Self::Revoked,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for CreatedWatchLinkStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `export_manifest_export_scope`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ExportManifestExportScope {
+    /// `video`
+    Video,
+    /// `library`
+    Library,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl ExportManifestExportScope {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Video => "video",
+            Self::Library => "library",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for ExportManifestExportScope {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for ExportManifestExportScope {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "video" => Self::Video,
+            "library" => Self::Library,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for ExportManifestExportScope {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ExportOperationCreatedByType {
+    /// `user`
+    User,
+    /// `api_key`
+    ApiKey,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl ExportOperationCreatedByType {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::User => "user",
+            Self::ApiKey => "api_key",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for ExportOperationCreatedByType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for ExportOperationCreatedByType {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "user" => Self::User,
+            "api_key" => Self::ApiKey,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for ExportOperationCreatedByType {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// `rejected` when Lakeview turned the export down. Null when it failed for an
+/// unexpected reason.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ExportOperationErrorClass {
+    /// `rejected`
+    Rejected,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl ExportOperationErrorClass {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Rejected => "rejected",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for ExportOperationErrorClass {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for ExportOperationErrorClass {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "rejected" => Self::Rejected,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for ExportOperationErrorClass {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// Why it was turned down: `too_many_objects` when the library holds more files
+/// than one export may list. Export per Video, or in smaller batches. Null when it
+/// failed for an unexpected reason.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ExportOperationErrorReason {
+    /// `too_many_objects`
+    TooManyObjects,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl ExportOperationErrorReason {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::TooManyObjects => "too_many_objects",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for ExportOperationErrorReason {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for ExportOperationErrorReason {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "too_many_objects" => Self::TooManyObjects,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for ExportOperationErrorReason {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// Where the export is: `queued`, `running`, `succeeded` or `failed`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ExportOperationStatus {
+    /// `queued`
+    Queued,
+    /// `running`
+    Running,
+    /// `succeeded`
+    Succeeded,
+    /// `failed`
+    Failed,
+    /// `cancelled`
+    Cancelled,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl ExportOperationStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Queued => "queued",
+            Self::Running => "running",
+            Self::Succeeded => "succeeded",
+            Self::Failed => "failed",
+            Self::Cancelled => "cancelled",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for ExportOperationStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for ExportOperationStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "queued" => Self::Queued,
+            "running" => Self::Running,
+            "succeeded" => Self::Succeeded,
+            "failed" => Self::Failed,
+            "cancelled" => Self::Cancelled,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for ExportOperationStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum FolderCreatedByType {
+    /// `user`
+    User,
+    /// `api_key`
+    ApiKey,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl FolderCreatedByType {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::User => "user",
+            Self::ApiKey => "api_key",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for FolderCreatedByType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for FolderCreatedByType {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "user" => Self::User,
+            "api_key" => Self::ApiKey,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for FolderCreatedByType {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum FolderShareLinkCreatedByType {
+    /// `user`
+    User,
+    /// `api_key`
+    ApiKey,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl FolderShareLinkCreatedByType {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::User => "user",
+            Self::ApiKey => "api_key",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for FolderShareLinkCreatedByType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for FolderShareLinkCreatedByType {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "user" => Self::User,
+            "api_key" => Self::ApiKey,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for FolderShareLinkCreatedByType {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// `active` while the link opens, `expired` once `expires_at` has passed, and `revoked`
+/// once it has been revoked.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum FolderShareLinkStatus {
+    /// `active`
+    Active,
+    /// `expired`
+    Expired,
+    /// `revoked`
+    Revoked,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl FolderShareLinkStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Active => "active",
+            Self::Expired => "expired",
+            Self::Revoked => "revoked",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for FolderShareLinkStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for FolderShareLinkStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "active" => Self::Active,
+            "expired" => Self::Expired,
+            "revoked" => Self::Revoked,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for FolderShareLinkStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum HlsLinkCreatedByType {
+    /// `user`
+    User,
+    /// `api_key`
+    ApiKey,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl HlsLinkCreatedByType {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::User => "user",
+            Self::ApiKey => "api_key",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for HlsLinkCreatedByType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for HlsLinkCreatedByType {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "user" => Self::User,
+            "api_key" => Self::ApiKey,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for HlsLinkCreatedByType {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// `active` while the link plays, `expired` once `expires_at` has passed, and `revoked`
+/// once it has been revoked.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum HlsLinkStatus {
+    /// `active`
+    Active,
+    /// `expired`
+    Expired,
+    /// `revoked`
+    Revoked,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl HlsLinkStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Active => "active",
+            Self::Expired => "expired",
+            Self::Revoked => "revoked",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for HlsLinkStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for HlsLinkStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "active" => Self::Active,
+            "expired" => Self::Expired,
+            "revoked" => Self::Revoked,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for HlsLinkStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ImportOperationCreatedByType {
+    /// `user`
+    User,
+    /// `api_key`
+    ApiKey,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl ImportOperationCreatedByType {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::User => "user",
+            Self::ApiKey => "api_key",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for ImportOperationCreatedByType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for ImportOperationCreatedByType {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "user" => Self::User,
+            "api_key" => Self::ApiKey,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for ImportOperationCreatedByType {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// Where the import is: `queued`, `running`, `succeeded` or `failed`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ImportOperationStatus {
+    /// `queued`
+    Queued,
+    /// `running`
+    Running,
+    /// `succeeded`
+    Succeeded,
+    /// `failed`
+    Failed,
+    /// `cancelled`
+    Cancelled,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl ImportOperationStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Queued => "queued",
+            Self::Running => "running",
+            Self::Succeeded => "succeeded",
+            Self::Failed => "failed",
+            Self::Cancelled => "cancelled",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for ImportOperationStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for ImportOperationStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "queued" => Self::Queued,
+            "running" => Self::Running,
+            "succeeded" => Self::Succeeded,
+            "failed" => Self::Failed,
+            "cancelled" => Self::Cancelled,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for ImportOperationStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum LiveStreamCreatedByType {
+    /// `user`
+    User,
+    /// `api_key`
+    ApiKey,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl LiveStreamCreatedByType {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::User => "user",
+            Self::ApiKey => "api_key",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for LiveStreamCreatedByType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for LiveStreamCreatedByType {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "user" => Self::User,
+            "api_key" => Self::ApiKey,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for LiveStreamCreatedByType {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum LiveStreamCredentialCreatedByType {
+    /// `user`
+    User,
+    /// `api_key`
+    ApiKey,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl LiveStreamCredentialCreatedByType {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::User => "user",
+            Self::ApiKey => "api_key",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for LiveStreamCredentialCreatedByType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for LiveStreamCredentialCreatedByType {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "user" => Self::User,
+            "api_key" => Self::ApiKey,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for LiveStreamCredentialCreatedByType {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// How the stream is fed: `encoder` for your own encoder (such as OBS) sending over
+/// RTMP, or `meeting_bridge` for a Meeting Bot that joins a meeting and sends it on.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum LiveStreamCredentialFeederKind {
+    /// `encoder`
+    Encoder,
+    /// `meeting_bridge`
+    MeetingBridge,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl LiveStreamCredentialFeederKind {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Encoder => "encoder",
+            Self::MeetingBridge => "meeting_bridge",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for LiveStreamCredentialFeederKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for LiveStreamCredentialFeederKind {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "encoder" => Self::Encoder,
+            "meeting_bridge" => Self::MeetingBridge,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for LiveStreamCredentialFeederKind {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// Where the stream is in its life, always moving forward in this order, though it can
+/// skip a step: `scheduled` (no feed yet), `prep` (the feed is in and you can check it
+/// on the monitor page, but viewers can't see it), `live` (viewers can watch), `ended`
+/// (the stream is over and no Video holds the recording yet) and `archived` (the
+/// recording is a Video, at `video_id`).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum LiveStreamCredentialStatus {
+    /// `scheduled`
+    Scheduled,
+    /// `prep`
+    Prep,
+    /// `live`
+    Live,
+    /// `ended`
+    Ended,
+    /// `archived`
+    Archived,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl LiveStreamCredentialStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Scheduled => "scheduled",
+            Self::Prep => "prep",
+            Self::Live => "live",
+            Self::Ended => "ended",
+            Self::Archived => "archived",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for LiveStreamCredentialStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for LiveStreamCredentialStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "scheduled" => Self::Scheduled,
+            "prep" => Self::Prep,
+            "live" => Self::Live,
+            "ended" => Self::Ended,
+            "archived" => Self::Archived,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for LiveStreamCredentialStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// How the stream is fed: `encoder` for your own encoder (such as OBS) sending over
+/// RTMP, or `meeting_bridge` for a Meeting Bot that joins a meeting and sends it on.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum LiveStreamFeederKind {
+    /// `encoder`
+    Encoder,
+    /// `meeting_bridge`
+    MeetingBridge,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl LiveStreamFeederKind {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Encoder => "encoder",
+            Self::MeetingBridge => "meeting_bridge",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for LiveStreamFeederKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for LiveStreamFeederKind {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "encoder" => Self::Encoder,
+            "meeting_bridge" => Self::MeetingBridge,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for LiveStreamFeederKind {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// How quickly a Live Stream reaches viewers. `normal` is played over HLS. `realtime` is sent straight on to viewers over WebRTC (WHEP), with low-latency HLS as a fallback; it has a single quality level and stores no segments. Meeting streams always use `realtime`, and Shorelive Studio streams may. Any other stream from an encoder uses `normal`. The tier also changes how much capacity a stream reserves.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum LiveStreamLatencyTier {
+    /// `normal`
+    Normal,
+    /// `realtime`
+    Realtime,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl LiveStreamLatencyTier {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Normal => "normal",
+            Self::Realtime => "realtime",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for LiveStreamLatencyTier {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for LiveStreamLatencyTier {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "normal" => Self::Normal,
+            "realtime" => Self::Realtime,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for LiveStreamLatencyTier {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What sends the feed of an encoder Live Stream, given when it is reserved. Only Shorelive may say `studio`, and only a Studio stream may use the `realtime` tier: customers' own encoders stay on HLS.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum LiveStreamReserveSource {
+    /// `encoder`
+    Encoder,
+    /// `studio`
+    Studio,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl LiveStreamReserveSource {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Encoder => "encoder",
+            Self::Studio => "studio",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for LiveStreamReserveSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for LiveStreamReserveSource {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "encoder" => Self::Encoder,
+            "studio" => Self::Studio,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for LiveStreamReserveSource {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// Where the stream is in its life, always moving forward in this order, though it can
+/// skip a step: `scheduled` (no feed yet), `prep` (the feed is in and you can check it
+/// on the monitor page, but viewers can't see it), `live` (viewers can watch), `ended`
+/// (the stream is over and no Video holds the recording yet) and `archived` (the
+/// recording is a Video, at `video_id`).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum LiveStreamStatus {
+    /// `scheduled`
+    Scheduled,
+    /// `prep`
+    Prep,
+    /// `live`
+    Live,
+    /// `ended`
+    Ended,
+    /// `archived`
+    Archived,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl LiveStreamStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Scheduled => "scheduled",
+            Self::Prep => "prep",
+            Self::Live => "live",
+            Self::Ended => "ended",
+            Self::Archived => "archived",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for LiveStreamStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for LiveStreamStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "scheduled" => Self::Scheduled,
+            "prep" => Self::Prep,
+            "live" => Self::Live,
+            "ended" => Self::Ended,
+            "archived" => Self::Archived,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for LiveStreamStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What the bot captures from the meeting: `speaker` shows whoever is talking, and `gallery` shows everyone in a grid. You choose it when you create the stream. It can't change during the stream, because that would interrupt the feed.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum MeetingBridgeLayout {
+    /// `speaker`
+    Speaker,
+    /// `gallery`
+    Gallery,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl MeetingBridgeLayout {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Speaker => "speaker",
+            Self::Gallery => "gallery",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for MeetingBridgeLayout {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for MeetingBridgeLayout {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "speaker" => Self::Speaker,
+            "gallery" => Self::Gallery,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for MeetingBridgeLayout {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// Where the participants' video goes while someone shares their screen: `overlap` puts it over a corner of the shared screen, `beside` puts it next to it, and `hide` leaves only the shared screen. You choose it when you create the stream, and it is fixed from then on. To change it before the meeting, cancel the stream and book a new one.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum MeetingBridgeScreenShare {
+    /// `overlap`
+    Overlap,
+    /// `beside`
+    Beside,
+    /// `hide`
+    Hide,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl MeetingBridgeScreenShare {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Overlap => "overlap",
+            Self::Beside => "beside",
+            Self::Hide => "hide",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for MeetingBridgeScreenShare {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for MeetingBridgeScreenShare {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "overlap" => Self::Overlap,
+            "beside" => Self::Beside,
+            "hide" => Self::Hide,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for MeetingBridgeScreenShare {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `meeting_start`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum MeetingStart {
+    /// `now`
+    Now,
+    /// `scheduled`
+    Scheduled,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl MeetingStart {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Now => "now",
+            Self::Scheduled => "scheduled",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for MeetingStart {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for MeetingStart {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "now" => Self::Now,
+            "scheduled" => Self::Scheduled,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for MeetingStart {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// Whether the work may go ahead: `allowed`, `allowed_with_overage` (it goes ahead and is billed as overage), or `denied`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum OperationCostVerdict {
+    /// `allowed`
+    Allowed,
+    /// `allowed_with_overage`
+    AllowedWithOverage,
+    /// `denied`
+    Denied,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl OperationCostVerdict {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Allowed => "allowed",
+            Self::AllowedWithOverage => "allowed_with_overage",
+            Self::Denied => "denied",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for OperationCostVerdict {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for OperationCostVerdict {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "allowed" => Self::Allowed,
+            "allowed_with_overage" => Self::AllowedWithOverage,
+            "denied" => Self::Denied,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for OperationCostVerdict {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// Where the work stands. `succeeded`, `failed` and `cancelled` are final; poll until you see one of them.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum OperationStatus {
+    /// `queued`
+    Queued,
+    /// `running`
+    Running,
+    /// `succeeded`
+    Succeeded,
+    /// `failed`
+    Failed,
+    /// `cancelled`
+    Cancelled,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl OperationStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Queued => "queued",
+            Self::Running => "running",
+            Self::Succeeded => "succeeded",
+            Self::Failed => "failed",
+            Self::Cancelled => "cancelled",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for OperationStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for OperationStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "queued" => Self::Queued,
+            "running" => Self::Running,
+            "succeeded" => Self::Succeeded,
+            "failed" => Self::Failed,
+            "cancelled" => Self::Cancelled,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for OperationStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// Why unfinished work is waiting, for example for processing capacity, so a poll that stays at 0% is not mistaken for a stuck one. Null when there is nothing to explain, and always null once the Operation has finished.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum OperationStatusReason {
+    /// `awaiting_capacity`
+    AwaitingCapacity,
+    /// `awaiting_source_measurement`
+    AwaitingSourceMeasurement,
+    /// `awaiting_larger_capacity`
+    AwaitingLargerCapacity,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl OperationStatusReason {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::AwaitingCapacity => "awaiting_capacity",
+            Self::AwaitingSourceMeasurement => "awaiting_source_measurement",
+            Self::AwaitingLargerCapacity => "awaiting_larger_capacity",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for OperationStatusReason {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for OperationStatusReason {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "awaiting_capacity" => Self::AwaitingCapacity,
+            "awaiting_source_measurement" => Self::AwaitingSourceMeasurement,
+            "awaiting_larger_capacity" => Self::AwaitingLargerCapacity,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for OperationStatusReason {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What the job does: `media.transcode_hls` encodes the Source into Renditions and
+/// Assets, `media.extract_audio` prepares an audio track for transcription, and
+/// `media.encode_audio_track` encodes an uploaded Audio Track.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ProcessingJobKind {
+    /// `media.transcode_hls`
+    MediaTranscodeHls,
+    /// `media.extract_audio`
+    MediaExtractAudio,
+    /// `media.encode_audio_track`
+    MediaEncodeAudioTrack,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl ProcessingJobKind {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::MediaTranscodeHls => "media.transcode_hls",
+            Self::MediaExtractAudio => "media.extract_audio",
+            Self::MediaEncodeAudioTrack => "media.encode_audio_track",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for ProcessingJobKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for ProcessingJobKind {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "media.transcode_hls" => Self::MediaTranscodeHls,
+            "media.extract_audio" => Self::MediaExtractAudio,
+            "media.encode_audio_track" => Self::MediaEncodeAudioTrack,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for ProcessingJobKind {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// Where the job is: `queued`, `processing`, `completed`, `partial` (finished, but some
+/// stages failed), `failed`, `cancelled`, or `rejected` (the Source broke a Plan limit, so
+/// encoding never ran).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ProcessingJobStatus {
+    /// `queued`
+    Queued,
+    /// `processing`
+    Processing,
+    /// `completed`
+    Completed,
+    /// `partial`
+    Partial,
+    /// `failed`
+    Failed,
+    /// `cancelled`
+    Cancelled,
+    /// `rejected`
+    Rejected,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl ProcessingJobStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Queued => "queued",
+            Self::Processing => "processing",
+            Self::Completed => "completed",
+            Self::Partial => "partial",
+            Self::Failed => "failed",
+            Self::Cancelled => "cancelled",
+            Self::Rejected => "rejected",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for ProcessingJobStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for ProcessingJobStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "queued" => Self::Queued,
+            "processing" => Self::Processing,
+            "completed" => Self::Completed,
+            "partial" => Self::Partial,
+            "failed" => Self::Failed,
+            "cancelled" => Self::Cancelled,
+            "rejected" => Self::Rejected,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for ProcessingJobStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum PublicLinkCreatedByType {
+    /// `user`
+    User,
+    /// `api_key`
+    ApiKey,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl PublicLinkCreatedByType {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::User => "user",
+            Self::ApiKey => "api_key",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for PublicLinkCreatedByType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for PublicLinkCreatedByType {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "user" => Self::User,
+            "api_key" => Self::ApiKey,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for PublicLinkCreatedByType {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// Whether this Rendition carries video or audio only.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum RenditionKind {
+    /// `video`
+    Video,
+    /// `audio`
+    Audio,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl RenditionKind {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Video => "video",
+            Self::Audio => "audio",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for RenditionKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for RenditionKind {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "video" => Self::Video,
+            "audio" => Self::Audio,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for RenditionKind {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// `pending` while the Rendition is encoded, `ready` once it can play, `failed` if
+/// encoding it failed.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum RenditionStatus {
+    /// `pending`
+    Pending,
+    /// `ready`
+    Ready,
+    /// `failed`
+    Failed,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl RenditionStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Pending => "pending",
+            Self::Ready => "ready",
+            Self::Failed => "failed",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for RenditionStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for RenditionStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "pending" => Self::Pending,
+            "ready" => Self::Ready,
+            "failed" => Self::Failed,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for RenditionStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// The platform: `linkedin`, `youtube`, `facebook` or `other`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum RestreamDestinationPlatform {
+    /// `linkedin`
+    Linkedin,
+    /// `youtube`
+    Youtube,
+    /// `facebook`
+    Facebook,
+    /// `other`
+    Other,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl RestreamDestinationPlatform {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Linkedin => "linkedin",
+            Self::Youtube => "youtube",
+            Self::Facebook => "facebook",
+            Self::Other => "other",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for RestreamDestinationPlatform {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for RestreamDestinationPlatform {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "linkedin" => Self::Linkedin,
+            "youtube" => Self::Youtube,
+            "facebook" => Self::Facebook,
+            "other" => Self::Other,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for RestreamDestinationPlatform {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// `idle` (not pushing), `pushing` (the feed reaches the platform) or `failing` (the
+/// push keeps failing and is retried until the stream ends). A move to `failing` sends
+/// `livestream.restream_failed`, and a move from `failing` back to `pushing` sends
+/// `livestream.restream_recovered`, with this destination's id and the reason in
+/// `meta`. Every destination goes back to `idle` when the stream ends.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum RestreamDestinationState {
+    /// `idle`
+    Idle,
+    /// `pushing`
+    Pushing,
+    /// `failing`
+    Failing,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl RestreamDestinationState {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Idle => "idle",
+            Self::Pushing => "pushing",
+            Self::Failing => "failing",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for RestreamDestinationState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for RestreamDestinationState {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "idle" => Self::Idle,
+            "pushing" => Self::Pushing,
+            "failing" => Self::Failing,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for RestreamDestinationState {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `restream_platform`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum RestreamPlatform {
+    /// `linkedin`
+    Linkedin,
+    /// `youtube`
+    Youtube,
+    /// `facebook`
+    Facebook,
+    /// `other`
+    Other,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl RestreamPlatform {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Linkedin => "linkedin",
+            Self::Youtube => "youtube",
+            Self::Facebook => "facebook",
+            Self::Other => "other",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for RestreamPlatform {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for RestreamPlatform {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "linkedin" => Self::Linkedin,
+            "youtube" => Self::Youtube,
+            "facebook" => Self::Facebook,
+            "other" => Self::Other,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for RestreamPlatform {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// The spoken language, as a tag such as `sq`. Leave it out to let the provider detect it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum RetranscribeLanguage {
+    /// `af`
+    Af,
+    /// `ar`
+    Ar,
+    /// `az`
+    Az,
+    /// `be`
+    Be,
+    /// `bg`
+    Bg,
+    /// `bs`
+    Bs,
+    /// `ca`
+    Ca,
+    /// `cs`
+    Cs,
+    /// `cy`
+    Cy,
+    /// `da`
+    Da,
+    /// `de`
+    De,
+    /// `el`
+    El,
+    /// `en`
+    En,
+    /// `es`
+    Es,
+    /// `et`
+    Et,
+    /// `fa`
+    Fa,
+    /// `fi`
+    Fi,
+    /// `fr`
+    Fr,
+    /// `gl`
+    Gl,
+    /// `he`
+    He,
+    /// `hi`
+    Hi,
+    /// `hr`
+    Hr,
+    /// `hu`
+    Hu,
+    /// `hy`
+    Hy,
+    /// `id`
+    Id,
+    /// `is`
+    Is,
+    /// `it`
+    It,
+    /// `ja`
+    Ja,
+    /// `kk`
+    Kk,
+    /// `kn`
+    Kn,
+    /// `ko`
+    Ko,
+    /// `lt`
+    Lt,
+    /// `lv`
+    Lv,
+    /// `mi`
+    Mi,
+    /// `mk`
+    Mk,
+    /// `mr`
+    Mr,
+    /// `ms`
+    Ms,
+    /// `ne`
+    Ne,
+    /// `nl`
+    Nl,
+    /// `no`
+    No,
+    /// `pl`
+    Pl,
+    /// `pt`
+    Pt,
+    /// `ro`
+    Ro,
+    /// `ru`
+    Ru,
+    /// `sk`
+    Sk,
+    /// `sl`
+    Sl,
+    /// `sr`
+    Sr,
+    /// `sv`
+    Sv,
+    /// `sw`
+    Sw,
+    /// `ta`
+    Ta,
+    /// `th`
+    Th,
+    /// `tl`
+    Tl,
+    /// `tr`
+    Tr,
+    /// `uk`
+    Uk,
+    /// `ur`
+    Ur,
+    /// `vi`
+    Vi,
+    /// `zh`
+    Zh,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl RetranscribeLanguage {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Af => "af",
+            Self::Ar => "ar",
+            Self::Az => "az",
+            Self::Be => "be",
+            Self::Bg => "bg",
+            Self::Bs => "bs",
+            Self::Ca => "ca",
+            Self::Cs => "cs",
+            Self::Cy => "cy",
+            Self::Da => "da",
+            Self::De => "de",
+            Self::El => "el",
+            Self::En => "en",
+            Self::Es => "es",
+            Self::Et => "et",
+            Self::Fa => "fa",
+            Self::Fi => "fi",
+            Self::Fr => "fr",
+            Self::Gl => "gl",
+            Self::He => "he",
+            Self::Hi => "hi",
+            Self::Hr => "hr",
+            Self::Hu => "hu",
+            Self::Hy => "hy",
+            Self::Id => "id",
+            Self::Is => "is",
+            Self::It => "it",
+            Self::Ja => "ja",
+            Self::Kk => "kk",
+            Self::Kn => "kn",
+            Self::Ko => "ko",
+            Self::Lt => "lt",
+            Self::Lv => "lv",
+            Self::Mi => "mi",
+            Self::Mk => "mk",
+            Self::Mr => "mr",
+            Self::Ms => "ms",
+            Self::Ne => "ne",
+            Self::Nl => "nl",
+            Self::No => "no",
+            Self::Pl => "pl",
+            Self::Pt => "pt",
+            Self::Ro => "ro",
+            Self::Ru => "ru",
+            Self::Sk => "sk",
+            Self::Sl => "sl",
+            Self::Sr => "sr",
+            Self::Sv => "sv",
+            Self::Sw => "sw",
+            Self::Ta => "ta",
+            Self::Th => "th",
+            Self::Tl => "tl",
+            Self::Tr => "tr",
+            Self::Uk => "uk",
+            Self::Ur => "ur",
+            Self::Vi => "vi",
+            Self::Zh => "zh",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for RetranscribeLanguage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for RetranscribeLanguage {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "af" => Self::Af,
+            "ar" => Self::Ar,
+            "az" => Self::Az,
+            "be" => Self::Be,
+            "bg" => Self::Bg,
+            "bs" => Self::Bs,
+            "ca" => Self::Ca,
+            "cs" => Self::Cs,
+            "cy" => Self::Cy,
+            "da" => Self::Da,
+            "de" => Self::De,
+            "el" => Self::El,
+            "en" => Self::En,
+            "es" => Self::Es,
+            "et" => Self::Et,
+            "fa" => Self::Fa,
+            "fi" => Self::Fi,
+            "fr" => Self::Fr,
+            "gl" => Self::Gl,
+            "he" => Self::He,
+            "hi" => Self::Hi,
+            "hr" => Self::Hr,
+            "hu" => Self::Hu,
+            "hy" => Self::Hy,
+            "id" => Self::Id,
+            "is" => Self::Is,
+            "it" => Self::It,
+            "ja" => Self::Ja,
+            "kk" => Self::Kk,
+            "kn" => Self::Kn,
+            "ko" => Self::Ko,
+            "lt" => Self::Lt,
+            "lv" => Self::Lv,
+            "mi" => Self::Mi,
+            "mk" => Self::Mk,
+            "mr" => Self::Mr,
+            "ms" => Self::Ms,
+            "ne" => Self::Ne,
+            "nl" => Self::Nl,
+            "no" => Self::No,
+            "pl" => Self::Pl,
+            "pt" => Self::Pt,
+            "ro" => Self::Ro,
+            "ru" => Self::Ru,
+            "sk" => Self::Sk,
+            "sl" => Self::Sl,
+            "sr" => Self::Sr,
+            "sv" => Self::Sv,
+            "sw" => Self::Sw,
+            "ta" => Self::Ta,
+            "th" => Self::Th,
+            "tl" => Self::Tl,
+            "tr" => Self::Tr,
+            "uk" => Self::Uk,
+            "ur" => Self::Ur,
+            "vi" => Self::Vi,
+            "zh" => Self::Zh,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for RetranscribeLanguage {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// `scheduled` before `starts_at`, `playing` from then, `ended` once a Screening that does
+/// not loop has played its last Video or once every Video in its list is deleted, `cancelled`
+/// once cancelled.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ScreeningStatus {
+    /// `scheduled`
+    Scheduled,
+    /// `playing`
+    Playing,
+    /// `ended`
+    Ended,
+    /// `cancelled`
+    Cancelled,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl ScreeningStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Scheduled => "scheduled",
+            Self::Playing => "playing",
+            Self::Ended => "ended",
+            Self::Cancelled => "cancelled",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for ScreeningStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for ScreeningStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "scheduled" => Self::Scheduled,
+            "playing" => Self::Playing,
+            "ended" => Self::Ended,
+            "cancelled" => Self::Cancelled,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for ScreeningStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum TagCreatedByType {
+    /// `user`
+    User,
+    /// `api_key`
+    ApiKey,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl TagCreatedByType {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::User => "user",
+            Self::ApiKey => "api_key",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for TagCreatedByType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for TagCreatedByType {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "user" => Self::User,
+            "api_key" => Self::ApiKey,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for TagCreatedByType {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// How close the projected Overage is to the budget: `under`, then `warn` at 75%,
+/// `critical` at 90% and `paused` at 100%. While `paused`, work that would add more
+/// Overage is not started. `off` when no budget is set.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum TeamOverageBudgetState {
+    /// `off`
+    Off,
+    /// `under`
+    Under,
+    /// `warn`
+    Warn,
+    /// `critical`
+    Critical,
+    /// `paused`
+    Paused,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl TeamOverageBudgetState {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Off => "off",
+            Self::Under => "under",
+            Self::Warn => "warn",
+            Self::Critical => "critical",
+            Self::Paused => "paused",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for TeamOverageBudgetState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for TeamOverageBudgetState {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "off" => Self::Off,
+            "under" => Self::Under,
+            "warn" => Self::Warn,
+            "critical" => Self::Critical,
+            "paused" => Self::Paused,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for TeamOverageBudgetState {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// How close the projected Overage is to the budget: `under`, then `warn` at 75%,
+/// `critical` at 90% and `paused` at 100%. While `paused`, work that would add more
+/// Overage is not started. `off` when no budget is set.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum TeamUsageBudgetState {
+    /// `off`
+    Off,
+    /// `under`
+    Under,
+    /// `warn`
+    Warn,
+    /// `critical`
+    Critical,
+    /// `paused`
+    Paused,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl TeamUsageBudgetState {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Off => "off",
+            Self::Under => "under",
+            Self::Warn => "warn",
+            Self::Critical => "critical",
+            Self::Paused => "paused",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for TeamUsageBudgetState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for TeamUsageBudgetState {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "off" => Self::Off,
+            "under" => Self::Under,
+            "warn" => Self::Warn,
+            "critical" => Self::Critical,
+            "paused" => Self::Paused,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for TeamUsageBudgetState {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// The file formats a Transcript can be exported in. The value is also the file extension.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum TranscriptFormat {
+    /// `txt`
+    Txt,
+    /// `srt`
+    Srt,
+    /// `vtt`
+    Vtt,
+    /// `json`
+    Json,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl TranscriptFormat {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Txt => "txt",
+            Self::Srt => "srt",
+            Self::Vtt => "vtt",
+            Self::Json => "json",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for TranscriptFormat {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for TranscriptFormat {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "txt" => Self::Txt,
+            "srt" => Self::Srt,
+            "vtt" => Self::Vtt,
+            "json" => Self::Json,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for TranscriptFormat {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum UploadSessionCreatedByType {
+    /// `user`
+    User,
+    /// `api_key`
+    ApiKey,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl UploadSessionCreatedByType {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::User => "user",
+            Self::ApiKey => "api_key",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for UploadSessionCreatedByType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for UploadSessionCreatedByType {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "user" => Self::User,
+            "api_key" => Self::ApiKey,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for UploadSessionCreatedByType {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// `video` for a new Video, or `audio_track` for an extra Audio Track on an existing
+/// one.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum UploadSessionPurpose {
+    /// `video`
+    Video,
+    /// `audio_track`
+    AudioTrack,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl UploadSessionPurpose {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Video => "video",
+            Self::AudioTrack => "audio_track",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for UploadSessionPurpose {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for UploadSessionPurpose {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "video" => Self::Video,
+            "audio_track" => Self::AudioTrack,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for UploadSessionPurpose {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// `uploading` while parts can be sent, `finalizing` while the parts are joined, then
+/// `completed`, or `failed` or `cancelled`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum UploadSessionStatus {
+    /// `uploading`
+    Uploading,
+    /// `finalizing`
+    Finalizing,
+    /// `completed`
+    Completed,
+    /// `failed`
+    Failed,
+    /// `cancelled`
+    Cancelled,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl UploadSessionStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Uploading => "uploading",
+            Self::Finalizing => "finalizing",
+            Self::Completed => "completed",
+            Self::Failed => "failed",
+            Self::Cancelled => "cancelled",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for UploadSessionStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for UploadSessionStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "uploading" => Self::Uploading,
+            "finalizing" => Self::Finalizing,
+            "completed" => Self::Completed,
+            "failed" => Self::Failed,
+            "cancelled" => Self::Cancelled,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for UploadSessionStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum VideoCreatedByType {
+    /// `user`
+    User,
+    /// `api_key`
+    ApiKey,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl VideoCreatedByType {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::User => "user",
+            Self::ApiKey => "api_key",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for VideoCreatedByType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for VideoCreatedByType {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "user" => Self::User,
+            "api_key" => Self::ApiKey,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for VideoCreatedByType {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// How the player frames a Video, set by its owner. When it is null, the player works it out from `resolution_width` and `resolution_height`. When it is set, the player uses it whatever the Source's size, for when the detected shape is wrong or you want a different one.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum VideoOrientation {
+    /// `landscape`
+    Landscape,
+    /// `portrait`
+    Portrait,
+    /// `square`
+    Square,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl VideoOrientation {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Landscape => "landscape",
+            Self::Portrait => "portrait",
+            Self::Square => "square",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for VideoOrientation {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for VideoOrientation {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "landscape" => Self::Landscape,
+            "portrait" => Self::Portrait,
+            "square" => Self::Square,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for VideoOrientation {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// How the Video's Source arrived: `uploaded` by you, `imported` from another
+/// platform, or `live` when it is the recording of a Live Stream.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum VideoOrigin {
+    /// `uploaded`
+    Uploaded,
+    /// `imported`
+    Imported,
+    /// `live`
+    Live,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl VideoOrigin {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Uploaded => "uploaded",
+            Self::Imported => "imported",
+            Self::Live => "live",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for VideoOrigin {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for VideoOrigin {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "uploaded" => Self::Uploaded,
+            "imported" => Self::Imported,
+            "live" => Self::Live,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for VideoOrigin {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// Where the Video is in its life: `pending`, `uploading`, `processing`, `ready` to
+/// play, `failed` in processing, `rejected` for breaking a plan or platform limit,
+/// `cancelled`, or `archived`. A Video stays `processing` until its playlists are
+/// published, a few seconds after its last processing step, while `processing_status`
+/// may already say `completed`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum VideoStatus {
+    /// `pending`
+    Pending,
+    /// `uploading`
+    Uploading,
+    /// `processing`
+    Processing,
+    /// `ready`
+    Ready,
+    /// `failed`
+    Failed,
+    /// `cancelled`
+    Cancelled,
+    /// `rejected`
+    Rejected,
+    /// `archived`
+    Archived,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl VideoStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Pending => "pending",
+            Self::Uploading => "uploading",
+            Self::Processing => "processing",
+            Self::Ready => "ready",
+            Self::Failed => "failed",
+            Self::Cancelled => "cancelled",
+            Self::Rejected => "rejected",
+            Self::Archived => "archived",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for VideoStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for VideoStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "pending" => Self::Pending,
+            "uploading" => Self::Uploading,
+            "processing" => Self::Processing,
+            "ready" => Self::Ready,
+            "failed" => Self::Failed,
+            "cancelled" => Self::Cancelled,
+            "rejected" => Self::Rejected,
+            "archived" => Self::Archived,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for VideoStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `videos_list_query_status`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum VideosListQueryStatus {
+    /// `ready`
+    Ready,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl VideosListQueryStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Ready => "ready",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for VideosListQueryStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for VideosListQueryStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "ready" => Self::Ready,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for VideosListQueryStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum WatchLinkCreatedByType {
+    /// `user`
+    User,
+    /// `api_key`
+    ApiKey,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl WatchLinkCreatedByType {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::User => "user",
+            Self::ApiKey => "api_key",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for WatchLinkCreatedByType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for WatchLinkCreatedByType {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "user" => Self::User,
+            "api_key" => Self::ApiKey,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for WatchLinkCreatedByType {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// The client sends one of these presets and the server works out `expires_at`. A client can't send its own date, so a Grant never lasts longer than an offered option. A `Never` link lasts until it is revoked.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum WatchLinkExpiry {
+    /// `1h`
+    V1h,
+    /// `24h`
+    V24h,
+    /// `7d`
+    V7d,
+    /// `30d`
+    V30d,
+    /// `none`
+    None,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl WatchLinkExpiry {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::V1h => "1h",
+            Self::V24h => "24h",
+            Self::V7d => "7d",
+            Self::V30d => "30d",
+            Self::None => "none",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for WatchLinkExpiry {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for WatchLinkExpiry {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "1h" => Self::V1h,
+            "24h" => Self::V24h,
+            "7d" => Self::V7d,
+            "30d" => Self::V30d,
+            "none" => Self::None,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for WatchLinkExpiry {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// `active` while the link opens, `expired` once `expires_at` has passed, and `revoked`
+/// once it has been revoked.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum WatchLinkStatus {
+    /// `active`
+    Active,
+    /// `expired`
+    Expired,
+    /// `revoked`
+    Revoked,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl WatchLinkStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Active => "active",
+            Self::Expired => "expired",
+            Self::Revoked => "revoked",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for WatchLinkStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for WatchLinkStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "active" => Self::Active,
+            "expired" => Self::Expired,
+            "revoked" => Self::Revoked,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for WatchLinkStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `webhook_endpoint_input_subscription`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum WebhookEndpointInputSubscription {
+    /// `*`
+    V,
+    /// `video.*`
+    Video,
+    /// `upload.*`
+    Upload,
+    /// `processing.*`
+    Processing,
+    /// `livestream.*`
+    Livestream,
+    /// `screening.*`
+    Screening,
+    /// `video.created`
+    VideoCreated,
+    /// `video.updated`
+    VideoUpdated,
+    /// `video.deleted`
+    VideoDeleted,
+    /// `video.archived`
+    VideoArchived,
+    /// `video.source.replaced`
+    VideoSourceReplaced,
+    /// `upload.completed`
+    UploadCompleted,
+    /// `upload.failed`
+    UploadFailed,
+    /// `processing.completed`
+    ProcessingCompleted,
+    /// `processing.partial`
+    ProcessingPartial,
+    /// `processing.failed`
+    ProcessingFailed,
+    /// `processing.stage.completed`
+    ProcessingStageCompleted,
+    /// `processing.stage.failed`
+    ProcessingStageFailed,
+    /// `livestream.created`
+    LivestreamCreated,
+    /// `livestream.feed_connected`
+    LivestreamFeedConnected,
+    /// `livestream.went_live`
+    LivestreamWentLive,
+    /// `livestream.feed_disconnected`
+    LivestreamFeedDisconnected,
+    /// `livestream.feed_reconnected`
+    LivestreamFeedReconnected,
+    /// `livestream.ended`
+    LivestreamEnded,
+    /// `livestream.cancelled`
+    LivestreamCancelled,
+    /// `livestream.archived`
+    LivestreamArchived,
+    /// `livestream.archive_failed`
+    LivestreamArchiveFailed,
+    /// `livestream.bridge.in_call`
+    LivestreamBridgeInCall,
+    /// `livestream.bridge.admission_denied`
+    LivestreamBridgeAdmissionDenied,
+    /// `livestream.bridge.removed_from_call`
+    LivestreamBridgeRemovedFromCall,
+    /// `livestream.bridge.no_media`
+    LivestreamBridgeNoMedia,
+    /// `livestream.scheduling_failed`
+    LivestreamSchedulingFailed,
+    /// `livestream.restream_failed`
+    LivestreamRestreamFailed,
+    /// `livestream.restream_recovered`
+    LivestreamRestreamRecovered,
+    /// `screening.started`
+    ScreeningStarted,
+    /// `screening.ended`
+    ScreeningEnded,
+    /// `operation.*`
+    Operation,
+    /// `operation.succeeded`
+    OperationSucceeded,
+    /// `operation.failed`
+    OperationFailed,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl WebhookEndpointInputSubscription {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::V => "*",
+            Self::Video => "video.*",
+            Self::Upload => "upload.*",
+            Self::Processing => "processing.*",
+            Self::Livestream => "livestream.*",
+            Self::Screening => "screening.*",
+            Self::VideoCreated => "video.created",
+            Self::VideoUpdated => "video.updated",
+            Self::VideoDeleted => "video.deleted",
+            Self::VideoArchived => "video.archived",
+            Self::VideoSourceReplaced => "video.source.replaced",
+            Self::UploadCompleted => "upload.completed",
+            Self::UploadFailed => "upload.failed",
+            Self::ProcessingCompleted => "processing.completed",
+            Self::ProcessingPartial => "processing.partial",
+            Self::ProcessingFailed => "processing.failed",
+            Self::ProcessingStageCompleted => "processing.stage.completed",
+            Self::ProcessingStageFailed => "processing.stage.failed",
+            Self::LivestreamCreated => "livestream.created",
+            Self::LivestreamFeedConnected => "livestream.feed_connected",
+            Self::LivestreamWentLive => "livestream.went_live",
+            Self::LivestreamFeedDisconnected => "livestream.feed_disconnected",
+            Self::LivestreamFeedReconnected => "livestream.feed_reconnected",
+            Self::LivestreamEnded => "livestream.ended",
+            Self::LivestreamCancelled => "livestream.cancelled",
+            Self::LivestreamArchived => "livestream.archived",
+            Self::LivestreamArchiveFailed => "livestream.archive_failed",
+            Self::LivestreamBridgeInCall => "livestream.bridge.in_call",
+            Self::LivestreamBridgeAdmissionDenied => "livestream.bridge.admission_denied",
+            Self::LivestreamBridgeRemovedFromCall => "livestream.bridge.removed_from_call",
+            Self::LivestreamBridgeNoMedia => "livestream.bridge.no_media",
+            Self::LivestreamSchedulingFailed => "livestream.scheduling_failed",
+            Self::LivestreamRestreamFailed => "livestream.restream_failed",
+            Self::LivestreamRestreamRecovered => "livestream.restream_recovered",
+            Self::ScreeningStarted => "screening.started",
+            Self::ScreeningEnded => "screening.ended",
+            Self::Operation => "operation.*",
+            Self::OperationSucceeded => "operation.succeeded",
+            Self::OperationFailed => "operation.failed",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for WebhookEndpointInputSubscription {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for WebhookEndpointInputSubscription {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "*" => Self::V,
+            "video.*" => Self::Video,
+            "upload.*" => Self::Upload,
+            "processing.*" => Self::Processing,
+            "livestream.*" => Self::Livestream,
+            "screening.*" => Self::Screening,
+            "video.created" => Self::VideoCreated,
+            "video.updated" => Self::VideoUpdated,
+            "video.deleted" => Self::VideoDeleted,
+            "video.archived" => Self::VideoArchived,
+            "video.source.replaced" => Self::VideoSourceReplaced,
+            "upload.completed" => Self::UploadCompleted,
+            "upload.failed" => Self::UploadFailed,
+            "processing.completed" => Self::ProcessingCompleted,
+            "processing.partial" => Self::ProcessingPartial,
+            "processing.failed" => Self::ProcessingFailed,
+            "processing.stage.completed" => Self::ProcessingStageCompleted,
+            "processing.stage.failed" => Self::ProcessingStageFailed,
+            "livestream.created" => Self::LivestreamCreated,
+            "livestream.feed_connected" => Self::LivestreamFeedConnected,
+            "livestream.went_live" => Self::LivestreamWentLive,
+            "livestream.feed_disconnected" => Self::LivestreamFeedDisconnected,
+            "livestream.feed_reconnected" => Self::LivestreamFeedReconnected,
+            "livestream.ended" => Self::LivestreamEnded,
+            "livestream.cancelled" => Self::LivestreamCancelled,
+            "livestream.archived" => Self::LivestreamArchived,
+            "livestream.archive_failed" => Self::LivestreamArchiveFailed,
+            "livestream.bridge.in_call" => Self::LivestreamBridgeInCall,
+            "livestream.bridge.admission_denied" => Self::LivestreamBridgeAdmissionDenied,
+            "livestream.bridge.removed_from_call" => Self::LivestreamBridgeRemovedFromCall,
+            "livestream.bridge.no_media" => Self::LivestreamBridgeNoMedia,
+            "livestream.scheduling_failed" => Self::LivestreamSchedulingFailed,
+            "livestream.restream_failed" => Self::LivestreamRestreamFailed,
+            "livestream.restream_recovered" => Self::LivestreamRestreamRecovered,
+            "screening.started" => Self::ScreeningStarted,
+            "screening.ended" => Self::ScreeningEnded,
+            "operation.*" => Self::Operation,
+            "operation.succeeded" => Self::OperationSucceeded,
+            "operation.failed" => Self::OperationFailed,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for WebhookEndpointInputSubscription {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// `active` while events are sent here, `disabled` when they are not. Lakeview disables
+/// an endpoint itself after too many deliveries in a row fail every retry; set it back
+/// to `active` to resume.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum WebhookEndpointStatus {
+    /// `active`
+    Active,
+    /// `disabled`
+    Disabled,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl WebhookEndpointStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Active => "active",
+            Self::Disabled => "disabled",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for WebhookEndpointStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for WebhookEndpointStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "active" => Self::Active,
+            "disabled" => Self::Disabled,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for WebhookEndpointStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// Api token.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ApiToken {
+    /// The id.
+    pub id: String,
+    /// The name you gave the token, to tell your tokens apart.
+    pub name: String,
+    /// The `resource:verb` abilities the token carries.
+    pub abilities: Vec<String>,
+    /// When the token was last used, or null if it never has been.
+    pub last_used_at: Option<String>,
+    /// When the token was created.
+    pub created_at: String,
+}
+
+impl FromWire for ApiToken {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            name: wire::req(a, "name")?,
+            abilities: wire::req(a, "abilities")?,
+            last_used_at: wire::opt(a, "last_used_at")?,
+            created_at: wire::req(a, "created_at")?,
+        })
+    }
+}
+
+/// Asset.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct Asset {
+    /// The id.
+    pub id: String,
+    /// What the Asset is, such as a poster image, a Caption file or a transcript.
+    pub r#type: AssetType,
+    /// The language of a text Asset, such as a Caption or transcript. Null when the Asset
+    /// has no language.
+    pub language: Option<String>,
+    /// Numbers the alternate thumbnails from 1, so you can tell them apart. Null for every
+    /// other type.
+    pub ordinal: Option<i64>,
+    /// `pending` while the Asset is made, `ready` once its file can be used, `failed` if
+    /// making it failed.
+    pub status: AssetStatus,
+    /// `auto` when Lakeview generated the Asset, `manual` when a person wrote it. Null when
+    /// it doesn't apply.
+    pub origin: AssetOrigin,
+}
+
+impl FromWire for Asset {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            r#type: wire::req(a, "type")?,
+            language: wire::opt(a, "language")?,
+            ordinal: wire::opt(a, "ordinal")?,
+            status: wire::req(a, "status")?,
+            origin: wire::req(a, "origin")?,
+        })
+    }
+}
+
+/// Audio track.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct AudioTrack {
+    /// The id.
+    pub id: String,
+    /// The track's number within the Video. For a track that came in the Source file it is
+    /// the stream's index there; an uploaded track takes the lowest number no track uses yet.
+    pub key: String,
+    /// The name shown in the player's audio menu, or null if none was given.
+    pub label: Option<String>,
+    /// The track's language, such as `en`, or null if it is unknown. It is a display field:
+    /// the track's identity is its `key`, so two tracks can share a language.
+    pub language: Option<String>,
+    /// Whether this is the Video's primary Audio Track, the one Lakeview transcribes and
+    /// captions. A Video has one.
+    pub is_primary: bool,
+    /// Whether the track can be played yet. It turns true once its audio Rendition is
+    /// ready.
+    pub is_playable: bool,
+}
+
+impl FromWire for AudioTrack {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            key: wire::req(a, "key")?,
+            label: wire::opt(a, "label")?,
+            language: wire::opt(a, "language")?,
+            is_primary: wire::req(a, "is_primary")?,
+            is_playable: wire::req(a, "is_playable")?,
+        })
+    }
+}
+
+/// Capability.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct Capability {
+    /// The id.
+    pub id: String,
+    /// An ability that lets an API token perform the action. Where the action accepts any one of several abilities, this is the first one your token holds.
+    pub ability: CapabilityAbility,
+    /// The Plan feature the action needs, or null when every Plan has it.
+    pub feature: Option<CapabilityFeature>,
+    /// The usage meters the action counts against, each with its unit. It names the meters only; send the request as a dry run to see what one call would use.
+    pub cost_model: CapabilityCostModel,
+    /// The request that performs the action: the HTTP method in lowercase and the path as this document writes it.
+    pub operation: CapabilityOperation,
+}
+
+impl FromWire for Capability {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            ability: wire::req(a, "ability")?,
+            feature: wire::opt(a, "feature")?,
+            cost_model: wire::req(a, "cost_model")?,
+            operation: wire::req(a, "operation")?,
+        })
+    }
+}
+
+/// The usage meters the action counts against, each with its unit. It names the meters only; send the request as a dry run to see what one call would use.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CapabilityCostModel {
+    /// One entry per usage meter the action counts against. Empty when it counts against none.
+    pub meters: Vec<CapabilityCostModelMeter>,
+}
+
+impl FromWire for CapabilityCostModel {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { meters: wire::req(o, "meters")? })
+    }
+}
+
+/// Capability cost model meter.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CapabilityCostModelMeter {
+    /// The name of the usage meter the action counts against.
+    pub meter: String,
+    /// What the meter counts in, such as `seconds`, `bytes`, or `count` for one each.
+    pub unit: String,
+}
+
+impl FromWire for CapabilityCostModelMeter {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { meter: wire::req(o, "meter")?, unit: wire::req(o, "unit")? })
+    }
+}
+
+/// The request that performs the action: the HTTP method in lowercase and the path as this document writes it.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CapabilityOperation {
+    /// The HTTP method, in lowercase.
+    pub method: String,
+    /// The path as this document writes it, with a placeholder such as `{video}` for each id you fill in.
+    pub path: String,
+}
+
+impl FromWire for CapabilityOperation {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { method: wire::req(o, "method")?, path: wire::req(o, "path")? })
+    }
+}
+
+/// Caption translation.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CaptionTranslation {
+    /// The id.
+    pub id: String,
+    /// The target language, as a BCP 47 tag from `target_languages`.
+    pub language: String,
+    /// `queued` when a translation was sent off. `skipped` when nothing was done for this language. `requires_confirmation` when it would overwrite a translation someone edited by hand: nothing is sent or charged until you ask again with `force`.
+    pub status: CaptionTranslationStatus,
+    /// Why the language was skipped or needs confirmation, or null when it was queued. `same_as_source` when it is the language being translated from, `already_translated` when a caption in that language exists and `retranslate` was not sent, `human_caption` when that caption was uploaded by a person (it is never overwritten, even with `force`), and `edited_translation` with `requires_confirmation`.
+    pub detail: Option<String>,
+}
+
+impl FromWire for CaptionTranslation {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            language: wire::req(a, "language")?,
+            status: wire::req(a, "status")?,
+            detail: wire::opt(a, "detail")?,
+        })
+    }
+}
+
+/// Chapters.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct Chapters {
+    /// The id.
+    pub id: String,
+    /// The chapters in time order, with times in seconds. Empty when the Video has none.
+    pub chapters: Vec<ChaptersChapter>,
+}
+
+impl FromWire for Chapters {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self { id: wire::req(o, "id")?, chapters: wire::req(a, "chapters")? })
+    }
+}
+
+/// Chapters chapter.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ChaptersChapter {
+    /// `start`
+    pub start: f64,
+    /// `end`
+    pub end: f64,
+    /// `title`
+    pub title: String,
+    /// `description`
+    pub description: Option<String>,
+}
+
+impl FromWire for ChaptersChapter {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            start: wire::req(o, "start")?,
+            end: wire::req(o, "end")?,
+            title: wire::req(o, "title")?,
+            description: wire::opt(o, "description")?,
+        })
+    }
+}
+
+/// Created folder share link.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CreatedFolderShareLink {
+    /// The id.
+    pub id: String,
+    /// The Team this belongs to.
+    pub team_id: i64,
+    /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+    /// with its ID. Null once that person or token has been deleted.
+    pub created_by: Option<CreatedFolderShareLinkCreatedBy>,
+    /// The name you gave the Folder Share Link, to tell your links apart, or null if none was
+    /// given.
+    pub label: Option<String>,
+    /// `active` while the link opens, `expired` once `expires_at` has passed, and `revoked`
+    /// once it has been revoked.
+    pub status: CreatedFolderShareLinkStatus,
+    /// When the link stops opening, or null if it never expires.
+    pub expires_at: Option<String>,
+    /// When someone last started playback through the link, or null if nobody has yet.
+    pub last_accessed_at: Option<String>,
+    /// When the link was created.
+    pub created_at: String,
+    /// The link to send to viewers, on the viewing address. It is shown only in this
+    /// response, so copy it now: it carries the secret that opens the link, which Lakeview
+    /// does not keep.
+    pub url: String,
+}
+
+impl FromWire for CreatedFolderShareLink {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            team_id: wire::req(a, "team_id")?,
+            created_by: wire::opt(a, "created_by")?,
+            label: wire::opt(a, "label")?,
+            status: wire::req(a, "status")?,
+            expires_at: wire::opt(a, "expires_at")?,
+            last_accessed_at: wire::opt(a, "last_accessed_at")?,
+            created_at: wire::req(a, "created_at")?,
+            url: wire::req(a, "url")?,
+        })
+    }
+}
+
+/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+/// with its ID. Null once that person or token has been deleted.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CreatedFolderShareLinkCreatedBy {
+    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+    pub r#type: CreatedFolderShareLinkCreatedByType,
+    /// The ID of that person or API Token.
+    pub id: i64,
+}
+
+impl FromWire for CreatedFolderShareLinkCreatedBy {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
+    }
+}
+
+/// Created watch link.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CreatedWatchLink {
+    /// The id.
+    pub id: String,
+    /// The Team this belongs to.
+    pub team_id: i64,
+    /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+    /// with its ID. Null once that person or token has been deleted.
+    pub created_by: Option<CreatedWatchLinkCreatedBy>,
+    /// The name you gave the Watch Link, to tell your links apart, or null if none was
+    /// given.
+    pub label: Option<String>,
+    /// Text drawn over the player for everyone who watches through this link, so a leaked
+    /// recording shows who the link was given to. Null when there is no watermark.
+    pub viewer_watermark: Option<String>,
+    /// `active` while the link opens, `expired` once `expires_at` has passed, and `revoked`
+    /// once it has been revoked.
+    pub status: CreatedWatchLinkStatus,
+    /// When the link stops opening, or null if it never expires.
+    pub expires_at: Option<String>,
+    /// When someone last started playback through the link, or null if nobody has yet.
+    pub last_accessed_at: Option<String>,
+    /// When the link was created.
+    pub created_at: String,
+    /// The link to send to viewers, on the viewing address. It is shown only in this
+    /// response, so copy it now: it carries the secret that opens the link, which Lakeview
+    /// does not keep.
+    pub url: String,
+}
+
+impl FromWire for CreatedWatchLink {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            team_id: wire::req(a, "team_id")?,
+            created_by: wire::opt(a, "created_by")?,
+            label: wire::opt(a, "label")?,
+            viewer_watermark: wire::opt(a, "viewer_watermark")?,
+            status: wire::req(a, "status")?,
+            expires_at: wire::opt(a, "expires_at")?,
+            last_accessed_at: wire::opt(a, "last_accessed_at")?,
+            created_at: wire::req(a, "created_at")?,
+            url: wire::req(a, "url")?,
+        })
+    }
+}
+
+/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+/// with its ID. Null once that person or token has been deleted.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CreatedWatchLinkCreatedBy {
+    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+    pub r#type: CreatedWatchLinkCreatedByType,
+    /// The ID of that person or API Token.
+    pub id: i64,
+}
+
+impl FromWire for CreatedWatchLinkCreatedBy {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
+    }
+}
+
+/// Daily row.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct DailyRow {
+    /// The id.
+    pub id: String,
+    /// `video_id`
+    pub video_id: String,
+    /// The UTC day, as `YYYY-MM-DD`.
+    pub date: String,
+    /// `plays`
+    pub plays: i64,
+    /// `loads`
+    pub loads: i64,
+    /// Distinct viewers. Plays without a `viewer_ref` that share the edge's daily hash of the viewer's IP address and User-Agent, made with a key deleted at the end of the day, count as one viewer. A Play without that hash counts as one viewer.
+    pub viewers: i64,
+    /// `minutes_watched`
+    pub minutes_watched: f64,
+    /// The share of sessions that watched to the end, from 0 to 1.
+    pub completion_rate: f64,
+    /// The mean share of the Video each session watched, from 0 to 1.
+    pub average_percent_watched: f64,
+    /// When a value on this row last changed.
+    pub changed_at: Option<String>,
+    /// `video_deleted`
+    pub video_deleted: bool,
+    /// The Video's current custom field values, by field key, including corrections made
+    /// after this day. An empty object when it has none.
+    pub custom_fields: serde_json::Map<String, serde_json::Value>,
+}
+
+impl FromWire for DailyRow {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            video_id: wire::req(a, "video_id")?,
+            date: wire::req(a, "date")?,
+            plays: wire::req(a, "plays")?,
+            loads: wire::req(a, "loads")?,
+            viewers: wire::req(a, "viewers")?,
+            minutes_watched: wire::req(a, "minutes_watched")?,
+            completion_rate: wire::req(a, "completion_rate")?,
+            average_percent_watched: wire::req(a, "average_percent_watched")?,
+            changed_at: wire::opt(a, "changed_at")?,
+            video_deleted: wire::req(a, "video_deleted")?,
+            custom_fields: wire::req(a, "custom_fields")?,
+        })
+    }
+}
+
+/// Duplicate content.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct DuplicateContent {
+    /// The id.
+    pub id: String,
+    /// Whether you already have a Video whose file matches the hash. A match is only a
+    /// warning and never blocks an upload.
+    pub duplicate: bool,
+    /// The `id` and `title` of the Video that matches, or null when there is no match.
+    pub video: Option<DuplicateContentVideo>,
+}
+
+impl FromWire for DuplicateContent {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self { id: wire::req(o, "id")?, duplicate: wire::req(a, "duplicate")?, video: wire::opt(a, "video")? })
+    }
+}
+
+/// The `id` and `title` of the Video that matches, or null when there is no match.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct DuplicateContentVideo {
+    /// The matching Video's id.
+    pub id: String,
+    /// The matching Video's title.
+    pub title: String,
+}
+
+impl FromWire for DuplicateContentVideo {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { id: wire::req(o, "id")?, title: wire::req(o, "title")? })
+    }
+}
+
+/// Export manifest.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ExportManifest {
+    /// `export`
+    pub export: ExportManifestExport,
+    /// `counts`
+    pub counts: ExportManifestCounts,
+    /// `videos`
+    pub videos: Vec<ExportManifestVideo>,
+    /// `objects`
+    pub objects: Vec<crate::ExportObject>,
+}
+
+impl FromWire for ExportManifest {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            export: wire::req(o, "export")?,
+            counts: wire::req(o, "counts")?,
+            videos: wire::req(o, "videos")?,
+            objects: wire::req(o, "objects")?,
+        })
+    }
+}
+
+/// Export manifest counts.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ExportManifestCounts {
+    /// `videos`
+    pub videos: i64,
+    /// `objects`
+    pub objects: i64,
+}
+
+impl FromWire for ExportManifestCounts {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { videos: wire::req(o, "videos")?, objects: wire::req(o, "objects")? })
+    }
+}
+
+/// Export manifest export.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ExportManifestExport {
+    /// `scope`
+    pub scope: ExportManifestExportScope,
+    /// `tiers`
+    pub tiers: Vec<serde_json::Value>,
+    /// `expires_in_seconds`
+    pub expires_in_seconds: i64,
+}
+
+impl FromWire for ExportManifestExport {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            scope: wire::req(o, "scope")?,
+            tiers: wire::req(o, "tiers")?,
+            expires_in_seconds: wire::req(o, "expires_in_seconds")?,
+        })
+    }
+}
+
+/// Export manifest video.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ExportManifestVideo {
+    /// `id`
+    pub id: String,
+    /// `title`
+    pub title: String,
+    /// `description`
+    pub description: Option<String>,
+}
+
+impl FromWire for ExportManifestVideo {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { id: wire::req(o, "id")?, title: wire::req(o, "title")?, description: wire::opt(o, "description")? })
+    }
+}
+
+/// Export operation.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ExportOperation {
+    /// The id.
+    pub id: String,
+    /// The Team this belongs to.
+    pub team_id: i64,
+    /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+    /// with its ID. Null once that person or token has been deleted.
+    pub created_by: Option<ExportOperationCreatedBy>,
+    /// The kind of Operation. Always `export`.
+    pub r#type: String,
+    /// Where the export is: `queued`, `running`, `succeeded` or `failed`.
+    pub status: ExportOperationStatus,
+    /// How much the export holds: the number of `videos` and of stored `objects` in it. Both
+    /// are 0 until the export has been built. They are as built: a Video deleted since
+    /// still counts.
+    pub rollup: ExportOperationRollup,
+    /// Why the export failed, in the same shape as an Operation's `error`. Null unless it
+    /// has failed.
+    pub error: Option<ExportOperationError>,
+    /// Sent in the answer's `meta` by some calls.
+    pub poll_after_seconds: Option<i64>,
+    /// Sent in the answer's `meta` by some calls.
+    pub manifest: Option<ExportManifest>,
+}
+
+impl FromWire for ExportOperation {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            team_id: wire::req(a, "team_id")?,
+            created_by: wire::opt(a, "created_by")?,
+            r#type: wire::req(a, "type")?,
+            status: wire::req(a, "status")?,
+            rollup: wire::req(a, "rollup")?,
+            error: wire::opt(a, "error")?,
+            poll_after_seconds: wire::meta(doc, "poll_after_seconds")?,
+            manifest: wire::meta(doc, "manifest")?,
+        })
+    }
+}
+
+/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+/// with its ID. Null once that person or token has been deleted.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ExportOperationCreatedBy {
+    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+    pub r#type: ExportOperationCreatedByType,
+    /// The ID of that person or API Token.
+    pub id: i64,
+}
+
+impl FromWire for ExportOperationCreatedBy {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
+    }
+}
+
+/// Why the export failed, in the same shape as an Operation's `error`. Null unless it
+/// has failed.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ExportOperationError {
+    /// `rejected` when Lakeview turned the export down. Null when it failed for an
+    /// unexpected reason.
+    pub class: Option<ExportOperationErrorClass>,
+    /// Why it was turned down: `too_many_objects` when the library holds more files
+    /// than one export may list. Export per Video, or in smaller batches. Null when it
+    /// failed for an unexpected reason.
+    pub reason: Option<ExportOperationErrorReason>,
+}
+
+impl FromWire for ExportOperationError {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { class: wire::opt(o, "class")?, reason: wire::opt(o, "reason")? })
+    }
+}
+
+/// How much the export holds: the number of `videos` and of stored `objects` in it. Both
+/// are 0 until the export has been built. They are as built: a Video deleted since
+/// still counts.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ExportOperationRollup {
+    /// How many Videos the export holds. 0 until the export has been built.
+    pub videos: i64,
+    /// How many stored files the export holds, across its Videos and only of the kinds you
+    /// asked to include. 0 until the export has been built.
+    pub objects: i64,
+}
+
+impl FromWire for ExportOperationRollup {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { videos: wire::req(o, "videos")?, objects: wire::req(o, "objects")? })
+    }
+}
+
+/// Field schema.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FieldSchema {
+    /// The id.
+    pub id: String,
+    /// The id of the Team the field schema belongs to.
+    pub team_id: i64,
+    /// The field schema's name.
+    pub name: String,
+    /// Whether this is your Team's default field schema, the one a new Video or Live
+    /// Stream follows when you send no `field_schema_id`.
+    pub is_default: bool,
+    /// The custom fields, in the order the dashboard shows them. `key` is the name to use
+    /// in `custom_fields`. `type` is `text`, `number`, `boolean`, `choice` or `choices`.
+    /// `multiple` means the field takes a list of values. `choices` lists the allowed
+    /// values of a choice field and is empty for any other type.
+    pub fields: Vec<FieldSchemaField>,
+}
+
+impl FromWire for FieldSchema {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            team_id: wire::req(a, "team_id")?,
+            name: wire::req(a, "name")?,
+            is_default: wire::req(a, "is_default")?,
+            fields: wire::req(a, "fields")?,
+        })
+    }
+}
+
+/// Field schema field.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FieldSchemaField {
+    /// `key`
+    pub key: String,
+    /// `label`
+    pub label: String,
+    /// `type`
+    pub r#type: String,
+    /// `required`
+    pub required: bool,
+    /// `multiple`
+    pub multiple: bool,
+    /// `choices`
+    pub choices: Vec<String>,
+}
+
+impl FromWire for FieldSchemaField {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            key: wire::req(o, "key")?,
+            label: wire::req(o, "label")?,
+            r#type: wire::req(o, "type")?,
+            required: wire::req(o, "required")?,
+            multiple: wire::req(o, "multiple")?,
+            choices: wire::req(o, "choices")?,
+        })
+    }
+}
+
+/// Folder.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct Folder {
+    /// The id.
+    pub id: String,
+    /// The Team this belongs to.
+    pub team_id: i64,
+    /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+    /// with its ID. Null once that person or token has been deleted.
+    pub created_by: Option<FolderCreatedBy>,
+    /// The Folder's name, shown in the library.
+    pub name: String,
+    /// The Folder this one is inside, or null at the top level of the library.
+    pub parent_id: Option<i64>,
+    /// When the Folder was created.
+    pub created_at: String,
+    /// When the Folder was last changed.
+    pub updated_at: String,
+    /// Filled from the answer's `included` resources, when the API sends them.
+    pub parent: Option<Box<Folder>>,
+    /// Only the Folders directly inside this one.
+    pub subfolders: Vec<Folder>,
+    /// Only the Videos directly in this Folder, not in Folders inside it.
+    pub videos: Vec<Video>,
+    /// Sent in the answer's `meta` by some calls.
+    pub subfolders_count: Option<i64>,
+    /// Sent in the answer's `meta` by some calls.
+    pub videos_count: Option<i64>,
+}
+
+impl FromWire for Folder {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            team_id: wire::req(a, "team_id")?,
+            created_by: wire::opt(a, "created_by")?,
+            name: wire::req(a, "name")?,
+            parent_id: wire::opt(a, "parent_id")?,
+            created_at: wire::req(a, "created_at")?,
+            updated_at: wire::req(a, "updated_at")?,
+            parent: wire::related_one(o, "parent", doc)?,
+            subfolders: wire::related_many(o, "subfolders", doc)?,
+            videos: wire::related_many(o, "videos", doc)?,
+            subfolders_count: wire::meta(doc, "subfolders_count")?,
+            videos_count: wire::meta(doc, "videos_count")?,
+        })
+    }
+}
+
+/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+/// with its ID. Null once that person or token has been deleted.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FolderCreatedBy {
+    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+    pub r#type: FolderCreatedByType,
+    /// The ID of that person or API Token.
+    pub id: i64,
+}
+
+impl FromWire for FolderCreatedBy {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
+    }
+}
+
+/// Folder share link.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FolderShareLink {
+    /// The id.
+    pub id: String,
+    /// The Team this belongs to.
+    pub team_id: i64,
+    /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+    /// with its ID. Null once that person or token has been deleted.
+    pub created_by: Option<FolderShareLinkCreatedBy>,
+    /// The name you gave the Folder Share Link, to tell your links apart, or null if none was
+    /// given.
+    pub label: Option<String>,
+    /// `active` while the link opens, `expired` once `expires_at` has passed, and `revoked`
+    /// once it has been revoked.
+    pub status: FolderShareLinkStatus,
+    /// When the link stops opening, or null if it never expires.
+    pub expires_at: Option<String>,
+    /// When someone last started playback through the link, or null if nobody has yet.
+    pub last_accessed_at: Option<String>,
+    /// When the link was created.
+    pub created_at: String,
+}
+
+impl FromWire for FolderShareLink {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            team_id: wire::req(a, "team_id")?,
+            created_by: wire::opt(a, "created_by")?,
+            label: wire::opt(a, "label")?,
+            status: wire::req(a, "status")?,
+            expires_at: wire::opt(a, "expires_at")?,
+            last_accessed_at: wire::opt(a, "last_accessed_at")?,
+            created_at: wire::req(a, "created_at")?,
+        })
+    }
+}
+
+/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+/// with its ID. Null once that person or token has been deleted.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FolderShareLinkCreatedBy {
+    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+    pub r#type: FolderShareLinkCreatedByType,
+    /// The ID of that person or API Token.
+    pub id: i64,
+}
+
+impl FromWire for FolderShareLinkCreatedBy {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
+    }
+}
+
+/// Hls link.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct HlsLink {
+    /// The id.
+    pub id: String,
+    /// The Team this belongs to.
+    pub team_id: i64,
+    /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+    /// with its ID. Null once that person or token has been deleted.
+    pub created_by: Option<HlsLinkCreatedBy>,
+    /// The Screening the link plays.
+    pub screening_id: String,
+    /// The name you gave the link, or null if none was given.
+    pub label: Option<String>,
+    /// The address to give an outside player (a lounge screen, a TV app, VLC). It plays the
+    /// whole list once, from its first Video; the player loops it if it is set to.
+    pub url: String,
+    /// `active` while the link plays, `expired` once `expires_at` has passed, and `revoked`
+    /// once it has been revoked.
+    pub status: HlsLinkStatus,
+    /// When the link stops playing, or null if it never expires.
+    pub expires_at: Option<String>,
+    /// When a player last used the link, or null if none has yet.
+    pub last_accessed_at: Option<String>,
+    /// The Plays counted through the link: one for each Video a screen starts, at most once
+    /// a day for each screen. Screens behind one address with the same player count as one.
+    pub plays: i64,
+    /// When a screen last started a Video through the link, or null if none has yet.
+    pub last_played_at: Option<String>,
+    /// When the link was created.
+    pub created_at: String,
+}
+
+impl FromWire for HlsLink {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            team_id: wire::req(a, "team_id")?,
+            created_by: wire::opt(a, "created_by")?,
+            screening_id: wire::req(a, "screening_id")?,
+            label: wire::opt(a, "label")?,
+            url: wire::req(a, "url")?,
+            status: wire::req(a, "status")?,
+            expires_at: wire::opt(a, "expires_at")?,
+            last_accessed_at: wire::opt(a, "last_accessed_at")?,
+            plays: wire::req(a, "plays")?,
+            last_played_at: wire::opt(a, "last_played_at")?,
+            created_at: wire::req(a, "created_at")?,
+        })
+    }
+}
+
+/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+/// with its ID. Null once that person or token has been deleted.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct HlsLinkCreatedBy {
+    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+    pub r#type: HlsLinkCreatedByType,
+    /// The ID of that person or API Token.
+    pub id: i64,
+}
+
+impl FromWire for HlsLinkCreatedBy {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
+    }
+}
+
+/// Import operation.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ImportOperation {
+    /// The id.
+    pub id: String,
+    /// The Team this belongs to.
+    pub team_id: i64,
+    /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+    /// with its ID. Null once that person or token has been deleted.
+    pub created_by: Option<ImportOperationCreatedBy>,
+    /// The kind of Operation. Always `import`.
+    pub r#type: String,
+    /// Where the import is: `queued`, `running`, `succeeded` or `failed`.
+    pub status: ImportOperationStatus,
+    /// The import's Videos counted by outcome: `total`, and how many have `landed` in your
+    /// library, `failed`, or were `skipped` because they are already in it. The rest are still
+    /// being pulled.
+    pub rollup: ImportOperationRollup,
+    /// The ids of the Videos this import put in your library. Empty until the first one
+    /// lands. Fetch each with `GET /videos/{video}`. A Video deleted since answers 404
+    /// there, and drops out of this list once it is purged.
+    pub video_ids: Vec<String>,
+    /// Why files could not be imported, as one entry per reason with its count. Empty
+    /// while nothing has failed. The reasons: `blocked_address` (the URL points at a
+    /// private or internal address), `unreadable` (the source refused the file or has
+    /// none there, such as a 403 or a 404), `too_large`, `empty`, `interrupted`,
+    /// `storage_full`, `reconnect_required` and `unexpected`.
+    pub failures: Vec<ImportOperationFailure>,
+    /// Sent in the answer's `meta` by some calls.
+    pub poll_after_seconds: Option<i64>,
+}
+
+impl FromWire for ImportOperation {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            team_id: wire::req(a, "team_id")?,
+            created_by: wire::opt(a, "created_by")?,
+            r#type: wire::req(a, "type")?,
+            status: wire::req(a, "status")?,
+            rollup: wire::req(a, "rollup")?,
+            video_ids: wire::req(a, "video_ids")?,
+            failures: wire::req(a, "failures")?,
+            poll_after_seconds: wire::meta(doc, "poll_after_seconds")?,
+        })
+    }
+}
+
+/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+/// with its ID. Null once that person or token has been deleted.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ImportOperationCreatedBy {
+    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+    pub r#type: ImportOperationCreatedByType,
+    /// The ID of that person or API Token.
+    pub id: i64,
+}
+
+impl FromWire for ImportOperationCreatedBy {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
+    }
+}
+
+/// Import operation failure.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ImportOperationFailure {
+    /// Why the files failed, such as `blocked_address` or `unreadable`.
+    pub reason: String,
+    /// How many files failed for this reason.
+    pub count: i64,
+}
+
+impl FromWire for ImportOperationFailure {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { reason: wire::req(o, "reason")?, count: wire::req(o, "count")? })
+    }
+}
+
+/// The import's Videos counted by outcome: `total`, and how many have `landed` in your
+/// library, `failed`, or were `skipped` because they are already in it. The rest are still
+/// being pulled.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ImportOperationRollup {
+    /// How many Videos the import is bringing in, whatever their state.
+    pub total: i64,
+    /// How many of them are now in your library.
+    pub landed: i64,
+    /// How many of them could not be brought in.
+    pub failed: i64,
+    /// How many of them were skipped because they are already in your library.
+    pub skipped: i64,
+}
+
+impl FromWire for ImportOperationRollup {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            total: wire::req(o, "total")?,
+            landed: wire::req(o, "landed")?,
+            failed: wire::req(o, "failed")?,
+            skipped: wire::req(o, "skipped")?,
+        })
+    }
+}
+
+/// Live host preview grant.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct LiveHostPreviewGrant {
+    /// The id.
+    pub id: String,
+    /// A Playback Token for the stream with `preview: true`. POST it as `{"token": "\<grant>"}` to `pass_url` from a browser page on one of the stream's allowed sites. It works once only.
+    pub grant: String,
+    /// When the grant stops working, in Unix seconds: 120 seconds after it was made. Ask for a new grant for each swap.
+    pub exp: i64,
+    /// The viewing domain's URL that swaps the grant for a live pass.
+    pub pass_url: String,
+}
+
+impl FromWire for LiveHostPreviewGrant {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            grant: wire::req(a, "grant")?,
+            exp: wire::req(a, "exp")?,
+            pass_url: wire::req(a, "pass_url")?,
+        })
+    }
+}
+
+/// Live playback.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct LivePlayback {
+    /// The id.
+    pub id: String,
+    /// Whether the stream can be played now. When false, both URLs are null, and
+    /// `full` says whether that is because a `realtime` stream is full. A `realtime`
+    /// viewer past the limit still gets true, with the normal-latency HLS.
+    pub playable: bool,
+    /// True when a live `realtime` stream or its box is full right now, so it is not
+    /// playable. By default a stream takes 200 people watching at once, and its box 300
+    /// across its realtime streams. Past that, a viewer normally gets the stream's
+    /// normal-latency HLS in `master_url` instead, and `full` stays false; `full` is true
+    /// only when that copy is not available. A viewer who leaves frees the place within
+    /// about a minute, so ask again after a minute. Always false for a `normal` stream.
+    pub full: bool,
+    /// True when a `realtime` stream is at its limit of people watching and this viewer
+    /// got its normal-latency HLS in `master_url` instead of a place. Ask again after
+    /// about a minute: the viewer gets low latency once a place frees. False at any
+    /// other time, also for a viewer who got that HLS by sending `hls_copy=true`.
+    pub overflow: bool,
+    /// The short-lived HLS playback URL. For a `normal` stream it is set while the
+    /// stream is live and for a short time after it ends, so players can finish the last
+    /// segments. For a `realtime` stream it is a low-latency HLS URL, set only while the
+    /// stream is live. When a `realtime` stream is at its limit of people watching, it is
+    /// the stream's normal-latency HLS instead (about 15 seconds behind), with `whep_url`
+    /// null. Ask again at the next renewal: a viewer gets low latency once a place frees.
+    pub master_url: Option<String>,
+    /// The WebRTC (WHEP) playback URL for a live `realtime` stream. Play this first and
+    /// fall back to `master_url`. Null for a `realtime` viewer past the limit, who plays
+    /// the normal-latency HLS in `master_url`. Always null for a `normal` stream.
+    pub whep_url: Option<String>,
+    /// Where to listen for the live transcript of a meeting stream: the public
+    /// `channel` and `event` names, and the `connection` details of the Pusher-compatible
+    /// socket server. Set only while a meeting stream is live and its feed is connected,
+    /// otherwise null.
+    pub transcript: Option<LivePlaybackTranscript>,
+}
+
+impl FromWire for LivePlayback {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            playable: wire::req(a, "playable")?,
+            full: wire::req(a, "full")?,
+            overflow: wire::req(a, "overflow")?,
+            master_url: wire::opt(a, "master_url")?,
+            whep_url: wire::opt(a, "whep_url")?,
+            transcript: wire::opt(a, "transcript")?,
+        })
+    }
+}
+
+/// Where to listen for the live transcript of a meeting stream: the public
+/// `channel` and `event` names, and the `connection` details of the Pusher-compatible
+/// socket server. Set only while a meeting stream is live and its feed is connected,
+/// otherwise null.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct LivePlaybackTranscript {
+    /// The public channel to subscribe to. Each stream has its own.
+    pub channel: String,
+    /// The event to listen for on the channel. Each one carries a transcribed utterance.
+    pub event: String,
+    /// What a Pusher client needs to connect to the socket server.
+    pub connection: LivePlaybackTranscriptConnection,
+}
+
+impl FromWire for LivePlaybackTranscript {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            channel: wire::req(o, "channel")?,
+            event: wire::req(o, "event")?,
+            connection: wire::req(o, "connection")?,
+        })
+    }
+}
+
+/// What a Pusher client needs to connect to the socket server.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct LivePlaybackTranscriptConnection {
+    /// The public app key to give the Pusher client. It is not a secret.
+    pub key: String,
+    /// The socket server's host name.
+    pub host: String,
+    /// The socket server's port.
+    pub port: i64,
+    /// `https` for a secure connection (wss), or `http` for a plain one (ws).
+    pub scheme: String,
+}
+
+impl FromWire for LivePlaybackTranscriptConnection {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            key: wire::req(o, "key")?,
+            host: wire::req(o, "host")?,
+            port: wire::req(o, "port")?,
+            scheme: wire::req(o, "scheme")?,
+        })
+    }
+}
+
+/// Live row.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct LiveRow {
+    /// The id.
+    pub id: String,
+    /// `live_stream_id`
+    pub live_stream_id: String,
+    /// The Video the live was recorded to. Null until the live has a recording. The replay counts on that Video's Daily Rows.
+    pub recording_video_id: Option<String>,
+    /// The UTC day, as `YYYY-MM-DD`.
+    pub date: String,
+    /// `plays`
+    pub plays: i64,
+    /// `loads`
+    pub loads: i64,
+    /// Distinct live viewers. Plays without a `viewer_ref` that share the edge's daily hash of the viewer's IP address and User-Agent, made with a key deleted at the end of the day, count as one viewer. A Play without that hash counts as one viewer.
+    pub viewers: i64,
+    /// `minutes_watched`
+    pub minutes_watched: f64,
+    /// The share of sessions that watched to the end, from 0 to 1. Null until the live has ended.
+    pub completion_rate: Option<f64>,
+    /// The mean share of the live each session watched, from 0 to 1. Null until the live has ended.
+    pub average_percent_watched: Option<f64>,
+    /// When a value on this row last changed.
+    pub changed_at: Option<String>,
+}
+
+impl FromWire for LiveRow {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            live_stream_id: wire::req(a, "live_stream_id")?,
+            recording_video_id: wire::opt(a, "recording_video_id")?,
+            date: wire::req(a, "date")?,
+            plays: wire::req(a, "plays")?,
+            loads: wire::req(a, "loads")?,
+            viewers: wire::req(a, "viewers")?,
+            minutes_watched: wire::req(a, "minutes_watched")?,
+            completion_rate: wire::opt(a, "completion_rate")?,
+            average_percent_watched: wire::opt(a, "average_percent_watched")?,
+            changed_at: wire::opt(a, "changed_at")?,
+        })
+    }
+}
+
+/// Live stream.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct LiveStream {
+    /// The id.
+    pub id: String,
+    /// The Team this belongs to.
+    pub team_id: i64,
+    /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+    /// with its ID. Null once that person or token has been deleted.
+    pub created_by: Option<LiveStreamCreatedBy>,
+    /// The stream's name, shown on its watch page.
+    pub title: String,
+    /// The stream's custom field values, by field key. An empty object when it has none. The
+    /// fields come from its field schema.
+    pub custom_fields: serde_json::Map<String, serde_json::Value>,
+    /// The id of the field schema the custom fields follow, or null when your Team has no
+    /// field schemas. `GET /v1/field-schemas` lists the schemas.
+    pub field_schema_id: Option<i64>,
+    /// The keys of the custom fields whose value does not fit the field schema: a required
+    /// field with no value, or a value kept from before the schema changed. Empty when
+    /// every field fits.
+    pub not_matching_fields: Vec<String>,
+    /// Where the stream is in its life, always moving forward in this order, though it can
+    /// skip a step: `scheduled` (no feed yet), `prep` (the feed is in and you can check it
+    /// on the monitor page, but viewers can't see it), `live` (viewers can watch), `ended`
+    /// (the stream is over and no Video holds the recording yet) and `archived` (the
+    /// recording is a Video, at `video_id`).
+    pub status: LiveStreamStatus,
+    /// How the stream is fed: `encoder` for your own encoder (such as OBS) sending over
+    /// RTMP, or `meeting_bridge` for a Meeting Bot that joins a meeting and sends it on.
+    pub feeder_kind: LiveStreamFeederKind,
+    /// The ID of the Video that holds the stream's recording. It is set once that Video
+    /// exists, which can be while the stream is still `ended`, and is null before then.
+    pub video_id: Option<String>,
+    /// The public watch page on the viewing address. Anyone with the link can open it.
+    pub watch_url: String,
+    /// The dashboard page of the recorded Video, for the signed-in User who owns it.
+    /// Null until the stream reaches `archived`.
+    pub video_url: Option<String>,
+    /// Whether the stream is kept as a Video when it ends. A `normal` stream keeps every
+    /// segment as it runs and archives them into the Video; a `realtime` meeting stream
+    /// gets its Video from the meeting recording instead. With it off, no Video is made.
+    /// It is always off for a Shorelive Studio stream, whose replay Shorelive uploads from
+    /// the Studio's own recording, so `video_url` stays null.
+    pub dvr_mode: bool,
+    /// True while the recording of an ended `realtime` stream with `dvr_mode` on is still
+    /// on its way into a Video. False once the stream reaches `archived`, and false as soon
+    /// as no recording can arrive: the processing failed, the meeting platform never
+    /// delivered a recording, or the Video was deleted. Use it to tell an `ended` stream
+    /// that will get a Video apart from one that won't. It turns false with a
+    /// `livestream.archived` or `livestream.archive_failed` webhook, or with `video.deleted`
+    /// for a Video deleted before the stream was archived, so there is no need to poll it.
+    pub recording_pending: bool,
+    /// How far behind the source viewers are. `normal` plays over HLS, about 15 to 20
+    /// seconds behind. `realtime` plays over WebRTC, about 2 to 4 seconds behind, and is
+    /// only available on meeting streams and Shorelive Studio streams.
+    pub latency_tier: LiveStreamLatencyTier,
+    /// Whether the feed is arriving right now. Losing the feed does not change `status`,
+    /// so a `live` stream can briefly have no feed.
+    pub feed_connected: bool,
+    /// How many people are watching now: the viewing sessions whose player signalled in
+    /// the last two minutes, so it trails a join or a leave by up to two minutes. Your own
+    /// green room monitor is not counted. Null unless the stream is `live`.
+    pub viewers: Option<i64>,
+    /// The planned start time, for a stream scheduled ahead of time. Null for a stream
+    /// started straight away. A `livestream.scheduling_failed` webhook carries it so you
+    /// can tell which planned start failed.
+    pub scheduled_start_at: Option<String>,
+    /// How long the stream is planned to run, in minutes, from its scheduled start. A
+    /// stream booked for later holds room on a live server for this long. Null for a
+    /// stream with no scheduled start.
+    pub planned_minutes: Option<i64>,
+    /// When the feed was last seen arriving, or null if it never has.
+    pub feed_last_seen_at: Option<String>,
+    /// When capacity was reserved for the stream, which happens when it is created.
+    pub reserved_at: Option<String>,
+    /// When the feed first arrived and the stream moved to `prep`, or null if it hasn't.
+    pub feed_connected_at: Option<String>,
+    /// When the stream went `live` for viewers, or null if it hasn't.
+    pub went_live_at: Option<String>,
+    /// When the stream `ended`, or null if it hasn't.
+    pub ended_at: Option<String>,
+    /// When the recording became a Video and the stream moved to `archived`, or null if it
+    /// hasn't.
+    pub archived_at: Option<String>,
+    /// When the stream was created.
+    pub created_at: String,
+    /// When the stream last changed.
+    pub updated_at: String,
+    /// The Meeting Bot's status for a meeting stream. Null for an encoder stream.
+    /// `status` is the bot's state, `status_label` says it in words, `failure_reason`
+    /// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
+    /// `in_english` says whether the call was booked as English, which gives it a live
+    /// transcript.
+    pub bridge: Option<LiveStreamBridge>,
+    /// Where else the stream's feed is pushed, oldest first, at most 5. Each has the same
+    /// fields as a restream destination, with its `id`. A change takes effect the next
+    /// time the feed connects.
+    pub restream_destinations: Vec<serde_json::Map<String, serde_json::Value>>,
+}
+
+impl FromWire for LiveStream {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            team_id: wire::req(a, "team_id")?,
+            created_by: wire::opt(a, "created_by")?,
+            title: wire::req(a, "title")?,
+            custom_fields: wire::req(a, "custom_fields")?,
+            field_schema_id: wire::opt(a, "field_schema_id")?,
+            not_matching_fields: wire::req(a, "not_matching_fields")?,
+            status: wire::req(a, "status")?,
+            feeder_kind: wire::req(a, "feeder_kind")?,
+            video_id: wire::opt(a, "video_id")?,
+            watch_url: wire::req(a, "watch_url")?,
+            video_url: wire::opt(a, "video_url")?,
+            dvr_mode: wire::req(a, "dvr_mode")?,
+            recording_pending: wire::req(a, "recording_pending")?,
+            latency_tier: wire::req(a, "latency_tier")?,
+            feed_connected: wire::req(a, "feed_connected")?,
+            viewers: wire::opt(a, "viewers")?,
+            scheduled_start_at: wire::opt(a, "scheduled_start_at")?,
+            planned_minutes: wire::opt(a, "planned_minutes")?,
+            feed_last_seen_at: wire::opt(a, "feed_last_seen_at")?,
+            reserved_at: wire::opt(a, "reserved_at")?,
+            feed_connected_at: wire::opt(a, "feed_connected_at")?,
+            went_live_at: wire::opt(a, "went_live_at")?,
+            ended_at: wire::opt(a, "ended_at")?,
+            archived_at: wire::opt(a, "archived_at")?,
+            created_at: wire::req(a, "created_at")?,
+            updated_at: wire::req(a, "updated_at")?,
+            bridge: wire::opt(a, "bridge")?,
+            restream_destinations: wire::req(a, "restream_destinations")?,
+        })
+    }
+}
+
+/// The Meeting Bot's status for a meeting stream. Null for an encoder stream.
+/// `status` is the bot's state, `status_label` says it in words, `failure_reason`
+/// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
+/// `in_english` says whether the call was booked as English, which gives it a live
+/// transcript.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct LiveStreamBridge {
+    /// The Meeting Bot's state, such as `joining`, `waiting_room`, `in_call` or `ended`.
+    pub status: String,
+    /// The same state in words, ready to show to a person.
+    pub status_label: String,
+    /// What went wrong and what to do about it, when the bot failed or was turned away.
+    /// Null otherwise.
+    pub failure_reason: Option<String>,
+    /// The meeting service: `zoom`, `teams` or `meet`.
+    pub platform: String,
+    /// Whether the call is in English, as said when it was booked. Only an English call
+    /// has a live transcript. Captions for any other call are made from the recording.
+    pub in_english: bool,
+}
+
+impl FromWire for LiveStreamBridge {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            status: wire::req(o, "status")?,
+            status_label: wire::req(o, "status_label")?,
+            failure_reason: wire::opt(o, "failure_reason")?,
+            platform: wire::req(o, "platform")?,
+            in_english: wire::req(o, "in_english")?,
+        })
+    }
+}
+
+/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+/// with its ID. Null once that person or token has been deleted.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct LiveStreamCreatedBy {
+    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+    pub r#type: LiveStreamCreatedByType,
+    /// The ID of that person or API Token.
+    pub id: i64,
+}
+
+impl FromWire for LiveStreamCreatedBy {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
+    }
+}
+
+/// Live stream credential.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct LiveStreamCredential {
+    /// The id.
+    pub id: String,
+    /// The Team this belongs to.
+    pub team_id: i64,
+    /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+    /// with its ID. Null once that person or token has been deleted.
+    pub created_by: Option<LiveStreamCredentialCreatedBy>,
+    /// The stream's name, shown on its watch page.
+    pub title: String,
+    /// The stream's custom field values, by field key. An empty object when it has none. The
+    /// fields come from its field schema.
+    pub custom_fields: serde_json::Map<String, serde_json::Value>,
+    /// The id of the field schema the custom fields follow, or null when your Team has no
+    /// field schemas. `GET /v1/field-schemas` lists the schemas.
+    pub field_schema_id: Option<i64>,
+    /// The keys of the custom fields whose value does not fit the field schema: a required
+    /// field with no value, or a value kept from before the schema changed. Empty when
+    /// every field fits.
+    pub not_matching_fields: Vec<String>,
+    /// Where the stream is in its life, always moving forward in this order, though it can
+    /// skip a step: `scheduled` (no feed yet), `prep` (the feed is in and you can check it
+    /// on the monitor page, but viewers can't see it), `live` (viewers can watch), `ended`
+    /// (the stream is over and no Video holds the recording yet) and `archived` (the
+    /// recording is a Video, at `video_id`).
+    pub status: LiveStreamCredentialStatus,
+    /// How the stream is fed: `encoder` for your own encoder (such as OBS) sending over
+    /// RTMP, or `meeting_bridge` for a Meeting Bot that joins a meeting and sends it on.
+    pub feeder_kind: LiveStreamCredentialFeederKind,
+    /// The ID of the Video that holds the stream's recording. It is set once that Video
+    /// exists, which can be while the stream is still `ended`, and is null before then.
+    pub video_id: Option<String>,
+    /// The public watch page on the viewing address. Anyone with the link can open it.
+    pub watch_url: String,
+    /// The dashboard page of the recorded Video, for the signed-in User who owns it.
+    /// Null until the stream reaches `archived`.
+    pub video_url: Option<String>,
+    /// Whether the stream is kept as a Video when it ends. A `normal` stream keeps every
+    /// segment as it runs and archives them into the Video; a `realtime` meeting stream
+    /// gets its Video from the meeting recording instead. With it off, no Video is made.
+    /// It is always off for a Shorelive Studio stream, whose replay Shorelive uploads from
+    /// the Studio's own recording, so `video_url` stays null.
+    pub dvr_mode: bool,
+    /// True while the recording of an ended `realtime` stream with `dvr_mode` on is still
+    /// on its way into a Video. False once the stream reaches `archived`, and false as soon
+    /// as no recording can arrive: the processing failed, the meeting platform never
+    /// delivered a recording, or the Video was deleted. Use it to tell an `ended` stream
+    /// that will get a Video apart from one that won't. It turns false with a
+    /// `livestream.archived` or `livestream.archive_failed` webhook, or with `video.deleted`
+    /// for a Video deleted before the stream was archived, so there is no need to poll it.
+    pub recording_pending: bool,
+    /// How far behind the source viewers are. `normal` plays over HLS, about 15 to 20
+    /// seconds behind. `realtime` plays over WebRTC, about 2 to 4 seconds behind, and is
+    /// only available on meeting streams and Shorelive Studio streams.
+    pub latency_tier: LiveStreamLatencyTier,
+    /// Whether the feed is arriving right now. Losing the feed does not change `status`,
+    /// so a `live` stream can briefly have no feed.
+    pub feed_connected: bool,
+    /// How many people are watching now: the viewing sessions whose player signalled in
+    /// the last two minutes, so it trails a join or a leave by up to two minutes. Your own
+    /// green room monitor is not counted. Null unless the stream is `live`.
+    pub viewers: Option<i64>,
+    /// The planned start time, for a stream scheduled ahead of time. Null for a stream
+    /// started straight away. A `livestream.scheduling_failed` webhook carries it so you
+    /// can tell which planned start failed.
+    pub scheduled_start_at: Option<String>,
+    /// How long the stream is planned to run, in minutes, from its scheduled start. A
+    /// stream booked for later holds room on a live server for this long. Null for a
+    /// stream with no scheduled start.
+    pub planned_minutes: Option<i64>,
+    /// When the feed was last seen arriving, or null if it never has.
+    pub feed_last_seen_at: Option<String>,
+    /// When capacity was reserved for the stream, which happens when it is created.
+    pub reserved_at: Option<String>,
+    /// When the feed first arrived and the stream moved to `prep`, or null if it hasn't.
+    pub feed_connected_at: Option<String>,
+    /// When the stream went `live` for viewers, or null if it hasn't.
+    pub went_live_at: Option<String>,
+    /// When the stream `ended`, or null if it hasn't.
+    pub ended_at: Option<String>,
+    /// When the recording became a Video and the stream moved to `archived`, or null if it
+    /// hasn't.
+    pub archived_at: Option<String>,
+    /// When the stream was created.
+    pub created_at: String,
+    /// When the stream last changed.
+    pub updated_at: String,
+    /// The Meeting Bot's status for a meeting stream. Null for an encoder stream.
+    /// `status` is the bot's state, `status_label` says it in words, `failure_reason`
+    /// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
+    /// `in_english` says whether the call was booked as English, which gives it a live
+    /// transcript.
+    pub bridge: Option<LiveStreamCredentialBridge>,
+    /// Where else the stream's feed is pushed, oldest first, at most 5. Each has the same
+    /// fields as a restream destination, with its `id`. A change takes effect the next
+    /// time the feed connects.
+    pub restream_destinations: Vec<serde_json::Map<String, serde_json::Value>>,
+    /// Where your encoder sends the feed: the RTMP server address and the stream key.
+    /// Only this response returns the key, so store it now.
+    pub ingest: LiveStreamCredentialIngest,
+}
+
+impl FromWire for LiveStreamCredential {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            team_id: wire::req(a, "team_id")?,
+            created_by: wire::opt(a, "created_by")?,
+            title: wire::req(a, "title")?,
+            custom_fields: wire::req(a, "custom_fields")?,
+            field_schema_id: wire::opt(a, "field_schema_id")?,
+            not_matching_fields: wire::req(a, "not_matching_fields")?,
+            status: wire::req(a, "status")?,
+            feeder_kind: wire::req(a, "feeder_kind")?,
+            video_id: wire::opt(a, "video_id")?,
+            watch_url: wire::req(a, "watch_url")?,
+            video_url: wire::opt(a, "video_url")?,
+            dvr_mode: wire::req(a, "dvr_mode")?,
+            recording_pending: wire::req(a, "recording_pending")?,
+            latency_tier: wire::req(a, "latency_tier")?,
+            feed_connected: wire::req(a, "feed_connected")?,
+            viewers: wire::opt(a, "viewers")?,
+            scheduled_start_at: wire::opt(a, "scheduled_start_at")?,
+            planned_minutes: wire::opt(a, "planned_minutes")?,
+            feed_last_seen_at: wire::opt(a, "feed_last_seen_at")?,
+            reserved_at: wire::opt(a, "reserved_at")?,
+            feed_connected_at: wire::opt(a, "feed_connected_at")?,
+            went_live_at: wire::opt(a, "went_live_at")?,
+            ended_at: wire::opt(a, "ended_at")?,
+            archived_at: wire::opt(a, "archived_at")?,
+            created_at: wire::req(a, "created_at")?,
+            updated_at: wire::req(a, "updated_at")?,
+            bridge: wire::opt(a, "bridge")?,
+            restream_destinations: wire::req(a, "restream_destinations")?,
+            ingest: wire::req(a, "ingest")?,
+        })
+    }
+}
+
+/// The Meeting Bot's status for a meeting stream. Null for an encoder stream.
+/// `status` is the bot's state, `status_label` says it in words, `failure_reason`
+/// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
+/// `in_english` says whether the call was booked as English, which gives it a live
+/// transcript.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct LiveStreamCredentialBridge {
+    /// The Meeting Bot's state, such as `joining`, `waiting_room`, `in_call` or `ended`.
+    pub status: String,
+    /// The same state in words, ready to show to a person.
+    pub status_label: String,
+    /// What went wrong and what to do about it, when the bot failed or was turned away.
+    /// Null otherwise.
+    pub failure_reason: Option<String>,
+    /// The meeting service: `zoom`, `teams` or `meet`.
+    pub platform: String,
+    /// Whether the call is in English, as said when it was booked. Only an English call
+    /// has a live transcript. Captions for any other call are made from the recording.
+    pub in_english: bool,
+}
+
+impl FromWire for LiveStreamCredentialBridge {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            status: wire::req(o, "status")?,
+            status_label: wire::req(o, "status_label")?,
+            failure_reason: wire::opt(o, "failure_reason")?,
+            platform: wire::req(o, "platform")?,
+            in_english: wire::req(o, "in_english")?,
+        })
+    }
+}
+
+/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+/// with its ID. Null once that person or token has been deleted.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct LiveStreamCredentialCreatedBy {
+    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+    pub r#type: LiveStreamCredentialCreatedByType,
+    /// The ID of that person or API Token.
+    pub id: i64,
+}
+
+impl FromWire for LiveStreamCredentialCreatedBy {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
+    }
+}
+
+/// Where your encoder sends the feed: the RTMP server address and the stream key.
+/// Only this response returns the key, so store it now.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct LiveStreamCredentialIngest {
+    /// The RTMP server address to enter in your encoder.
+    pub server_url: String,
+    /// The secret key your encoder sends with the feed, so Lakeview knows which stream
+    /// it is for. Anyone with the key can broadcast to the stream.
+    pub stream_key: crate::Secret,
+}
+
+impl FromWire for LiveStreamCredentialIngest {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { server_url: wire::req(o, "server_url")?, stream_key: wire::req(o, "stream_key")? })
+    }
+}
+
+/// Operation.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct Operation {
+    /// The id.
+    pub id: String,
+    /// The kind of work this Operation tracks.
+    pub r#type: String,
+    /// Where the work stands. `succeeded`, `failed` and `cancelled` are final; poll until you see one of them.
+    pub status: OperationStatus,
+    /// Why unfinished work is waiting, for example for processing capacity, so a poll that stays at 0% is not mistaken for a stuck one. Null when there is nothing to explain, and always null once the Operation has finished.
+    pub status_reason: Option<OperationStatusReason>,
+    /// How far the work has got, overall and for each stage.
+    pub progress: OperationProgress,
+    /// What the work produced, or null until the Operation has succeeded.
+    pub result: Option<serde_json::Map<String, serde_json::Value>>,
+    /// Why the Operation failed, or null unless it has.
+    pub error: Option<OperationError>,
+    /// How many seconds to wait before polling again, or null once the Operation has finished and there is nothing more to poll for.
+    pub poll_after_seconds: Option<i64>,
+}
+
+impl FromWire for Operation {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            r#type: wire::req(a, "type")?,
+            status: wire::req(a, "status")?,
+            status_reason: wire::opt(a, "status_reason")?,
+            progress: wire::req(a, "progress")?,
+            result: wire::opt(a, "result")?,
+            error: wire::opt(a, "error")?,
+            poll_after_seconds: wire::opt(a, "poll_after_seconds")?,
+        })
+    }
+}
+
+/// Operation cost.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct OperationCost {
+    /// Each usage meter the work counts against, with the quantity it uses and that quantity's unit. On a finished Operation the quantity is what was recorded.
+    pub meters: Vec<OperationCostMeter>,
+    /// Whether the work goes past what the Plan includes and is billed as overage. Also true when the overage budget refuses it, because going over that budget means going into overage.
+    pub would_incur_overage: bool,
+    /// Whether the work is refused because it would go over your overage budget.
+    pub would_cross_budget: bool,
+    /// Whether the work may go ahead: `allowed`, `allowed_with_overage` (it goes ahead and is billed as overage), or `denied`.
+    pub verdict: OperationCostVerdict,
+    /// Why the work was denied: `storage_quota_exceeded`, `feature_not_on_plan`, `provider_budget_exhausted`, `allowance_exceeded` or `overage_budget_exceeded`. Null unless `verdict` is `denied`.
+    pub reason: Option<String>,
+    /// The quantities in `meters` priced at overage rates, in whole cents, or null when none of the meters has a price yet. It prices the whole quantity, not only the part past the Plan, and is an estimate; the invoice sets the final amount.
+    pub estimated_cost: Option<i64>,
+}
+
+impl FromWire for OperationCost {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            meters: wire::req(o, "meters")?,
+            would_incur_overage: wire::req(o, "would_incur_overage")?,
+            would_cross_budget: wire::req(o, "would_cross_budget")?,
+            verdict: wire::req(o, "verdict")?,
+            reason: wire::opt(o, "reason")?,
+            estimated_cost: wire::opt(o, "estimated_cost")?,
+        })
+    }
+}
+
+/// Operation cost meter.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct OperationCostMeter {
+    /// The usage Meter, such as `processing_seconds`, `storage_bytes` or `caption_translations`.
+    pub meter: String,
+    /// How much of the Meter the work uses, counted in `unit`. On a finished Operation it is what was recorded, not an estimate.
+    pub estimated_quantity: i64,
+    /// What `estimated_quantity` counts, which depends on the Meter: `seconds` for `processing_seconds`, `bytes` for `storage_bytes`, and `count` for `caption_translations`.
+    pub unit: String,
+}
+
+impl FromWire for OperationCostMeter {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            meter: wire::req(o, "meter")?,
+            estimated_quantity: wire::req(o, "estimated_quantity")?,
+            unit: wire::req(o, "unit")?,
+        })
+    }
+}
+
+/// Why the Operation failed, or null unless it has.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct OperationError {
+    /// `rejected` when Lakeview turned the Source down, for example for running longer than the Plan allows. `capacity` when the work did not fit the box it ran on, for example because it ran out of memory or time. `deterministic` when the Source is broken, so a retry would fail the same way. Null when the failure was not classified.
+    pub class: Option<String>,
+    /// With `class` `rejected`, why the Source was turned down: `plan_duration_exceeded`, `plan_frame_rate_exceeded`, `platform_ceiling_exceeded`, `capacity_retries_exhausted` or `scratch_requirement_exceeded`. Otherwise what failed, such as `ffmpeg-exit`, `memory-cap` or `wall-timeout`. Null when no reason was recorded.
+    pub reason: Option<String>,
+}
+
+impl FromWire for OperationError {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { class: wire::opt(o, "class")?, reason: wire::opt(o, "reason")? })
+    }
+}
+
+/// How far the work has got, overall and for each stage.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct OperationProgress {
+    /// The overall progress from 0 to 100: the average of the stage percentages, rounded. 0 until the stages are known.
+    pub percentage: i64,
+    /// Each stage of the work by name, such as `rendition_720p` or `poster`, with its status and percentage. An empty list until the stages are known.
+    pub stages: serde_json::Value,
+}
+
+impl FromWire for OperationProgress {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { percentage: wire::req(o, "percentage")?, stages: wire::req(o, "stages")? })
+    }
+}
+
+/// Playback.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct Playback {
+    /// The id.
+    pub id: String,
+    /// Whether the Video can play now. While it is false, the playlist URL is null.
+    pub playable: bool,
+    /// The HLS playlist to give your player. Null while the Video can't play.
+    pub playlist_url: Option<String>,
+    /// A WebVTT file of preview thumbnails for the seek bar, or null if the Video has none.
+    pub storyboard_url: Option<String>,
+    /// The Video's chapters as WebVTT, or null if it has none.
+    pub chapters_url: Option<String>,
+    /// The same chapters as JSON, or null if the Video has none.
+    pub chapters_json_url: Option<String>,
+    /// One WebVTT Caption file per language.
+    pub captions: Vec<PlaybackCaption>,
+    /// The Video's Audio Tracks. The one with `is_default` plays first.
+    pub audio_tracks: Vec<PlaybackAudioTrack>,
+    /// The Playback Token in all of the URLs above. It expires after 20 minutes by default, so ask
+    /// for playback again to get fresh URLs.
+    pub token: crate::Secret,
+}
+
+impl FromWire for Playback {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            playable: wire::req(a, "playable")?,
+            playlist_url: wire::opt(a, "playlist_url")?,
+            storyboard_url: wire::opt(a, "storyboard_url")?,
+            chapters_url: wire::opt(a, "chapters_url")?,
+            chapters_json_url: wire::opt(a, "chapters_json_url")?,
+            captions: wire::req(a, "captions")?,
+            audio_tracks: wire::req(a, "audio_tracks")?,
+            token: wire::req(a, "token")?,
+        })
+    }
+}
+
+/// Playback audio track.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct PlaybackAudioTrack {
+    /// The Audio Track's id.
+    pub id: String,
+    /// The track's number within the Video. For a track that came in the Source file it is the stream's index there; an uploaded track takes the lowest number no track uses yet.
+    pub key: String,
+    /// The name shown in the player's audio menu, or null if none was given.
+    pub label: Option<String>,
+    /// The track's language, such as `en`, or null if it is unknown.
+    pub language: Option<String>,
+    /// Whether this is the Video's primary Audio Track, the one the player starts with.
+    pub is_default: bool,
+}
+
+impl FromWire for PlaybackAudioTrack {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            key: wire::req(o, "key")?,
+            label: wire::opt(o, "label")?,
+            language: wire::opt(o, "language")?,
+            is_default: wire::req(o, "is_default")?,
+        })
+    }
+}
+
+/// Playback caption.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct PlaybackCaption {
+    /// The Caption's language code.
+    pub language: String,
+    /// The language's name in English, for the player's captions menu. It is the language code when the code has no known name.
+    pub label: String,
+    /// The WebVTT file. It carries the same Playback Token as the other URLs, so it expires with them.
+    pub url: String,
+}
+
+impl FromWire for PlaybackCaption {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { language: wire::req(o, "language")?, label: wire::req(o, "label")?, url: wire::req(o, "url")? })
+    }
+}
+
+/// Processing job.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ProcessingJob {
+    /// The id.
+    pub id: String,
+    /// What the job does: `media.transcode_hls` encodes the Source into Renditions and
+    /// Assets, `media.extract_audio` prepares an audio track for transcription, and
+    /// `media.encode_audio_track` encodes an uploaded Audio Track.
+    pub kind: ProcessingJobKind,
+    /// Where the job is: `queued`, `processing`, `completed`, `partial` (finished, but some
+    /// stages failed), `failed`, `cancelled`, or `rejected` (the Source broke a Plan limit, so
+    /// encoding never ran).
+    pub status: ProcessingJobStatus,
+    /// Each stage the job runs, mapped to that stage's status: `queued`, `running`,
+    /// `completed` or `failed`. A transcode's stages are its Renditions (such as
+    /// `rendition_1080p`), `poster`, `thumbnail` and `storyboard`. An audio job has one stage
+    /// for its track.
+    pub stages: serde_json::Value,
+}
+
+impl FromWire for ProcessingJob {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            kind: wire::req(a, "kind")?,
+            status: wire::req(a, "status")?,
+            stages: wire::req(a, "stages")?,
+        })
+    }
+}
+
+/// Public link.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct PublicLink {
+    /// The id.
+    pub id: String,
+    /// The Team this belongs to.
+    pub team_id: i64,
+    /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+    /// with its ID. Null once that person or token has been deleted.
+    pub created_by: Option<PublicLinkCreatedBy>,
+    /// The link anyone can watch the Video with, on the viewing address. It stays the same
+    /// until the public link is turned off.
+    pub url: String,
+    /// When someone last started playback through the link, or null if nobody has yet.
+    pub last_accessed_at: Option<String>,
+    /// When the public link was turned on.
+    pub created_at: String,
+}
+
+impl FromWire for PublicLink {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            team_id: wire::req(a, "team_id")?,
+            created_by: wire::opt(a, "created_by")?,
+            url: wire::req(a, "url")?,
+            last_accessed_at: wire::opt(a, "last_accessed_at")?,
+            created_at: wire::req(a, "created_at")?,
+        })
+    }
+}
+
+/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+/// with its ID. Null once that person or token has been deleted.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct PublicLinkCreatedBy {
+    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+    pub r#type: PublicLinkCreatedByType,
+    /// The ID of that person or API Token.
+    pub id: i64,
+}
+
+impl FromWire for PublicLinkCreatedBy {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
+    }
+}
+
+/// Rendition.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct Rendition {
+    /// The id.
+    pub id: String,
+    /// Whether this Rendition carries video or audio only.
+    pub kind: RenditionKind,
+    /// The height of a video Rendition as a label. Null for an audio Rendition.
+    pub resolution_label: Option<String>,
+    /// The bitrate, in bits per second.
+    pub bitrate: Option<i64>,
+    /// `pending` while the Rendition is encoded, `ready` once it can play, `failed` if
+    /// encoding it failed.
+    pub status: RenditionStatus,
+}
+
+impl FromWire for Rendition {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            kind: wire::req(a, "kind")?,
+            resolution_label: wire::opt(a, "resolution_label")?,
+            bitrate: wire::opt(a, "bitrate")?,
+            status: wire::req(a, "status")?,
+        })
+    }
+}
+
+/// Restream destination.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct RestreamDestination {
+    /// The id.
+    pub id: String,
+    /// The name the host gave the destination.
+    pub label: String,
+    /// The platform: `linkedin`, `youtube`, `facebook` or `other`.
+    pub platform: RestreamDestinationPlatform,
+    /// The platform's ingest address.
+    pub url: String,
+    /// `idle` (not pushing), `pushing` (the feed reaches the platform) or `failing` (the
+    /// push keeps failing and is retried until the stream ends). A move to `failing` sends
+    /// `livestream.restream_failed`, and a move from `failing` back to `pushing` sends
+    /// `livestream.restream_recovered`, with this destination's id and the reason in
+    /// `meta`. Every destination goes back to `idle` when the stream ends.
+    pub state: RestreamDestinationState,
+    /// Why the last push failed, or null.
+    pub failure_reason: Option<String>,
+    /// When `state` last changed.
+    pub state_changed_at: String,
+}
+
+impl FromWire for RestreamDestination {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            label: wire::req(a, "label")?,
+            platform: wire::req(a, "platform")?,
+            url: wire::req(a, "url")?,
+            state: wire::req(a, "state")?,
+            failure_reason: wire::opt(a, "failure_reason")?,
+            state_changed_at: wire::req(a, "state_changed_at")?,
+        })
+    }
+}
+
+/// Screening.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct Screening {
+    /// The id.
+    pub id: String,
+    /// The Screening's name, shown on its page and embed.
+    pub title: String,
+    /// The words shown where a live stream shows its LIVE pill, or null for "Pre-recorded".
+    pub label: Option<String>,
+    /// `scheduled` before `starts_at`, `playing` from then, `ended` once a Screening that does
+    /// not loop has played its last Video or once every Video in its list is deleted, `cancelled`
+    /// once cancelled.
+    pub status: ScreeningStatus,
+    /// When the first Video starts, in UTC.
+    pub starts_at: String,
+    /// When the Screening ended, or null.
+    pub ended_at: Option<String>,
+    /// True for a 24/7 channel, which starts its list again after its last Video.
+    pub loops: bool,
+    /// The Videos the Screening plays, in order, each with the duration the clock uses.
+    /// A Video that cannot play now (deleted, taken down, not ready) is left out. Empty when
+    /// none can play.
+    pub items: Vec<ScreeningItem>,
+    /// False for a playlist, which each viewer plays from its first Video, with no clock. A
+    /// playlist is `playing` from the moment it is made, until it is cancelled.
+    pub clock: bool,
+}
+
+impl FromWire for Screening {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            title: wire::req(a, "title")?,
+            label: wire::opt(a, "label")?,
+            status: wire::req(a, "status")?,
+            starts_at: wire::req(a, "starts_at")?,
+            ended_at: wire::opt(a, "ended_at")?,
+            loops: wire::req(a, "loops")?,
+            items: wire::req(a, "items")?,
+            clock: wire::req(a, "clock")?,
+        })
+    }
+}
+
+/// Screening item.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ScreeningItem {
+    /// `video_id`
+    pub video_id: String,
+    /// `duration_ms`
+    pub duration_ms: i64,
+}
+
+impl FromWire for ScreeningItem {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { video_id: wire::req(o, "video_id")?, duration_ms: wire::req(o, "duration_ms")? })
+    }
+}
+
+/// Screening playback.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ScreeningPlayback {
+    /// The id.
+    pub id: String,
+    /// The Screening's id, sent as `screening` in the pass request.
+    pub screening_id: String,
+    /// The Stream Worker's pass address on the viewing domain. A player POSTs
+    /// `{"screening": "\<screening_id>"}` to it, with an optional `viewer_ref`.
+    pub pass_url: String,
+}
+
+impl FromWire for ScreeningPlayback {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            screening_id: wire::req(a, "screening_id")?,
+            pass_url: wire::req(a, "pass_url")?,
+        })
+    }
+}
+
+/// Search results.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct SearchResults {
+    /// `data`
+    pub data: Vec<SearchResultsData>,
+    /// `count`
+    pub count: i64,
+    /// `overage`
+    pub overage: Option<bool>,
+    /// `index_status`
+    pub index_status: String,
+    /// `request_id`
+    pub request_id: String,
+}
+
+impl FromWire for SearchResults {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            data: wire::req(o, "data")?,
+            count: wire::req(o, "count")?,
+            overage: wire::opt(o, "overage")?,
+            index_status: wire::req(o, "index_status")?,
+            request_id: wire::req(o, "request_id")?,
+        })
+    }
+}
+
+/// Search results data.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct SearchResultsData {
+    /// `video_id`
+    pub video_id: String,
+    /// `video_title`
+    pub video_title: String,
+    /// `audio_track_id`
+    pub audio_track_id: Option<String>,
+    /// `track_label`
+    pub track_label: Option<String>,
+    /// `language`
+    pub language: Option<String>,
+    /// `start_seconds`
+    pub start_seconds: f64,
+    /// `end_seconds`
+    pub end_seconds: f64,
+    /// `text`
+    pub text: String,
+    /// `score`
+    pub score: f64,
+    /// `deep_link`
+    pub deep_link: String,
+}
+
+impl FromWire for SearchResultsData {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            video_id: wire::req(o, "video_id")?,
+            video_title: wire::req(o, "video_title")?,
+            audio_track_id: wire::opt(o, "audio_track_id")?,
+            track_label: wire::opt(o, "track_label")?,
+            language: wire::opt(o, "language")?,
+            start_seconds: wire::req(o, "start_seconds")?,
+            end_seconds: wire::req(o, "end_seconds")?,
+            text: wire::req(o, "text")?,
+            score: wire::req(o, "score")?,
+            deep_link: wire::req(o, "deep_link")?,
+        })
+    }
+}
+
+/// Storage sync status.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct StorageSyncStatus {
+    /// The id.
+    pub id: String,
+    /// The storage in use according to the running storage counter, in bytes.
+    pub level_bytes: i64,
+    /// The storage in use according to the usage ledger, in bytes. The ledger is the source of
+    /// truth.
+    pub ledger_bytes: i64,
+    /// `ledger_bytes` minus `level_bytes`. Zero when the two agree. A daily job corrects any
+    /// drift.
+    pub drift_bytes: i64,
+    /// Whether the counter matches the ledger, which is when `drift_bytes` is zero.
+    pub in_sync: bool,
+    /// When the counter was last updated, as an ISO 8601 date, or null when you have
+    /// no storage counter yet.
+    pub synced_at: Option<String>,
+}
+
+impl FromWire for StorageSyncStatus {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            level_bytes: wire::req(a, "level_bytes")?,
+            ledger_bytes: wire::req(a, "ledger_bytes")?,
+            drift_bytes: wire::req(a, "drift_bytes")?,
+            in_sync: wire::req(a, "in_sync")?,
+            synced_at: wire::opt(a, "synced_at")?,
+        })
+    }
+}
+
+/// Tag.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct Tag {
+    /// The id.
+    pub id: String,
+    /// The Team this belongs to.
+    pub team_id: i64,
+    /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+    /// with its ID. Null once that person or token has been deleted.
+    pub created_by: Option<TagCreatedBy>,
+    /// The tag in its cleaned form: lowercase, with words joined by hyphens. Pass it to
+    /// `filter\[tags\]` on the video list.
+    pub name: String,
+}
+
+impl FromWire for Tag {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            team_id: wire::req(a, "team_id")?,
+            created_by: wire::opt(a, "created_by")?,
+            name: wire::req(a, "name")?,
+        })
+    }
+}
+
+/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+/// with its ID. Null once that person or token has been deleted.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct TagCreatedBy {
+    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+    pub r#type: TagCreatedByType,
+    /// The ID of that person or API Token.
+    pub id: i64,
+}
+
+impl FromWire for TagCreatedBy {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
+    }
+}
+
+/// Team embed origins.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct TeamEmbedOrigins {
+    /// The id.
+    pub id: String,
+    /// The sites allowed to embed your Videos, as origins (scheme, host and an optional
+    /// port, with no path), newest first. A Video with its own list uses that list instead.
+    pub origins: Vec<String>,
+}
+
+impl FromWire for TeamEmbedOrigins {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self { id: wire::req(o, "id")?, origins: wire::req(a, "origins")? })
+    }
+}
+
+/// Team overage budget.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct TeamOverageBudget {
+    /// The id.
+    pub id: String,
+    /// The monthly overage budget, in whole cents, or null if none is set.
+    pub budget_cents: Option<i64>,
+    /// The Overage expected by the end of the billing period, in whole cents.
+    pub projected_overage_cents: i64,
+    /// What is left of the budget after the projected Overage, in whole cents and never below
+    /// zero, or null if no budget is set.
+    pub headroom_cents: Option<i64>,
+    /// How close the projected Overage is to the budget: `under`, then `warn` at 75%,
+    /// `critical` at 90% and `paused` at 100%. While `paused`, work that would add more
+    /// Overage is not started. `off` when no budget is set.
+    pub state: TeamOverageBudgetState,
+}
+
+impl FromWire for TeamOverageBudget {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            budget_cents: wire::opt(a, "budget_cents")?,
+            projected_overage_cents: wire::req(a, "projected_overage_cents")?,
+            headroom_cents: wire::opt(a, "headroom_cents")?,
+            state: wire::req(a, "state")?,
+        })
+    }
+}
+
+/// Team usage.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct TeamUsage {
+    /// The id.
+    pub id: String,
+    /// Usage so far this billing period, one entry per Meter. `used` and `cap` are in the
+    /// Meter's own `unit`: `bytes` for storage, `seconds` for processing, and
+    /// `centi-weighted-minutes` for live streaming, which is hundredths of a connected minute,
+    /// so 1000 is 10 minutes of live, whatever kind of stream. A null
+    /// `cap` means unlimited. `projected` estimates `used` at the end of the period, and is null for
+    /// storage and while nothing has been used. `projected_overage` is true when that
+    /// estimate goes past `cap`.
+    pub meters: Vec<TeamUsageMeter>,
+    /// Whether your Plan includes each gated feature, so you can tell ahead of time
+    /// whether a call would fail with a 402 `feature_not_on_plan`. The one gated
+    /// feature is `live_streaming`.
+    pub entitlements: TeamUsageEntitlements,
+    /// The monthly overage budget, in whole cents. `budget_cents` is the budget,
+    /// or null if none is set. `projected_overage_cents` is the Overage expected by the
+    /// end of the period and `headroom_cents` what is left of the budget after it. `state`
+    /// is `off` with no budget. Otherwise it moves from `under` to `warn`, `critical` and
+    /// `paused` as the projected Overage reaches 75%, 90% and 100% of the budget. While
+    /// `paused`, work that would add more Overage is not started.
+    pub budget: TeamUsageBudget,
+}
+
+impl FromWire for TeamUsage {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            meters: wire::req(a, "meters")?,
+            entitlements: wire::req(a, "entitlements")?,
+            budget: wire::req(a, "budget")?,
+        })
+    }
+}
+
+/// The monthly overage budget, in whole cents. `budget_cents` is the budget,
+/// or null if none is set. `projected_overage_cents` is the Overage expected by the
+/// end of the period and `headroom_cents` what is left of the budget after it. `state`
+/// is `off` with no budget. Otherwise it moves from `under` to `warn`, `critical` and
+/// `paused` as the projected Overage reaches 75%, 90% and 100% of the budget. While
+/// `paused`, work that would add more Overage is not started.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct TeamUsageBudget {
+    /// The monthly overage budget, in whole cents, or null if none is set.
+    pub budget_cents: Option<i64>,
+    /// The Overage expected by the end of the billing period, in whole cents.
+    pub projected_overage_cents: i64,
+    /// What is left of the budget after the projected Overage, in whole cents and never below
+    /// zero, or null if no budget is set.
+    pub headroom_cents: Option<i64>,
+    /// How close the projected Overage is to the budget: `under`, then `warn` at 75%,
+    /// `critical` at 90% and `paused` at 100%. While `paused`, work that would add more
+    /// Overage is not started. `off` when no budget is set.
+    pub state: TeamUsageBudgetState,
+}
+
+impl FromWire for TeamUsageBudget {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            budget_cents: wire::opt(o, "budget_cents")?,
+            projected_overage_cents: wire::req(o, "projected_overage_cents")?,
+            headroom_cents: wire::opt(o, "headroom_cents")?,
+            state: wire::req(o, "state")?,
+        })
+    }
+}
+
+/// Whether your Plan includes each gated feature, so you can tell ahead of time
+/// whether a call would fail with a 402 `feature_not_on_plan`. The one gated
+/// feature is `live_streaming`.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct TeamUsageEntitlements {
+    /// Whether your Plan includes live streaming. When false, creating a Live Stream fails
+    /// with a 402 `feature_not_on_plan`.
+    pub live_streaming: bool,
+}
+
+impl FromWire for TeamUsageEntitlements {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { live_streaming: wire::req(o, "live_streaming")? })
+    }
+}
+
+/// Team usage meter.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct TeamUsageMeter {
+    /// The Meter's name in words, as the dashboard shows it.
+    pub label: String,
+    /// The Meter: `storage_bytes`, `processing_seconds`, `semantic_queries`, `live_transcode_minutes` when your Plan includes live streaming, or `delivery_bytes`, the video sent to your viewers this billing period, which no Plan limits.
+    pub meter: String,
+    /// The unit of `used` and `cap`: `bytes`, `seconds`, `count`, or `centi-weighted-minutes` for live streaming, which is hundredths of a connected minute, so 1000 is 10 minutes of live, whatever kind of stream.
+    pub unit: String,
+    /// How much has been used this billing period, in the Meter's unit. For storage it is what you store now.
+    pub used: i64,
+    /// How much your Plan includes, in the Meter's unit, or null when it is unlimited.
+    pub cap: Option<i64>,
+    /// Whether your Plan sets no cap on the Meter. True exactly when `cap` is null.
+    pub unlimited: bool,
+    /// An estimate of `used` at the end of the billing period, from the rate so far. Null for storage and while nothing has been used.
+    pub projected: Option<i64>,
+    /// Whether `projected` goes past `cap`. Always false when either is null.
+    pub projected_overage: bool,
+}
+
+impl FromWire for TeamUsageMeter {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            label: wire::req(o, "label")?,
+            meter: wire::req(o, "meter")?,
+            unit: wire::req(o, "unit")?,
+            used: wire::req(o, "used")?,
+            cap: wire::opt(o, "cap")?,
+            unlimited: wire::req(o, "unlimited")?,
+            projected: wire::opt(o, "projected")?,
+            projected_overage: wire::req(o, "projected_overage")?,
+        })
+    }
+}
+
+/// Test account.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct TestAccount {
+    /// The id.
+    pub id: String,
+    /// The API token for the test account. Send it as `Authorization: Bearer \<token>`.
+    /// It is shown once and stops working when the account expires.
+    pub token: crate::Secret,
+    /// When the account is deleted with everything in it, unless a person keeps it first.
+    pub expires_at: String,
+    /// Give this link to the person you work for. Opening it before `expires_at` and
+    /// signing up or in keeps the account as a Team on the Free plan, Videos and token
+    /// included.
+    pub claim_url: String,
+    /// The MCP server's address. The token works there too.
+    pub mcp_url: String,
+    /// A ready command that adds the MCP server to Claude Code with this token.
+    pub claude_mcp_add: String,
+}
+
+impl FromWire for TestAccount {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            token: wire::req(a, "token")?,
+            expires_at: wire::req(a, "expires_at")?,
+            claim_url: wire::req(a, "claim_url")?,
+            mcp_url: wire::req(a, "mcp_url")?,
+            claude_mcp_add: wire::req(a, "claude_mcp_add")?,
+        })
+    }
+}
+
+/// Transcript.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct Transcript {
+    /// The id.
+    pub id: String,
+    /// The language that was spoken, as a language code.
+    pub language: String,
+    /// Counts the times the Transcript was written. Send it back with a correction.
+    pub version: i64,
+    /// Whether a correction also changes the captions of this language. False when a
+    /// person uploaded, corrected or removed those captions: they then stay as they are.
+    pub rebuilds_captions: bool,
+    /// The segments in time order, with times in seconds. `speaker` is the label from
+    /// the transcription and `speaker_name` is how a person reads it; both are null
+    /// when the Transcript has no speakers.
+    pub segments: Vec<TranscriptSegment>,
+}
+
+impl FromWire for Transcript {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            language: wire::req(a, "language")?,
+            version: wire::req(a, "version")?,
+            rebuilds_captions: wire::req(a, "rebuilds_captions")?,
+            segments: wire::req(a, "segments")?,
+        })
+    }
+}
+
+/// Transcript export.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct TranscriptExport {
+    /// The id.
+    pub id: String,
+    /// The file format of `content`.
+    pub format: TranscriptFormat,
+    /// A file name to save the content under.
+    pub filename: String,
+    /// The whole file, as text.
+    pub content: String,
+}
+
+impl FromWire for TranscriptExport {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            format: wire::req(a, "format")?,
+            filename: wire::req(a, "filename")?,
+            content: wire::req(a, "content")?,
+        })
+    }
+}
+
+/// Transcript segment.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct TranscriptSegment {
+    /// `id`
+    pub id: i64,
+    /// `start`
+    pub start: f64,
+    /// `end`
+    pub end: f64,
+    /// `text`
+    pub text: String,
+    /// `speaker`
+    pub speaker: Option<String>,
+    /// `speaker_name`
+    pub speaker_name: Option<String>,
+}
+
+impl FromWire for TranscriptSegment {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            start: wire::req(o, "start")?,
+            end: wire::req(o, "end")?,
+            text: wire::req(o, "text")?,
+            speaker: wire::opt(o, "speaker")?,
+            speaker_name: wire::opt(o, "speaker_name")?,
+        })
+    }
+}
+
+/// Upload session.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct UploadSession {
+    /// The id.
+    pub id: String,
+    /// The Team this belongs to.
+    pub team_id: i64,
+    /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+    /// with its ID. Null once that person or token has been deleted.
+    pub created_by: Option<UploadSessionCreatedBy>,
+    /// The name of the file being uploaded, as you gave it.
+    pub file_name: String,
+    /// The media type of the file being uploaded.
+    pub content_type: String,
+    /// The size of the whole file in bytes.
+    pub file_size: i64,
+    /// The size of each part in bytes. The last part may be smaller.
+    pub part_size: i64,
+    /// How many parts the file is split into.
+    pub total_parts: i64,
+    /// `uploading` while parts can be sent, `finalizing` while the parts are joined, then
+    /// `completed`, or `failed` or `cancelled`.
+    pub status: UploadSessionStatus,
+    /// The Video this upload belongs to. For a new Video it is null until the upload is
+    /// finalized.
+    pub video_id: Option<String>,
+    /// `video` for a new Video, or `audio_track` for an extra Audio Track on an existing
+    /// one.
+    pub purpose: UploadSessionPurpose,
+    /// The existing Video an `audio_track` upload adds to. Null for a `video` upload.
+    pub target_video_id: Option<String>,
+    /// When the Upload Session was started.
+    pub created_at: String,
+    /// When the Upload Session last changed.
+    pub updated_at: String,
+    /// Sent in the answer's `meta` by some calls.
+    pub presigned_urls: Option<Vec<UploadSessionPresignedUrl>>,
+    /// Sent in the answer's `meta` by some calls.
+    pub completed_parts: Option<Vec<UploadSessionCompletedPart>>,
+}
+
+impl FromWire for UploadSession {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            team_id: wire::req(a, "team_id")?,
+            created_by: wire::opt(a, "created_by")?,
+            file_name: wire::req(a, "file_name")?,
+            content_type: wire::req(a, "content_type")?,
+            file_size: wire::req(a, "file_size")?,
+            part_size: wire::req(a, "part_size")?,
+            total_parts: wire::req(a, "total_parts")?,
+            status: wire::req(a, "status")?,
+            video_id: wire::opt(a, "video_id")?,
+            purpose: wire::req(a, "purpose")?,
+            target_video_id: wire::opt(a, "target_video_id")?,
+            created_at: wire::req(a, "created_at")?,
+            updated_at: wire::req(a, "updated_at")?,
+            presigned_urls: wire::meta(doc, "presigned_urls")?,
+            completed_parts: wire::meta(doc, "completed_parts")?,
+        })
+    }
+}
+
+/// Upload session completed part.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct UploadSessionCompletedPart {
+    /// `part_number`
+    pub part_number: i64,
+    /// `etag`
+    pub etag: String,
+}
+
+impl FromWire for UploadSessionCompletedPart {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { part_number: wire::req(o, "part_number")?, etag: wire::req(o, "etag")? })
+    }
+}
+
+/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+/// with its ID. Null once that person or token has been deleted.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct UploadSessionCreatedBy {
+    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+    pub r#type: UploadSessionCreatedByType,
+    /// The ID of that person or API Token.
+    pub id: i64,
+}
+
+impl FromWire for UploadSessionCreatedBy {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
+    }
+}
+
+/// Upload session presigned url.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct UploadSessionPresignedUrl {
+    /// `part_number`
+    pub part_number: i64,
+    /// `url`
+    pub url: crate::PresignedUrl,
+}
+
+impl FromWire for UploadSessionPresignedUrl {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { part_number: wire::req(o, "part_number")?, url: wire::req(o, "url")? })
+    }
+}
+
+/// Video.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct Video {
+    /// The id.
+    pub id: String,
+    /// The Team this belongs to.
+    pub team_id: i64,
+    /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+    /// with its ID. Null once that person or token has been deleted.
+    pub created_by: Option<VideoCreatedBy>,
+    /// The Video's title.
+    pub title: String,
+    /// A longer description of the Video, or null if none was given.
+    pub description: Option<String>,
+    /// The Video's tags in the form Lakeview saved them: lowercase words joined by
+    /// hyphens, so "Product Demo" becomes `product-demo`. Sorted by name, and an empty
+    /// list when the Video has none.
+    pub tags: Vec<String>,
+    /// The Video's custom field values, by field key. An empty object when it has none. The
+    /// fields come from its field schema.
+    pub custom_fields: serde_json::Map<String, serde_json::Value>,
+    /// The id of the field schema the custom fields follow, or null when your Team has no
+    /// field schemas. `GET /v1/field-schemas` lists the schemas.
+    pub field_schema_id: Option<i64>,
+    /// The keys of the custom fields whose value does not fit the field schema: a required
+    /// field with no value, or a value kept from before the schema changed. Empty when
+    /// every field fits.
+    pub not_matching_fields: Vec<String>,
+    /// Where the Video is in its life: `pending`, `uploading`, `processing`, `ready` to
+    /// play, `failed` in processing, `rejected` for breaking a plan or platform limit,
+    /// `cancelled`, or `archived`. A Video stays `processing` until its playlists are
+    /// published, a few seconds after its last processing step, while `processing_status`
+    /// may already say `completed`.
+    pub status: VideoStatus,
+    /// How the Video's Source arrived: `uploaded` by you, `imported` from another
+    /// platform, or `live` when it is the recording of a Live Stream.
+    pub origin: VideoOrigin,
+    /// The Live Stream this Video is the recording of, or null when the Video was
+    /// uploaded or imported. The Live Stream names this Video as its `video_id`.
+    pub live_stream_id: Option<String>,
+    /// When the Video was archived. Set only while the status is `archived`, with
+    /// `archived_reason` saying why, and null otherwise. An archived Video can't play
+    /// until it is reprocessed.
+    pub archived_at: Option<String>,
+    /// Why the Video was archived, or null when it isn't archived.
+    pub archived_reason: Option<String>,
+    /// When the Video's Source was last replaced. Null if the Source has never been
+    /// replaced. Use it to split the Video's analytics into before and after the
+    /// replacement.
+    pub replaced_at: Option<String>,
+    /// The shape of the picture, known once the Source has been probed.
+    pub orientation: Option<String>,
+    /// The length of the Video in whole seconds, or null until it is known.
+    pub duration: Option<i64>,
+    /// A link to the Video's thumbnail image, or null until it has one. The link stops
+    /// working an hour after it was made, so fetch the Video again for a fresh one. A
+    /// webhook delivered late may carry a link that has already stopped working.
+    pub thumbnail_url: Option<crate::PresignedUrl>,
+    /// The width of the Source in pixels, or null until it is known.
+    pub resolution_width: Option<i64>,
+    /// The height of the Source in pixels, or null until it is known.
+    pub resolution_height: Option<i64>,
+    /// The size of the Source file in bytes, or null until it is known.
+    pub file_size: Option<i64>,
+    /// The media type of the Source file, or null until it is known.
+    pub mime_type: Option<String>,
+    /// The Folder the Video is filed in, or null at the top level of the library.
+    pub folder_id: Option<i64>,
+    /// The status of the newest Processing Job, excluding renditions-only re-encodes.
+    /// Null if there are no such jobs.
+    pub processing_status: Option<String>,
+    /// Stage statuses keyed by name, from the latest transcode and all jobs that follow it.
+    /// If there is no transcode, includes all jobs. Renditions-only re-encodes are excluded.
+    /// If several jobs report the same stage, the newest one wins. Returns null when no
+    /// jobs qualify and an empty array when the jobs have no stages.
+    pub processing_stages: Option<serde_json::Value>,
+    /// When the Video was created.
+    pub created_at: String,
+    /// When the Video was last changed.
+    pub updated_at: String,
+    /// Filled from the answer's `included` resources, when the API sends them.
+    pub renditions: Vec<Rendition>,
+    /// Filled from the answer's `included` resources, when the API sends them.
+    pub assets: Vec<Asset>,
+    /// The Video's audio tracks, each with whether it can play.
+    pub audio_tracks: Vec<AudioTrack>,
+    /// Filled from the answer's `included` resources, when the API sends them.
+    pub latest_processing_job: Option<Box<ProcessingJob>>,
+    /// The Folder the Video is filed in.
+    pub folder: Option<Box<Folder>>,
+}
+
+impl FromWire for Video {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            team_id: wire::req(a, "team_id")?,
+            created_by: wire::opt(a, "created_by")?,
+            title: wire::req(a, "title")?,
+            description: wire::opt(a, "description")?,
+            tags: wire::req(a, "tags")?,
+            custom_fields: wire::req(a, "custom_fields")?,
+            field_schema_id: wire::opt(a, "field_schema_id")?,
+            not_matching_fields: wire::req(a, "not_matching_fields")?,
+            status: wire::req(a, "status")?,
+            origin: wire::req(a, "origin")?,
+            live_stream_id: wire::opt(a, "live_stream_id")?,
+            archived_at: wire::opt(a, "archived_at")?,
+            archived_reason: wire::opt(a, "archived_reason")?,
+            replaced_at: wire::opt(a, "replaced_at")?,
+            orientation: wire::opt(a, "orientation")?,
+            duration: wire::opt(a, "duration")?,
+            thumbnail_url: wire::opt(a, "thumbnail_url")?,
+            resolution_width: wire::opt(a, "resolution_width")?,
+            resolution_height: wire::opt(a, "resolution_height")?,
+            file_size: wire::opt(a, "file_size")?,
+            mime_type: wire::opt(a, "mime_type")?,
+            folder_id: wire::opt(a, "folder_id")?,
+            processing_status: wire::opt(a, "processing_status")?,
+            processing_stages: wire::opt(a, "processing_stages")?,
+            created_at: wire::req(a, "created_at")?,
+            updated_at: wire::req(a, "updated_at")?,
+            renditions: wire::related_many(o, "renditions", doc)?,
+            assets: wire::related_many(o, "assets", doc)?,
+            audio_tracks: wire::related_many(o, "audio_tracks", doc)?,
+            latest_processing_job: wire::related_one(o, "latest_processing_job", doc)?,
+            folder: wire::related_one(o, "folder", doc)?,
+        })
+    }
+}
+
+/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+/// with its ID. Null once that person or token has been deleted.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideoCreatedBy {
+    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+    pub r#type: VideoCreatedByType,
+    /// The ID of that person or API Token.
+    pub id: i64,
+}
+
+impl FromWire for VideoCreatedBy {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
+    }
+}
+
+/// Video totals.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideoTotals {
+    /// The id.
+    pub id: String,
+    /// Live and on demand together. `viewers` counts a `viewer_ref` that watched both
+    /// once. The two percents are over the sessions of both parts; while the live part's
+    /// are null they are the on-demand part's alone.
+    pub whole: VideoTotalsWhole,
+    /// The viewing of the Live Stream the Video was recorded from. `completion_rate` and
+    /// `average_percent_watched` are measured against the live's length, so they are null
+    /// until the first nightly count after the live has ended. For a Video that was not
+    /// recorded from a live the counts are 0 and the two percents are null.
+    pub live: VideoTotalsLive,
+    /// The viewing of the Video itself. `viewers` is each distinct `viewer_ref` that played
+    /// it, plus the anonymous viewers of each day, counted by the edge's daily Viewer
+    /// Hash, or one for each Play that has neither. `minutes_watched`
+    /// counts a part played again each time. `completion_rate` is the share of sessions
+    /// that watched to the end and `average_percent_watched` the mean share of the Video a
+    /// session watched, both from 0 to 1.
+    pub on_demand: VideoTotalsOnDemand,
+}
+
+impl FromWire for VideoTotals {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            whole: wire::req(a, "whole")?,
+            live: wire::req(a, "live")?,
+            on_demand: wire::req(a, "on_demand")?,
+        })
+    }
+}
+
+/// The viewing of the Live Stream the Video was recorded from. `completion_rate` and
+/// `average_percent_watched` are measured against the live's length, so they are null
+/// until the first nightly count after the live has ended. For a Video that was not
+/// recorded from a live the counts are 0 and the two percents are null.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideoTotalsLive {
+    /// `viewers`
+    pub viewers: i64,
+    /// `plays`
+    pub plays: i64,
+    /// `minutes_watched`
+    pub minutes_watched: f64,
+    /// `completion_rate`
+    pub completion_rate: Option<f64>,
+    /// `average_percent_watched`
+    pub average_percent_watched: Option<f64>,
+}
+
+impl FromWire for VideoTotalsLive {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            viewers: wire::req(o, "viewers")?,
+            plays: wire::req(o, "plays")?,
+            minutes_watched: wire::req(o, "minutes_watched")?,
+            completion_rate: wire::opt(o, "completion_rate")?,
+            average_percent_watched: wire::opt(o, "average_percent_watched")?,
+        })
+    }
+}
+
+/// The viewing of the Video itself. `viewers` is each distinct `viewer_ref` that played
+/// it, plus the anonymous viewers of each day, counted by the edge's daily Viewer
+/// Hash, or one for each Play that has neither. `minutes_watched`
+/// counts a part played again each time. `completion_rate` is the share of sessions
+/// that watched to the end and `average_percent_watched` the mean share of the Video a
+/// session watched, both from 0 to 1.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideoTotalsOnDemand {
+    /// `viewers`
+    pub viewers: i64,
+    /// `plays`
+    pub plays: i64,
+    /// `minutes_watched`
+    pub minutes_watched: f64,
+    /// `completion_rate`
+    pub completion_rate: f64,
+    /// `average_percent_watched`
+    pub average_percent_watched: f64,
+}
+
+impl FromWire for VideoTotalsOnDemand {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            viewers: wire::req(o, "viewers")?,
+            plays: wire::req(o, "plays")?,
+            minutes_watched: wire::req(o, "minutes_watched")?,
+            completion_rate: wire::req(o, "completion_rate")?,
+            average_percent_watched: wire::req(o, "average_percent_watched")?,
+        })
+    }
+}
+
+/// Live and on demand together. `viewers` counts a `viewer_ref` that watched both
+/// once. The two percents are over the sessions of both parts; while the live part's
+/// are null they are the on-demand part's alone.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideoTotalsWhole {
+    /// `viewers`
+    pub viewers: i64,
+    /// `plays`
+    pub plays: i64,
+    /// `minutes_watched`
+    pub minutes_watched: f64,
+    /// `completion_rate`
+    pub completion_rate: f64,
+    /// `average_percent_watched`
+    pub average_percent_watched: f64,
+}
+
+impl FromWire for VideoTotalsWhole {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            viewers: wire::req(o, "viewers")?,
+            plays: wire::req(o, "plays")?,
+            minutes_watched: wire::req(o, "minutes_watched")?,
+            completion_rate: wire::req(o, "completion_rate")?,
+            average_percent_watched: wire::req(o, "average_percent_watched")?,
+        })
+    }
+}
+
+/// Viewer row.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ViewerRow {
+    /// The id.
+    pub id: String,
+    /// The id your page passed to the player for this viewer, as it was sent.
+    pub viewer_ref: String,
+    /// The seconds this viewer watched of the Live Stream the Video was recorded from: 60
+    /// for each minute of the live they watched, a minute counted once. 0 for a Video that
+    /// was not recorded from a live.
+    pub live_seconds_watched: i64,
+    /// The seconds of the Video this viewer has played, in any session or on any device.
+    /// A part played again counts once. Exact to one hundredth of the Video's duration.
+    pub on_demand_seconds_watched: i64,
+    /// When the nightly count last changed this row's viewing.
+    pub changed_at: Option<String>,
+}
+
+impl FromWire for ViewerRow {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            viewer_ref: wire::req(a, "viewer_ref")?,
+            live_seconds_watched: wire::req(a, "live_seconds_watched")?,
+            on_demand_seconds_watched: wire::req(a, "on_demand_seconds_watched")?,
+            changed_at: wire::opt(a, "changed_at")?,
+        })
+    }
+}
+
+/// Watch link.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct WatchLink {
+    /// The id.
+    pub id: String,
+    /// The Team this belongs to.
+    pub team_id: i64,
+    /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+    /// with its ID. Null once that person or token has been deleted.
+    pub created_by: Option<WatchLinkCreatedBy>,
+    /// The name you gave the Watch Link, to tell your links apart, or null if none was
+    /// given.
+    pub label: Option<String>,
+    /// Text drawn over the player for everyone who watches through this link, so a leaked
+    /// recording shows who the link was given to. Null when there is no watermark.
+    pub viewer_watermark: Option<String>,
+    /// `active` while the link opens, `expired` once `expires_at` has passed, and `revoked`
+    /// once it has been revoked.
+    pub status: WatchLinkStatus,
+    /// When the link stops opening, or null if it never expires.
+    pub expires_at: Option<String>,
+    /// When someone last started playback through the link, or null if nobody has yet.
+    pub last_accessed_at: Option<String>,
+    /// When the link was created.
+    pub created_at: String,
+}
+
+impl FromWire for WatchLink {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            team_id: wire::req(a, "team_id")?,
+            created_by: wire::opt(a, "created_by")?,
+            label: wire::opt(a, "label")?,
+            viewer_watermark: wire::opt(a, "viewer_watermark")?,
+            status: wire::req(a, "status")?,
+            expires_at: wire::opt(a, "expires_at")?,
+            last_accessed_at: wire::opt(a, "last_accessed_at")?,
+            created_at: wire::req(a, "created_at")?,
+        })
+    }
+}
+
+/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
+/// with its ID. Null once that person or token has been deleted.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct WatchLinkCreatedBy {
+    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+    pub r#type: WatchLinkCreatedByType,
+    /// The ID of that person or API Token.
+    pub id: i64,
+}
+
+impl FromWire for WatchLinkCreatedBy {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
+    }
+}
+
+/// Webhook dead letter.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct WebhookDeadLetter {
+    /// The id.
+    pub id: String,
+    /// The id of the event that could not be delivered. It matches `meta.event_id` in the
+    /// payload, so you can tell whether you already handled the event another way.
+    pub event_id: String,
+    /// The event's name, such as `processing.completed`, or `unknown` if the payload has
+    /// none.
+    pub event_type: String,
+    /// How many delivery attempts failed before Lakeview gave up and kept the event as a
+    /// Dead Letter.
+    pub attempt_count: i64,
+    /// One entry per failed attempt, oldest first: the attempt number, the HTTP status your
+    /// endpoint answered with (null if it never answered), the error, and when it happened.
+    pub error_history: Vec<WebhookDeadLetterErrorHistory>,
+    /// The event body Lakeview tried to send, exactly as it would have been delivered.
+    pub payload: serde_json::Map<String, serde_json::Value>,
+    /// When the event became a Dead Letter, after its last attempt failed.
+    pub created_at: String,
+}
+
+impl FromWire for WebhookDeadLetter {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            event_id: wire::req(a, "event_id")?,
+            event_type: wire::req(a, "event_type")?,
+            attempt_count: wire::req(a, "attempt_count")?,
+            error_history: wire::req(a, "error_history")?,
+            payload: wire::req(a, "payload")?,
+            created_at: wire::req(a, "created_at")?,
+        })
+    }
+}
+
+/// Webhook dead letter error history.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct WebhookDeadLetterErrorHistory {
+    /// Which delivery attempt this was for the event, starting at 1.
+    pub attempt: i64,
+    /// The HTTP status your endpoint answered with, or null if it never answered, for example because the connection timed out.
+    pub status_code: Option<i64>,
+    /// The error Lakeview got for the attempt, cut to 1000 characters, or null when there was none.
+    pub error_message: Option<String>,
+    /// When the attempt was made.
+    pub occurred_at: Option<String>,
+}
+
+impl FromWire for WebhookDeadLetterErrorHistory {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            attempt: wire::req(o, "attempt")?,
+            status_code: wire::opt(o, "status_code")?,
+            error_message: wire::opt(o, "error_message")?,
+            occurred_at: wire::opt(o, "occurred_at")?,
+        })
+    }
+}
+
+/// Webhook delivery attempt.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct WebhookDeliveryAttempt {
+    /// The id.
+    pub id: String,
+    /// The id of the event this attempt delivered. Retries of one event share it.
+    pub event_id: String,
+    /// The name of the event this attempt delivered, as in the payload's `event`.
+    pub event: String,
+    /// Which try this was for the event, starting at 1.
+    pub attempt_number: i64,
+    /// The HTTP status your endpoint answered with, or null if it never answered, for
+    /// example because the connection timed out.
+    pub http_status_code: Option<i64>,
+    /// How long the request took, in milliseconds, or null if it was not measured.
+    pub response_time_ms: Option<i64>,
+    /// The error Lakeview got for a failed attempt, cut to 1000 characters, or null when
+    /// there was none.
+    pub error_message: Option<String>,
+    /// When the attempt was made.
+    pub created_at: String,
+}
+
+impl FromWire for WebhookDeliveryAttempt {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            event_id: wire::req(a, "event_id")?,
+            event: wire::req(a, "event")?,
+            attempt_number: wire::req(a, "attempt_number")?,
+            http_status_code: wire::opt(a, "http_status_code")?,
+            response_time_ms: wire::opt(a, "response_time_ms")?,
+            error_message: wire::opt(a, "error_message")?,
+            created_at: wire::req(a, "created_at")?,
+        })
+    }
+}
+
+/// Webhook endpoint.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct WebhookEndpoint {
+    /// The id.
+    pub id: String,
+    /// The HTTPS address Lakeview sends events to.
+    pub url: String,
+    /// The events this endpoint receives: event names such as `processing.completed`, a
+    /// family wildcard such as `livestream.*`, or `*` for every lifecycle event. `*`
+    /// leaves out `operation.succeeded` and `operation.failed`: add `operation.*` or name
+    /// the one you want.
+    pub subscriptions: Vec<String>,
+    /// `active` while events are sent here, `disabled` when they are not. Lakeview disables
+    /// an endpoint itself after too many deliveries in a row fail every retry; set it back
+    /// to `active` to resume.
+    pub status: WebhookEndpointStatus,
+    /// Whether this is your default endpoint. It is only a label: the default endpoint
+    /// behaves like any other.
+    pub is_default: bool,
+    /// When the endpoint was created.
+    pub created_at: String,
+    /// When the endpoint was last changed.
+    pub updated_at: String,
+    /// The secret Lakeview signs each delivery with, so you can check a request really came
+    /// from Lakeview. It is returned only when the endpoint is created and when its secret
+    /// is rotated, so store it then.
+    pub signing_secret: Option<crate::Secret>,
+}
+
+impl FromWire for WebhookEndpoint {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            url: wire::req(a, "url")?,
+            subscriptions: wire::req(a, "subscriptions")?,
+            status: wire::req(a, "status")?,
+            is_default: wire::req(a, "is_default")?,
+            created_at: wire::req(a, "created_at")?,
+            updated_at: wire::req(a, "updated_at")?,
+            signing_secret: wire::opt(a, "signing_secret")?,
+        })
+    }
+}
+
+/// A model's schema, the wire names it reads, and its decoder, which gives the model's `Debug` text.
+#[cfg(test)]
+pub(crate) type ModelRow = (&'static str, &'static [&'static str], fn(&Value) -> Result<String, WireError>);
+
+/// Every model read from a component schema, with the wire names it reads.
+#[cfg(test)]
+pub(crate) const MODELS: &[ModelRow] = &[
+    ("ApiTokenResource", &["id", "name", "abilities", "last_used_at", "created_at"], |v| {
+        ApiToken::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    ("AssetResource", &["id", "type", "language", "ordinal", "status", "origin"], |v| {
+        Asset::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    ("AudioTrackResource", &["id", "key", "label", "language", "is_primary", "is_playable"], |v| {
+        AudioTrack::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    ("CapabilityResource", &["id", "ability", "feature", "cost_model", "operation"], |v| {
+        Capability::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    ("CaptionTranslationResource", &["id", "language", "status", "detail"], |v| {
+        CaptionTranslation::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    ("ChaptersResource", &["id", "chapters"], |v| {
+        Chapters::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    (
+        "CreatedFolderShareLinkResource",
+        &["id", "team_id", "created_by", "label", "status", "expires_at", "last_accessed_at", "created_at", "url"],
+        |v| CreatedFolderShareLink::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    (
+        "CreatedWatchLinkResource",
+        &[
+            "id",
+            "team_id",
+            "created_by",
+            "label",
+            "viewer_watermark",
+            "status",
+            "expires_at",
+            "last_accessed_at",
+            "created_at",
+            "url",
+        ],
+        |v| CreatedWatchLink::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    (
+        "DailyRowResource",
+        &[
+            "id",
+            "video_id",
+            "date",
+            "plays",
+            "loads",
+            "viewers",
+            "minutes_watched",
+            "completion_rate",
+            "average_percent_watched",
+            "changed_at",
+            "video_deleted",
+            "custom_fields",
+        ],
+        |v| DailyRow::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    ("DuplicateContentResource", &["id", "duplicate", "video"], |v| {
+        DuplicateContent::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    (
+        "ExportOperationResource",
+        &[
+            "id",
+            "team_id",
+            "created_by",
+            "type",
+            "status",
+            "rollup",
+            "error",
+            "meta.poll_after_seconds",
+            "meta.manifest",
+        ],
+        |v| ExportOperation::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    ("FieldSchemaResource", &["id", "team_id", "name", "is_default", "fields"], |v| {
+        FieldSchema::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    (
+        "FolderResource",
+        &[
+            "id",
+            "team_id",
+            "created_by",
+            "name",
+            "parent_id",
+            "created_at",
+            "updated_at",
+            "relationships.parent",
+            "relationships.subfolders",
+            "relationships.videos",
+            "meta.subfolders_count",
+            "meta.videos_count",
+        ],
+        |v| Folder::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    (
+        "FolderShareLinkResource",
+        &["id", "team_id", "created_by", "label", "status", "expires_at", "last_accessed_at", "created_at"],
+        |v| FolderShareLink::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    (
+        "HlsLinkResource",
+        &[
+            "id",
+            "team_id",
+            "created_by",
+            "screening_id",
+            "label",
+            "url",
+            "status",
+            "expires_at",
+            "last_accessed_at",
+            "plays",
+            "last_played_at",
+            "created_at",
+        ],
+        |v| HlsLink::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    (
+        "ImportOperationResource",
+        &[
+            "id",
+            "team_id",
+            "created_by",
+            "type",
+            "status",
+            "rollup",
+            "video_ids",
+            "failures",
+            "meta.poll_after_seconds",
+        ],
+        |v| ImportOperation::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    ("LiveHostPreviewGrantResource", &["id", "grant", "exp", "pass_url"], |v| {
+        LiveHostPreviewGrant::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    ("LivePlaybackResource", &["id", "playable", "full", "overflow", "master_url", "whep_url", "transcript"], |v| {
+        LivePlayback::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    (
+        "LiveRowResource",
+        &[
+            "id",
+            "live_stream_id",
+            "recording_video_id",
+            "date",
+            "plays",
+            "loads",
+            "viewers",
+            "minutes_watched",
+            "completion_rate",
+            "average_percent_watched",
+            "changed_at",
+        ],
+        |v| LiveRow::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    (
+        "LiveStreamResource",
+        &[
+            "id",
+            "team_id",
+            "created_by",
+            "title",
+            "custom_fields",
+            "field_schema_id",
+            "not_matching_fields",
+            "status",
+            "feeder_kind",
+            "video_id",
+            "watch_url",
+            "video_url",
+            "dvr_mode",
+            "recording_pending",
+            "latency_tier",
+            "feed_connected",
+            "viewers",
+            "scheduled_start_at",
+            "planned_minutes",
+            "feed_last_seen_at",
+            "reserved_at",
+            "feed_connected_at",
+            "went_live_at",
+            "ended_at",
+            "archived_at",
+            "created_at",
+            "updated_at",
+            "bridge",
+            "restream_destinations",
+        ],
+        |v| LiveStream::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    (
+        "LiveStreamCredentialResource",
+        &[
+            "id",
+            "team_id",
+            "created_by",
+            "title",
+            "custom_fields",
+            "field_schema_id",
+            "not_matching_fields",
+            "status",
+            "feeder_kind",
+            "video_id",
+            "watch_url",
+            "video_url",
+            "dvr_mode",
+            "recording_pending",
+            "latency_tier",
+            "feed_connected",
+            "viewers",
+            "scheduled_start_at",
+            "planned_minutes",
+            "feed_last_seen_at",
+            "reserved_at",
+            "feed_connected_at",
+            "went_live_at",
+            "ended_at",
+            "archived_at",
+            "created_at",
+            "updated_at",
+            "bridge",
+            "restream_destinations",
+            "ingest",
+        ],
+        |v| LiveStreamCredential::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    (
+        "OperationResource",
+        &["id", "type", "status", "status_reason", "progress", "result", "error", "poll_after_seconds"],
+        |v| Operation::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    (
+        "OperationCost",
+        &["meters", "would_incur_overage", "would_cross_budget", "verdict", "reason", "estimated_cost"],
+        |v| OperationCost::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    (
+        "PlaybackResource",
+        &[
+            "id",
+            "playable",
+            "playlist_url",
+            "storyboard_url",
+            "chapters_url",
+            "chapters_json_url",
+            "captions",
+            "audio_tracks",
+            "token",
+        ],
+        |v| Playback::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    ("ProcessingJobResource", &["id", "kind", "status", "stages"], |v| {
+        ProcessingJob::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    ("PublicLinkResource", &["id", "team_id", "created_by", "url", "last_accessed_at", "created_at"], |v| {
+        PublicLink::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    ("RenditionResource", &["id", "kind", "resolution_label", "bitrate", "status"], |v| {
+        Rendition::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    (
+        "RestreamDestinationResource",
+        &["id", "label", "platform", "url", "state", "failure_reason", "state_changed_at"],
+        |v| RestreamDestination::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    (
+        "ScreeningResource",
+        &["id", "title", "label", "status", "starts_at", "ended_at", "loops", "items", "clock"],
+        |v| Screening::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    ("ScreeningPlaybackResource", &["id", "screening_id", "pass_url"], |v| {
+        ScreeningPlayback::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    ("StorageSyncStatusResource", &["id", "level_bytes", "ledger_bytes", "drift_bytes", "in_sync", "synced_at"], |v| {
+        StorageSyncStatus::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    ("TagResource", &["id", "team_id", "created_by", "name"], |v| {
+        Tag::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    ("TeamEmbedOriginsResource", &["id", "origins"], |v| {
+        TeamEmbedOrigins::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    ("TeamOverageBudgetResource", &["id", "budget_cents", "projected_overage_cents", "headroom_cents", "state"], |v| {
+        TeamOverageBudget::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    ("TeamUsageResource", &["id", "meters", "entitlements", "budget"], |v| {
+        TeamUsage::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    ("TestAccountResource", &["id", "token", "expires_at", "claim_url", "mcp_url", "claude_mcp_add"], |v| {
+        TestAccount::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    ("TranscriptResource", &["id", "language", "version", "rebuilds_captions", "segments"], |v| {
+        Transcript::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    ("TranscriptExportResource", &["id", "format", "filename", "content"], |v| {
+        TranscriptExport::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    (
+        "UploadSessionResource",
+        &[
+            "id",
+            "team_id",
+            "created_by",
+            "file_name",
+            "content_type",
+            "file_size",
+            "part_size",
+            "total_parts",
+            "status",
+            "video_id",
+            "purpose",
+            "target_video_id",
+            "created_at",
+            "updated_at",
+            "meta.presigned_urls",
+            "meta.completed_parts",
+        ],
+        |v| UploadSession::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    (
+        "VideoResource",
+        &[
+            "id",
+            "team_id",
+            "created_by",
+            "title",
+            "description",
+            "tags",
+            "custom_fields",
+            "field_schema_id",
+            "not_matching_fields",
+            "status",
+            "origin",
+            "live_stream_id",
+            "archived_at",
+            "archived_reason",
+            "replaced_at",
+            "orientation",
+            "duration",
+            "thumbnail_url",
+            "resolution_width",
+            "resolution_height",
+            "file_size",
+            "mime_type",
+            "folder_id",
+            "processing_status",
+            "processing_stages",
+            "created_at",
+            "updated_at",
+            "relationships.renditions",
+            "relationships.assets",
+            "relationships.audio_tracks",
+            "relationships.latest_processing_job",
+            "relationships.folder",
+        ],
+        |v| Video::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    ("VideoTotalsResource", &["id", "whole", "live", "on_demand"], |v| {
+        VideoTotals::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
+    (
+        "ViewerRowResource",
+        &["id", "viewer_ref", "live_seconds_watched", "on_demand_seconds_watched", "changed_at"],
+        |v| ViewerRow::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    (
+        "WatchLinkResource",
+        &[
+            "id",
+            "team_id",
+            "created_by",
+            "label",
+            "viewer_watermark",
+            "status",
+            "expires_at",
+            "last_accessed_at",
+            "created_at",
+        ],
+        |v| WatchLink::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    (
+        "WebhookDeadLetterResource",
+        &["id", "event_id", "event_type", "attempt_count", "error_history", "payload", "created_at"],
+        |v| WebhookDeadLetter::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    (
+        "WebhookDeliveryAttemptResource",
+        &[
+            "id",
+            "event_id",
+            "event",
+            "attempt_number",
+            "http_status_code",
+            "response_time_ms",
+            "error_message",
+            "created_at",
+        ],
+        |v| WebhookDeliveryAttempt::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    (
+        "WebhookEndpointResource",
+        &["id", "url", "subscriptions", "status", "is_default", "created_at", "updated_at", "signing_secret"],
+        |v| WebhookEndpoint::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+];

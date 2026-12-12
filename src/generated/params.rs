@@ -1,0 +1,2793 @@
+// Written by scripts/generate.py from openapi/v1.json and names.json. Do not edit.
+
+#[allow(unused_imports)]
+use super::models::*;
+#[allow(unused_imports)]
+use crate::wire::{self, ToWire};
+use serde_json::Value;
+
+/// The filters of: Export a single Video as a list of presigned download URLs.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ExportsManifestForVideoQuery {
+    /// `tiers`
+    pub tiers: Option<String>,
+}
+
+impl ExportsManifestForVideoQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { tiers: None }
+    }
+
+    /// Sets `tiers`.
+    #[must_use]
+    pub fn tiers(mut self, value: impl Into<String>) -> Self {
+        self.tiers = Some(value.into());
+        self
+    }
+}
+
+impl Default for ExportsManifestForVideoQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ExportsManifestForVideoQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.tiers {
+            q.push(("tiers".to_owned(), wire::query_value(value)));
+        }
+        q
+    }
+}
+
+/// The filters of: List Folders.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FoldersListQuery {
+    /// `filter[parent_id]`
+    pub parent_id: Option<String>,
+}
+
+impl FoldersListQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { parent_id: None }
+    }
+
+    /// Sets `parent_id`.
+    #[must_use]
+    pub fn parent_id(mut self, value: impl Into<String>) -> Self {
+        self.parent_id = Some(value.into());
+        self
+    }
+}
+
+impl Default for FoldersListQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl FoldersListQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.parent_id {
+            q.push(("filter[parent_id]".to_owned(), wire::query_value(value)));
+        }
+        q
+    }
+}
+
+/// The filters of: Fetch playback credentials for a Live Stream.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct LiveStreamsPlaybackQuery {
+    /// Send `true` when the viewer's browser can play HLS only through its own player: it
+    /// has neither Media Source Extensions nor Managed Media Source, like Safari on an
+    /// iPhone before iOS 17.1. That player stops for good on a `realtime` stream's LL-HLS.
+    /// The answer is then the stream's standard HLS on the viewing address, with no WHEP
+    /// URL, while the stream has one. A `normal` stream answers the same either way.
+    pub hls_copy: Option<bool>,
+}
+
+impl LiveStreamsPlaybackQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { hls_copy: None }
+    }
+
+    /// Sets `hls_copy`.
+    #[must_use]
+    pub fn hls_copy(mut self, value: bool) -> Self {
+        self.hls_copy = Some(value);
+        self
+    }
+}
+
+impl Default for LiveStreamsPlaybackQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl LiveStreamsPlaybackQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.hls_copy {
+            q.push(("hls_copy".to_owned(), wire::query_value(value)));
+        }
+        q
+    }
+}
+
+/// The filters of: Search video moments.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct SearchQuery {
+    /// `q`
+    pub q: String,
+    /// `video_id`
+    pub video_id: Option<String>,
+    /// `video_ids[]`
+    pub video_ids: Option<Vec<String>>,
+    /// `folder_id`
+    pub folder_id: Option<i64>,
+    /// `language`
+    pub language: Option<String>,
+    /// `date_from`
+    pub date_from: Option<String>,
+    /// `date_to`
+    pub date_to: Option<String>,
+    /// `per_video_cap`
+    pub per_video_cap: Option<i64>,
+    /// `relax_dedup`
+    pub relax_dedup: Option<bool>,
+    /// `relax_cap`
+    pub relax_cap: Option<bool>,
+}
+
+impl SearchQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(q: impl Into<String>) -> Self {
+        Self {
+            q: q.into(),
+            video_id: None,
+            video_ids: None,
+            folder_id: None,
+            language: None,
+            date_from: None,
+            date_to: None,
+            per_video_cap: None,
+            relax_dedup: None,
+            relax_cap: None,
+        }
+    }
+
+    /// Sets `video_id`.
+    #[must_use]
+    pub fn video_id(mut self, value: impl Into<String>) -> Self {
+        self.video_id = Some(value.into());
+        self
+    }
+
+    /// Sets `video_ids`.
+    #[must_use]
+    pub fn video_ids(mut self, value: Vec<String>) -> Self {
+        self.video_ids = Some(value);
+        self
+    }
+
+    /// Sets `folder_id`.
+    #[must_use]
+    pub fn folder_id(mut self, value: i64) -> Self {
+        self.folder_id = Some(value);
+        self
+    }
+
+    /// Sets `language`.
+    #[must_use]
+    pub fn language(mut self, value: impl Into<String>) -> Self {
+        self.language = Some(value.into());
+        self
+    }
+
+    /// Sets `date_from`.
+    #[must_use]
+    pub fn date_from(mut self, value: impl Into<String>) -> Self {
+        self.date_from = Some(value.into());
+        self
+    }
+
+    /// Sets `date_to`.
+    #[must_use]
+    pub fn date_to(mut self, value: impl Into<String>) -> Self {
+        self.date_to = Some(value.into());
+        self
+    }
+
+    /// Sets `per_video_cap`.
+    #[must_use]
+    pub fn per_video_cap(mut self, value: i64) -> Self {
+        self.per_video_cap = Some(value);
+        self
+    }
+
+    /// Sets `relax_dedup`.
+    #[must_use]
+    pub fn relax_dedup(mut self, value: bool) -> Self {
+        self.relax_dedup = Some(value);
+        self
+    }
+
+    /// Sets `relax_cap`.
+    #[must_use]
+    pub fn relax_cap(mut self, value: bool) -> Self {
+        self.relax_cap = Some(value);
+        self
+    }
+}
+
+impl SearchQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        q.push(("q".to_owned(), wire::query_value(&self.q)));
+        if let Some(value) = &self.video_id {
+            q.push(("video_id".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.video_ids {
+            for item in value.iter() {
+                q.push(("video_ids[]".to_owned(), item.clone()));
+            }
+        }
+        if let Some(value) = &self.folder_id {
+            q.push(("folder_id".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.language {
+            q.push(("language".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.date_from {
+            q.push(("date_from".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.date_to {
+            q.push(("date_to".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.per_video_cap {
+            q.push(("per_video_cap".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.relax_dedup {
+            q.push(("relax_dedup".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.relax_cap {
+            q.push(("relax_cap".to_owned(), wire::query_value(value)));
+        }
+        q
+    }
+}
+
+/// The filters of: List Daily Rows.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct StatsDailyRowsQuery {
+    /// The first UTC day, as `YYYY-MM-DD`.
+    pub from: Option<String>,
+    /// The last UTC day, as `YYYY-MM-DD`. At most yesterday, because today is not finished.
+    pub to: Option<String>,
+    /// Only rows that changed after this time, and rows of a finished day that had not
+    /// ended yet at this time. May be combined with a date range; a row must then match
+    /// both. A late watch summary changes a row up to 2 days after its day, so poll with
+    /// the time of your last read.
+    pub changed_since: Option<String>,
+}
+
+impl StatsDailyRowsQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { from: None, to: None, changed_since: None }
+    }
+
+    /// Sets `from`.
+    #[must_use]
+    pub fn from(mut self, value: impl Into<String>) -> Self {
+        self.from = Some(value.into());
+        self
+    }
+
+    /// Sets `to`.
+    #[must_use]
+    pub fn to(mut self, value: impl Into<String>) -> Self {
+        self.to = Some(value.into());
+        self
+    }
+
+    /// Sets `changed_since`.
+    #[must_use]
+    pub fn changed_since(mut self, value: impl Into<String>) -> Self {
+        self.changed_since = Some(value.into());
+        self
+    }
+}
+
+impl Default for StatsDailyRowsQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl StatsDailyRowsQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.from {
+            q.push(("filter[from]".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.to {
+            q.push(("filter[to]".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.changed_since {
+            q.push(("filter[changed_since]".to_owned(), wire::query_value(value)));
+        }
+        q
+    }
+}
+
+/// The filters of: List Live Rows.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct StatsLiveRowsQuery {
+    /// The first UTC day, as `YYYY-MM-DD`.
+    pub from: Option<String>,
+    /// The last UTC day, as `YYYY-MM-DD`. At most yesterday, because today is not finished.
+    pub to: Option<String>,
+    /// Only rows that changed after this time, and rows of a finished day that had not
+    /// ended yet at this time. May be combined with a date range; a row must then match
+    /// both. Poll with the time of your last read.
+    pub changed_since: Option<String>,
+    /// Only the rows of this Live Stream.
+    pub live_stream_id: Option<String>,
+}
+
+impl StatsLiveRowsQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { from: None, to: None, changed_since: None, live_stream_id: None }
+    }
+
+    /// Sets `from`.
+    #[must_use]
+    pub fn from(mut self, value: impl Into<String>) -> Self {
+        self.from = Some(value.into());
+        self
+    }
+
+    /// Sets `to`.
+    #[must_use]
+    pub fn to(mut self, value: impl Into<String>) -> Self {
+        self.to = Some(value.into());
+        self
+    }
+
+    /// Sets `changed_since`.
+    #[must_use]
+    pub fn changed_since(mut self, value: impl Into<String>) -> Self {
+        self.changed_since = Some(value.into());
+        self
+    }
+
+    /// Sets `live_stream_id`.
+    #[must_use]
+    pub fn live_stream_id(mut self, value: impl Into<String>) -> Self {
+        self.live_stream_id = Some(value.into());
+        self
+    }
+}
+
+impl Default for StatsLiveRowsQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl StatsLiveRowsQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.from {
+            q.push(("filter[from]".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.to {
+            q.push(("filter[to]".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.changed_since {
+            q.push(("filter[changed_since]".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.live_stream_id {
+            q.push(("filter[live_stream_id]".to_owned(), wire::query_value(value)));
+        }
+        q
+    }
+}
+
+/// The filters of: List a Video's Viewer Rows.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct StatsViewersQuery {
+    /// Only the row of this viewer: the `viewer_ref` your page passed to the player.
+    pub viewer_ref: Option<String>,
+    /// Only rows that changed after this time. A row changes when a nightly count adds
+    /// to one of its numbers, so poll with the time of your last read.
+    pub changed_since: Option<String>,
+}
+
+impl StatsViewersQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { viewer_ref: None, changed_since: None }
+    }
+
+    /// Sets `viewer_ref`.
+    #[must_use]
+    pub fn viewer_ref(mut self, value: impl Into<String>) -> Self {
+        self.viewer_ref = Some(value.into());
+        self
+    }
+
+    /// Sets `changed_since`.
+    #[must_use]
+    pub fn changed_since(mut self, value: impl Into<String>) -> Self {
+        self.changed_since = Some(value.into());
+        self
+    }
+}
+
+impl Default for StatsViewersQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl StatsViewersQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.viewer_ref {
+            q.push(("filter[viewer_ref]".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.changed_since {
+            q.push(("filter[changed_since]".to_owned(), wire::query_value(value)));
+        }
+        q
+    }
+}
+
+/// The filters of: List Videos.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideosListQuery {
+    /// `filter[folder_id]`
+    pub folder_id: Option<String>,
+    /// Pass `true` with a Folder id in `filter\[folder_id\]` to also list the Videos in
+    /// every Folder inside it, at any depth.
+    pub include_subfolders: Option<bool>,
+    /// Comma-separated tags. Lists only the Videos that have every one of them. Each tag
+    /// is cleaned the same way as when it is saved, so `Product Demo` finds `product-demo`.
+    /// Up to 20 tags, each at most 50 characters.
+    pub tags: Option<String>,
+    /// Comma-separated custom field keys. Lists only the Videos that have no value set
+    /// for any of them.
+    pub custom_fields_missing: Option<String>,
+    /// Pass `true` to list only the Videos with custom fields that do not match their
+    /// field schema, the ones named in a Video's `not_matching_fields`.
+    pub not_matching_fields: Option<bool>,
+    /// Lists only the Videos whose title contains this text. Case is ignored, and `%`
+    /// and `_` match as typed.
+    pub search: Option<String>,
+    /// Pass `ready` to list only the Videos that can play now, the ones whose `status` is
+    /// `ready`.
+    pub status: Option<VideosListQueryStatus>,
+    /// Comma-separated ways a Video arrived: `uploaded`, `imported` or `live`. Lists only
+    /// the Videos that arrived one of these ways, so `uploaded,imported` lists every
+    /// Video that is not a live recording.
+    pub origin: Option<String>,
+    /// Put a custom field key in place of `\<key>`. Lists only the Videos whose field equals the value, or has it among its values for a field that takes several. Send it for several keys, or as `filter\[custom_fields.\<key>\]\[\]` more than once for one key, and a Video must match them all.
+    pub custom_fields: Option<std::collections::BTreeMap<String, String>>,
+}
+
+impl VideosListQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self {
+            folder_id: None,
+            include_subfolders: None,
+            tags: None,
+            custom_fields_missing: None,
+            not_matching_fields: None,
+            search: None,
+            status: None,
+            origin: None,
+            custom_fields: None,
+        }
+    }
+
+    /// Sets `folder_id`.
+    #[must_use]
+    pub fn folder_id(mut self, value: impl Into<String>) -> Self {
+        self.folder_id = Some(value.into());
+        self
+    }
+
+    /// Sets `include_subfolders`.
+    #[must_use]
+    pub fn include_subfolders(mut self, value: bool) -> Self {
+        self.include_subfolders = Some(value);
+        self
+    }
+
+    /// Sets `tags`.
+    #[must_use]
+    pub fn tags(mut self, value: impl Into<String>) -> Self {
+        self.tags = Some(value.into());
+        self
+    }
+
+    /// Sets `custom_fields_missing`.
+    #[must_use]
+    pub fn custom_fields_missing(mut self, value: impl Into<String>) -> Self {
+        self.custom_fields_missing = Some(value.into());
+        self
+    }
+
+    /// Sets `not_matching_fields`.
+    #[must_use]
+    pub fn not_matching_fields(mut self, value: bool) -> Self {
+        self.not_matching_fields = Some(value);
+        self
+    }
+
+    /// Sets `search`.
+    #[must_use]
+    pub fn search(mut self, value: impl Into<String>) -> Self {
+        self.search = Some(value.into());
+        self
+    }
+
+    /// Sets `status`.
+    #[must_use]
+    pub fn status(mut self, value: VideosListQueryStatus) -> Self {
+        self.status = Some(value);
+        self
+    }
+
+    /// Sets `origin`.
+    #[must_use]
+    pub fn origin(mut self, value: impl Into<String>) -> Self {
+        self.origin = Some(value.into());
+        self
+    }
+
+    /// Sets `custom_fields`.
+    #[must_use]
+    pub fn custom_fields(mut self, value: std::collections::BTreeMap<String, String>) -> Self {
+        self.custom_fields = Some(value);
+        self
+    }
+}
+
+impl Default for VideosListQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl VideosListQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.folder_id {
+            q.push(("filter[folder_id]".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.include_subfolders {
+            if *value {
+                q.push(("filter[include_subfolders]".to_owned(), "true".to_owned()));
+            }
+        }
+        if let Some(value) = &self.tags {
+            q.push(("filter[tags]".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.custom_fields_missing {
+            q.push(("filter[custom_fields_missing]".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.not_matching_fields {
+            if *value {
+                q.push(("filter[not_matching_fields]".to_owned(), "true".to_owned()));
+            }
+        }
+        if let Some(value) = &self.search {
+            q.push(("filter[search]".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.status {
+            q.push(("filter[status]".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.origin {
+            q.push(("filter[origin]".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.custom_fields {
+            for (key, item) in value.iter() {
+                q.push((format!("filter[custom_fields.{key}]"), item.clone()));
+            }
+        }
+        q
+    }
+}
+
+/// The filters of: Fetch playback credentials for a Video.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideosPlaybackQuery {
+    /// Your own id for the viewer, carried in the Playback Token: 1 to 200 printable ASCII
+    /// characters other than `"` and `\`. A value that breaks these rules is dropped, and
+    /// the token then carries no ref.
+    pub viewer_ref: Option<String>,
+}
+
+impl VideosPlaybackQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { viewer_ref: None }
+    }
+
+    /// Sets `viewer_ref`.
+    #[must_use]
+    pub fn viewer_ref(mut self, value: impl Into<String>) -> Self {
+        self.viewer_ref = Some(value.into());
+        self
+    }
+}
+
+impl Default for VideosPlaybackQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl VideosPlaybackQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.viewer_ref {
+            q.push(("viewer_ref".to_owned(), wire::query_value(value)));
+        }
+        q
+    }
+}
+
+/// A place the Live Stream's feed is also pushed to. The change takes effect the next time the
+/// feed connects.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct AddRestreamDestination {
+    /// A name for the destination, shown to the host. At most 255 characters.
+    pub label: String,
+    /// The platform: `linkedin`, `youtube`, `facebook` or `other`.
+    pub platform: RestreamPlatform,
+    /// The platform's ingest address. It must start with `rtmp://` or `rtmps://`.
+    pub url: String,
+    /// The platform's stream key. It is stored encrypted and never shown again.
+    pub stream_key: crate::Secret,
+}
+
+impl AddRestreamDestination {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(
+        label: impl Into<String>,
+        platform: RestreamPlatform,
+        url: impl Into<String>,
+        stream_key: crate::Secret,
+    ) -> Self {
+        Self { label: label.into(), platform, url: url.into(), stream_key }
+    }
+}
+
+impl ToWire for AddRestreamDestination {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("label".to_owned(), self.label.to_wire());
+        o.insert("platform".to_owned(), self.platform.to_wire());
+        o.insert("url".to_owned(), self.url.to_wire());
+        o.insert("stream_key".to_owned(), self.stream_key.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// The display label and language of one of a Video's audio tracks. Changing them changes
+/// nothing else: the fields that identify the track (`key`, `source_stream_index`,
+/// `is_primary`) can't be set here, and the track's files stay where they are.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct AudioTrackRelabel {
+    /// The name shown in the player's audio menu. Leave it out to keep the current label,
+    /// or send null to clear it.
+    pub label: Option<Option<String>>,
+    /// The track's language, as a known language tag such as `en` or `pt-BR`. Leave it out
+    /// to keep the current language, or send null to clear it.
+    pub language: Option<Option<String>>,
+}
+
+impl AudioTrackRelabel {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { label: None, language: None }
+    }
+
+    /// Sets `label`. Pass `None` to send null.
+    #[must_use]
+    pub fn label(mut self, value: Option<String>) -> Self {
+        self.label = Some(value);
+        self
+    }
+
+    /// Sets `language`. Pass `None` to send null.
+    #[must_use]
+    pub fn language(mut self, value: Option<String>) -> Self {
+        self.language = Some(value);
+        self
+    }
+}
+
+impl Default for AudioTrackRelabel {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ToWire for AudioTrackRelabel {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        if let Some(value) = &self.label {
+            o.insert("label".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.language {
+            o.insert("language".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// Send only the fields that change. The change takes effect the next time the feed connects.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ChangeRestreamDestination {
+    /// A name for the destination, shown to the host. At most 255 characters.
+    pub label: Option<String>,
+    /// The platform's ingest address. It must start with `rtmp://` or `rtmps://`.
+    pub url: Option<String>,
+    /// A new stream key, replacing the old one. It is stored encrypted and never shown.
+    pub stream_key: Option<crate::Secret>,
+}
+
+impl ChangeRestreamDestination {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { label: None, url: None, stream_key: None }
+    }
+
+    /// Sets `label`.
+    #[must_use]
+    pub fn label(mut self, value: impl Into<String>) -> Self {
+        self.label = Some(value.into());
+        self
+    }
+
+    /// Sets `url`.
+    #[must_use]
+    pub fn url(mut self, value: impl Into<String>) -> Self {
+        self.url = Some(value.into());
+        self
+    }
+
+    /// Sets `stream_key`.
+    #[must_use]
+    pub fn stream_key(mut self, value: crate::Secret) -> Self {
+        self.stream_key = Some(value);
+        self
+    }
+}
+
+impl Default for ChangeRestreamDestination {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ToWire for ChangeRestreamDestination {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        if let Some(value) = &self.label {
+            o.insert("label".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.url {
+            o.insert("url".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.stream_key {
+            o.insert("stream_key".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// Creates a Folder at the top level, or inside `parent_id`, which must be one of your own
+/// Folders. The name is stored in slug form. Asking for a name that already
+/// exists in the same place returns that Folder instead of making a second one.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CreateFolder {
+    /// The Folder's name, at most 255 characters. It is stored in slug form: lowercase ASCII,
+    /// punctuation removed, and spaces and underscores turned into hyphens, so `Product demos`
+    /// becomes `product-demos`. A name with nothing left after that is refused. If a Folder with
+    /// this name already exists in the same place, that Folder is returned.
+    pub name: String,
+    /// The Folder to create this one inside, which must be one of your Folders. Send null,
+    /// or leave it out, to create it at the top level of the library.
+    pub parent_id: Option<Option<i64>>,
+}
+
+impl CreateFolder {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(name: impl Into<String>) -> Self {
+        Self { name: name.into(), parent_id: None }
+    }
+
+    /// Sets `parent_id`. Pass `None` to send null.
+    #[must_use]
+    pub fn parent_id(mut self, value: Option<i64>) -> Self {
+        self.parent_id = Some(value);
+        self
+    }
+}
+
+impl ToWire for CreateFolder {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("name".to_owned(), self.name.to_wire());
+        if let Some(value) = &self.parent_id {
+            o.insert("parent_id".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// A link that lets anyone who has it watch every Video in a Folder, and in the Folders inside
+/// it, without signing in.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CreateFolderShareLink {
+    /// A name for the Folder Share Link, to tell your links apart. At most 255 characters, or null for
+    /// no name.
+    pub label: Option<Option<String>>,
+    /// How long the link keeps opening, counted from now: `1h`, `24h`, `7d` or `30d`, or
+    /// `none` for a link that never expires. It is a preset choice, not a date. On the Free
+    /// plan only `1h` and `24h` are accepted.
+    pub expiry: WatchLinkExpiry,
+}
+
+impl CreateFolderShareLink {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(expiry: WatchLinkExpiry) -> Self {
+        Self { label: None, expiry }
+    }
+
+    /// Sets `label`. Pass `None` to send null.
+    #[must_use]
+    pub fn label(mut self, value: Option<String>) -> Self {
+        self.label = Some(value);
+        self
+    }
+}
+
+impl ToWire for CreateFolderShareLink {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        if let Some(value) = &self.label {
+            o.insert("label".to_owned(), value.to_wire());
+        }
+        o.insert("expiry".to_owned(), self.expiry.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// An HLS link: an address outside players play a playlist or a channel from.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CreateHlsLink {
+    /// A name for the link, such as who you gave it to, to tell your links apart. At most
+    /// 255 characters, or null for no name.
+    pub label: Option<Option<String>>,
+    /// How long the link keeps playing, counted from now: `1h`, `24h`, `7d` or `30d`, or
+    /// `none` for a link that never expires. It is a preset choice, not a date.
+    pub expiry: WatchLinkExpiry,
+}
+
+impl CreateHlsLink {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(expiry: WatchLinkExpiry) -> Self {
+        Self { label: None, expiry }
+    }
+
+    /// Sets `label`. Pass `None` to send null.
+    #[must_use]
+    pub fn label(mut self, value: Option<String>) -> Self {
+        self.label = Some(value);
+        self
+    }
+}
+
+impl ToWire for CreateHlsLink {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        if let Some(value) = &self.label {
+            o.insert("label".to_owned(), value.to_wire());
+        }
+        o.insert("expiry".to_owned(), self.expiry.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// Creates a Video from a file at a URL you control, such as your own CDN or bucket. Lakeview
+/// fetches the file the same way it fetches from a connected storage account.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CreateImport {
+    /// The address to pull the video from: an `http` or `https` URL of at most 1024
+    /// characters. An address on a private or internal network is refused.
+    pub url: String,
+}
+
+impl CreateImport {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(url: impl Into<String>) -> Self {
+        Self { url: url.into() }
+    }
+}
+
+impl ToWire for CreateImport {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("url".to_owned(), self.url.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// Streams a meeting live. You send the meeting URL, the layout to capture, and when to start;
+/// you never send a stream key. Lakeview works out the meeting platform from the URL. With
+/// `now`, the meeting goes live straight away. With `scheduled`, it goes live at
+/// `scheduled_start_at`, which must be in the future. `restream_from` carries the restream
+/// destinations of an earlier stream over to the new one. `screen_share` says where the
+/// participants' video goes while someone shares their screen. `in_english` says whether the call
+/// is in English: only an English call gets a live transcript. Whether your plan allows meeting streams is
+/// checked when the stream is reserved, not during validation.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CreateMeetingBridge {
+    /// The name of the Live Stream the meeting feeds, shown on its watch page. At most 255
+    /// characters.
+    pub title: String,
+    /// The meeting's join link: a Zoom, Microsoft Teams or Google Meet link of at most 2048
+    /// characters. Any other link returns a 422.
+    pub meeting_url: String,
+    /// How the meeting is shown: `speaker` shows whoever is talking, `gallery` shows everyone
+    /// in a grid. It can't be changed once the stream is running.
+    pub layout: MeetingBridgeLayout,
+    /// When to start: `now`, or `scheduled` for the time in `scheduled_start_at`.
+    pub start: MeetingStart,
+    /// When to start, as an ISO 8601 date in the future. Required when `start` is
+    /// `scheduled`.
+    pub scheduled_start_at: Option<Option<String>>,
+    /// How long you plan to stream, in minutes, from `scheduled_start_at`, when `start` is `scheduled`. A booking holds
+    /// room on a live server for this long, and moving or lengthening it checks that room
+    /// again. Defaults to 60, and can be no longer than the longest recording your plan
+    /// keeps. A stream that runs past it carries on.
+    pub planned_minutes: Option<Option<i64>>,
+    /// Whether the call is in English. Live transcription only understands English, so
+    /// only an English call gets a transcript while it is live. Captions for any other
+    /// call are made from the recording afterwards, in the language spoken.
+    pub in_english: bool,
+    /// The id of an earlier Live Stream of yours. Its restream destinations are copied to
+    /// the new stream, stream keys included, so a moved event keeps pushing to the same
+    /// places. The earlier stream may have ended. One with no destinations copies nothing.
+    pub restream_from: Option<Option<String>>,
+    /// `screen_share`
+    pub screen_share: Option<Option<MeetingBridgeScreenShare>>,
+    /// The id of the field schema the Live Stream's custom fields follow, from
+    /// `GET /v1/field-schemas`. Leave it out to use your Team's default schema.
+    pub field_schema_id: Option<i64>,
+    /// The Live Stream's custom field values, by field key. Each value must fit its field in
+    /// the schema: text for a text field, a number for a number field, true or false for a
+    /// yes or no field, one of the choices for a choice field, and a list for a field that
+    /// takes several values. A value that does not fit returns a 422 that names the field.
+    /// Required when you send `field_schema_id`.
+    pub custom_fields: Option<serde_json::Map<String, serde_json::Value>>,
+}
+
+impl CreateMeetingBridge {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(
+        title: impl Into<String>,
+        meeting_url: impl Into<String>,
+        layout: MeetingBridgeLayout,
+        start: MeetingStart,
+        in_english: bool,
+    ) -> Self {
+        Self {
+            title: title.into(),
+            meeting_url: meeting_url.into(),
+            layout,
+            start,
+            scheduled_start_at: None,
+            planned_minutes: None,
+            in_english,
+            restream_from: None,
+            screen_share: None,
+            field_schema_id: None,
+            custom_fields: None,
+        }
+    }
+
+    /// Sets `scheduled_start_at`. Pass `None` to send null.
+    #[must_use]
+    pub fn scheduled_start_at(mut self, value: Option<String>) -> Self {
+        self.scheduled_start_at = Some(value);
+        self
+    }
+
+    /// Sets `planned_minutes`. Pass `None` to send null.
+    #[must_use]
+    pub fn planned_minutes(mut self, value: Option<i64>) -> Self {
+        self.planned_minutes = Some(value);
+        self
+    }
+
+    /// Sets `restream_from`. Pass `None` to send null.
+    #[must_use]
+    pub fn restream_from(mut self, value: Option<String>) -> Self {
+        self.restream_from = Some(value);
+        self
+    }
+
+    /// Sets `screen_share`. Pass `None` to send null.
+    #[must_use]
+    pub fn screen_share(mut self, value: Option<MeetingBridgeScreenShare>) -> Self {
+        self.screen_share = Some(value);
+        self
+    }
+
+    /// Sets `field_schema_id`.
+    #[must_use]
+    pub fn field_schema_id(mut self, value: i64) -> Self {
+        self.field_schema_id = Some(value);
+        self
+    }
+
+    /// Sets `custom_fields`.
+    #[must_use]
+    pub fn custom_fields(mut self, value: serde_json::Map<String, serde_json::Value>) -> Self {
+        self.custom_fields = Some(value);
+        self
+    }
+}
+
+impl ToWire for CreateMeetingBridge {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("title".to_owned(), self.title.to_wire());
+        o.insert("meeting_url".to_owned(), self.meeting_url.to_wire());
+        o.insert("layout".to_owned(), self.layout.to_wire());
+        o.insert("start".to_owned(), self.start.to_wire());
+        if let Some(value) = &self.scheduled_start_at {
+            o.insert("scheduled_start_at".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.planned_minutes {
+            o.insert("planned_minutes".to_owned(), value.to_wire());
+        }
+        o.insert("in_english".to_owned(), self.in_english.to_wire());
+        if let Some(value) = &self.restream_from {
+            o.insert("restream_from".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.screen_share {
+            o.insert("screen_share".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.field_schema_id {
+            o.insert("field_schema_id".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.custom_fields {
+            o.insert("custom_fields".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// A premiere names one Video in `video_id`; a channel, a playlist or any longer list names them
+/// in `items`.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CreateScreening {
+    /// The Screening's name, shown on its page and embed. At most 255 characters.
+    pub title: String,
+    /// The words shown where a live stream shows its LIVE pill, 1 to 40 characters. Null or
+    /// left out shows "Pre-recorded".
+    pub label: Option<Option<String>>,
+    /// When the first Video starts, in UTC. Null or left out starts it now. A playlist
+    /// takes none.
+    pub starts_at: Option<Option<String>>,
+    /// False for a playlist: each viewer plays it from its first Video, with no clock, no
+    /// start time and no `screening.*` webhooks, and outside players play it through its
+    /// HLS links. Defaults to true. A playlist never counts against the plan's looping
+    /// Screenings, and the scheduler never ends it.
+    pub clock: Option<bool>,
+    /// True for a 24/7 channel, which starts its list again after its last Video. Defaults
+    /// to false. The Pro plan keeps one looping Screening scheduled or playing at a time.
+    pub loops: Option<bool>,
+    /// The one Video a premiere plays. Send this or `items`, not both.
+    pub video_id: Option<Option<String>>,
+    /// The Videos to play, in order. Each must be a Video of your Team that is ready to play
+    /// and has a length. A Video may appear more than once. At most 500.
+    pub items: Option<Vec<CreateScreeningItem>>,
+}
+
+impl CreateScreening {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(title: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+            label: None,
+            starts_at: None,
+            clock: None,
+            loops: None,
+            video_id: None,
+            items: None,
+        }
+    }
+
+    /// Sets `label`. Pass `None` to send null.
+    #[must_use]
+    pub fn label(mut self, value: Option<String>) -> Self {
+        self.label = Some(value);
+        self
+    }
+
+    /// Sets `starts_at`. Pass `None` to send null.
+    #[must_use]
+    pub fn starts_at(mut self, value: Option<String>) -> Self {
+        self.starts_at = Some(value);
+        self
+    }
+
+    /// Sets `clock`.
+    #[must_use]
+    pub fn clock(mut self, value: bool) -> Self {
+        self.clock = Some(value);
+        self
+    }
+
+    /// Sets `loops`.
+    #[must_use]
+    pub fn loops(mut self, value: bool) -> Self {
+        self.loops = Some(value);
+        self
+    }
+
+    /// Sets `video_id`. Pass `None` to send null.
+    #[must_use]
+    pub fn video_id(mut self, value: Option<String>) -> Self {
+        self.video_id = Some(value);
+        self
+    }
+
+    /// Sets `items`.
+    #[must_use]
+    pub fn items(mut self, value: Vec<CreateScreeningItem>) -> Self {
+        self.items = Some(value);
+        self
+    }
+}
+
+impl ToWire for CreateScreening {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("title".to_owned(), self.title.to_wire());
+        if let Some(value) = &self.label {
+            o.insert("label".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.starts_at {
+            o.insert("starts_at".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.clock {
+            o.insert("clock".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.loops {
+            o.insert("loops".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.video_id {
+            o.insert("video_id".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.items {
+            o.insert("items".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// Create screening item.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CreateScreeningItem {
+    /// `video_id`
+    pub video_id: String,
+}
+
+impl CreateScreeningItem {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(video_id: impl Into<String>) -> Self {
+        Self { video_id: video_id.into() }
+    }
+}
+
+impl ToWire for CreateScreeningItem {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("video_id".to_owned(), self.video_id.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// Creates a Video from metadata alone, with no Source file yet. Only the API can do this; the
+/// dashboard creates a Video when an upload starts.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CreateVideo {
+    /// The Video's title, at most 255 characters.
+    pub title: String,
+    /// A longer description of the Video in Markdown, at most 5000 characters, or null for
+    /// none.
+    pub description: Option<Option<String>>,
+    /// Up to 20 tags. Each tag may be at most 50 characters both as sent and after
+    /// normalization. Optional.
+    pub tags: Option<Vec<String>>,
+    /// `orientation`
+    pub orientation: Option<Option<VideoOrientation>>,
+    /// The id of the field schema the Video's custom fields follow, from
+    /// `GET /v1/field-schemas`. Leave it out to use your Team's default schema.
+    pub field_schema_id: Option<i64>,
+    /// The Video's custom field values, by field key. Each value must fit its field in the
+    /// schema: text for a text field, a number for a number field, true or false for a yes
+    /// or no field, one of the choices for a choice field, and a list for a field that
+    /// takes several values. A value that does not fit returns a 422 that names the field.
+    /// Required when you send `field_schema_id`.
+    pub custom_fields: Option<serde_json::Map<String, serde_json::Value>>,
+}
+
+impl CreateVideo {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(title: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+            description: None,
+            tags: None,
+            orientation: None,
+            field_schema_id: None,
+            custom_fields: None,
+        }
+    }
+
+    /// Sets `description`. Pass `None` to send null.
+    #[must_use]
+    pub fn description(mut self, value: Option<String>) -> Self {
+        self.description = Some(value);
+        self
+    }
+
+    /// Sets `tags`.
+    #[must_use]
+    pub fn tags(mut self, value: Vec<String>) -> Self {
+        self.tags = Some(value);
+        self
+    }
+
+    /// Sets `orientation`. Pass `None` to send null.
+    #[must_use]
+    pub fn orientation(mut self, value: Option<VideoOrientation>) -> Self {
+        self.orientation = Some(value);
+        self
+    }
+
+    /// Sets `field_schema_id`.
+    #[must_use]
+    pub fn field_schema_id(mut self, value: i64) -> Self {
+        self.field_schema_id = Some(value);
+        self
+    }
+
+    /// Sets `custom_fields`.
+    #[must_use]
+    pub fn custom_fields(mut self, value: serde_json::Map<String, serde_json::Value>) -> Self {
+        self.custom_fields = Some(value);
+        self
+    }
+}
+
+impl ToWire for CreateVideo {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("title".to_owned(), self.title.to_wire());
+        if let Some(value) = &self.description {
+            o.insert("description".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.tags {
+            o.insert("tags".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.orientation {
+            o.insert("orientation".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.field_schema_id {
+            o.insert("field_schema_id".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.custom_fields {
+            o.insert("custom_fields".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// A link that lets anyone who has it watch one Video without signing in. `viewer_watermark` is
+/// drawn over the player, so a leaked recording shows who the link was given to.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CreateWatchLink {
+    /// A name for the Watch Link, to tell your links apart. At most 255 characters, or null for
+    /// no name.
+    pub label: Option<Option<String>>,
+    /// Text drawn over the player for everyone who watches through this link, so a leaked
+    /// recording shows who the link was given to. At most 255 characters, or null for no
+    /// watermark.
+    pub viewer_watermark: Option<Option<String>>,
+    /// How long the link keeps opening, counted from now: `1h`, `24h`, `7d` or `30d`, or
+    /// `none` for a link that never expires. It is a preset choice, not a date. On the Free
+    /// plan only `1h` and `24h` are accepted.
+    pub expiry: WatchLinkExpiry,
+}
+
+impl CreateWatchLink {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(expiry: WatchLinkExpiry) -> Self {
+        Self { label: None, viewer_watermark: None, expiry }
+    }
+
+    /// Sets `label`. Pass `None` to send null.
+    #[must_use]
+    pub fn label(mut self, value: Option<String>) -> Self {
+        self.label = Some(value);
+        self
+    }
+
+    /// Sets `viewer_watermark`. Pass `None` to send null.
+    #[must_use]
+    pub fn viewer_watermark(mut self, value: Option<String>) -> Self {
+        self.viewer_watermark = Some(value);
+        self
+    }
+}
+
+impl ToWire for CreateWatchLink {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        if let Some(value) = &self.label {
+            o.insert("label".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.viewer_watermark {
+            o.insert("viewer_watermark".to_owned(), value.to_wire());
+        }
+        o.insert("expiry".to_owned(), self.expiry.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// A Video's whole chapter list, which replaces the one it has. An empty list removes the
+/// chapters. The dashboard sends the same body.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct EditChapters {
+    /// Every chapter of the Video, in time order. Each chapter ends where the next one
+    /// starts, and the last one ends with the Video. Send an empty list to remove the
+    /// chapters.
+    pub chapters: Vec<EditChaptersChapter>,
+}
+
+impl EditChapters {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(chapters: Vec<EditChaptersChapter>) -> Self {
+        Self { chapters }
+    }
+}
+
+impl ToWire for EditChapters {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("chapters".to_owned(), self.chapters.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// Edit chapters chapter.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct EditChaptersChapter {
+    /// `start`
+    pub start: f64,
+    /// `title`
+    pub title: String,
+    /// `description`
+    pub description: Option<Option<String>>,
+}
+
+impl EditChaptersChapter {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(start: f64, title: impl Into<String>) -> Self {
+        Self { start, title: title.into(), description: None }
+    }
+
+    /// Sets `description`. Pass `None` to send null.
+    #[must_use]
+    pub fn description(mut self, value: Option<String>) -> Self {
+        self.description = Some(value);
+        self
+    }
+}
+
+impl ToWire for EditChaptersChapter {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("start".to_owned(), self.start.to_wire());
+        o.insert("title".to_owned(), self.title.to_wire());
+        if let Some(value) = &self.description {
+            o.insert("description".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// Corrections to a Transcript's text: only the segments that change, and the version of the
+/// Transcript they were made on. The dashboard sends the same body.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct EditTranscript {
+    /// The `version` of the Transcript you read. When the Transcript has changed since,
+    /// the corrections are refused, so they never land on text you did not see.
+    pub version: i64,
+    /// The corrected segments. Leave out the segments that stay as they are.
+    pub segments: Vec<EditTranscriptSegment>,
+}
+
+impl EditTranscript {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(version: i64, segments: Vec<EditTranscriptSegment>) -> Self {
+        Self { version, segments }
+    }
+}
+
+impl ToWire for EditTranscript {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("version".to_owned(), self.version.to_wire());
+        o.insert("segments".to_owned(), self.segments.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// Edit transcript segment.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct EditTranscriptSegment {
+    /// `id`
+    pub id: i64,
+    /// `text`
+    pub text: String,
+}
+
+impl EditTranscriptSegment {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(id: i64, text: impl Into<String>) -> Self {
+        Self { id, text: text.into() }
+    }
+}
+
+impl ToWire for EditTranscriptSegment {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("id".to_owned(), self.id.to_wire());
+        o.insert("text".to_owned(), self.text.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// Embed origin.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct EmbedOrigin {
+    /// `origin`
+    pub origin: String,
+}
+
+impl EmbedOrigin {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(origin: impl Into<String>) -> Self {
+        Self { origin: origin.into() }
+    }
+}
+
+impl ToWire for EmbedOrigin {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("origin".to_owned(), self.origin.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// The Video that holds an ended Live Stream's recording, when the recording was uploaded instead
+/// of made by Lakeview.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct LinkLiveStreamRecording {
+    /// The uploaded Video that holds the stream's recording, from the same team. The live
+    /// viewing then counts under this Video: its Viewer Rows and the live part of its
+    /// Video Totals, from the next nightly count. Only a stream without DVR takes one; with
+    /// DVR Lakeview makes the recording itself. A stream keeps the first recording it was
+    /// given, a Video is the recording of one stream only, and sending the same Video again
+    /// changes nothing.
+    pub video_id: String,
+}
+
+impl LinkLiveStreamRecording {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(video_id: impl Into<String>) -> Self {
+        Self { video_id: video_id.into() }
+    }
+}
+
+impl ToWire for LinkLiveStreamRecording {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("video_id".to_owned(), self.video_id.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// Moves a Folder under another of your team's Folders, or to the top level when `parent_id` is
+/// null. `parent_id` must be sent, so leaving it out by mistake can't move a Folder to the top.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct MoveFolder {
+    /// The Folder to move this one into, which must be one of your Folders. Send null to move
+    /// it to the top level of the library. The field is required, even when it is null.
+    pub parent_id: Option<i64>,
+}
+
+impl MoveFolder {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(parent_id: Option<i64>) -> Self {
+        Self { parent_id }
+    }
+}
+
+impl ToWire for MoveFolder {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("parent_id".to_owned(), self.parent_id.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// Puts a Video in one of your team's Folders, or back at the top level when `folder_id` is null.
+/// `folder_id` must be sent, so leaving it out by mistake can't take a Video out of its Folder.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct MoveVideoToFolder {
+    /// The Folder to file the Video in, which must be one of your Folders. Send null to move
+    /// it to the top level of the library. The field is required, even when it is null.
+    pub folder_id: Option<i64>,
+}
+
+impl MoveVideoToFolder {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(folder_id: Option<i64>) -> Self {
+        Self { folder_id }
+    }
+}
+
+impl ToWire for MoveVideoToFolder {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("folder_id".to_owned(), self.folder_id.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// Renames a Folder. The name is stored in slug form and must not match
+/// another Folder in the same place.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct RenameFolder {
+    /// The Folder's new name, at most 255 characters. It is stored in slug form, like a new
+    /// Folder's name (`Customer stories` becomes `customer-stories`), and must not match another
+    /// Folder in the same place. A name with nothing left after that is refused.
+    pub name: String,
+}
+
+impl RenameFolder {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(name: impl Into<String>) -> Self {
+        Self { name: name.into() }
+    }
+}
+
+impl ToWire for RenameFolder {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("name".to_owned(), self.name.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// Renames a Tag. The name is stored in slug form and must not match another Tag of the Team.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct RenameTag {
+    /// The Tag's new name. It is stored in slug form (`Product demo` becomes
+    /// `product-demo`). That form may be at most 50 characters, and must not match another
+    /// Tag of your Team. A name with nothing left after that is refused.
+    pub name: String,
+}
+
+impl RenameTag {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(name: impl Into<String>) -> Self {
+        Self { name: name.into() }
+    }
+}
+
+impl ToWire for RenameTag {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("name".to_owned(), self.name.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// Input for replacing a Video's Source. It names the Upload Session that holds the new file
+/// and carries the same fields as finishing an upload (the parts with their ETags, plus
+/// optional metadata the browser read). Replacing a Source means finishing that upload onto an
+/// existing Video and processing it again.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ReplaceVideoSource {
+    /// The Upload Session that holds the new file, which must be one of yours. Upload every
+    /// part to it, then send it here instead of finalizing it.
+    pub upload_session_id: String,
+    /// Every part you uploaded, at least one: its `part_number`, counting from 1, and the
+    /// `etag` the storage returned when the part was uploaded.
+    pub parts: Vec<ReplaceVideoSourcePart>,
+    /// What your client already knows about the new file: `duration_seconds`,
+    /// `resolution_width`, `resolution_height` and `probe_metadata`. Optional, but leaving
+    /// it out clears the Video's old values until Lakeview reads the new file itself.
+    pub source_metadata: Option<ReplaceVideoSourceSourceMetadata>,
+}
+
+impl ReplaceVideoSource {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(upload_session_id: impl Into<String>, parts: Vec<ReplaceVideoSourcePart>) -> Self {
+        Self { upload_session_id: upload_session_id.into(), parts, source_metadata: None }
+    }
+
+    /// Sets `source_metadata`.
+    #[must_use]
+    pub fn source_metadata(mut self, value: ReplaceVideoSourceSourceMetadata) -> Self {
+        self.source_metadata = Some(value);
+        self
+    }
+}
+
+impl ToWire for ReplaceVideoSource {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("upload_session_id".to_owned(), self.upload_session_id.to_wire());
+        o.insert("parts".to_owned(), self.parts.to_wire());
+        if let Some(value) = &self.source_metadata {
+            o.insert("source_metadata".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// Replace video source part.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ReplaceVideoSourcePart {
+    /// The part's number, counting from 1: the number it was uploaded with.
+    pub part_number: i64,
+    /// The `ETag` header from the response to that part's upload, quotes included.
+    pub etag: String,
+}
+
+impl ReplaceVideoSourcePart {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(part_number: i64, etag: impl Into<String>) -> Self {
+        Self { part_number, etag: etag.into() }
+    }
+}
+
+impl ToWire for ReplaceVideoSourcePart {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("part_number".to_owned(), self.part_number.to_wire());
+        o.insert("etag".to_owned(), self.etag.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// What your client already knows about the new file: `duration_seconds`,
+/// `resolution_width`, `resolution_height` and `probe_metadata`. Optional, but leaving
+/// it out clears the Video's old values until Lakeview reads the new file itself.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ReplaceVideoSourceSourceMetadata {
+    /// The length of the file in whole seconds, at least 1.
+    pub duration_seconds: Option<Option<i64>>,
+    /// The width of the video in pixels.
+    pub resolution_width: Option<Option<i64>>,
+    /// The height of the video in pixels.
+    pub resolution_height: Option<Option<i64>>,
+    /// The technical details your client read from the file, in the same shape as the Video's
+    /// `probe_metadata`. When you send it, `video` and `audio_tracks` are required. Codec,
+    /// container and colour names are not checked, so send the names your client reads.
+    /// Lakeview replaces the whole object after it processes the file, using ffprobe's names.
+    pub probe_metadata: Option<Option<ReplaceVideoSourceSourceMetadataProbeMetadata>>,
+}
+
+impl ReplaceVideoSourceSourceMetadata {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { duration_seconds: None, resolution_width: None, resolution_height: None, probe_metadata: None }
+    }
+
+    /// Sets `duration_seconds`. Pass `None` to send null.
+    #[must_use]
+    pub fn duration_seconds(mut self, value: Option<i64>) -> Self {
+        self.duration_seconds = Some(value);
+        self
+    }
+
+    /// Sets `resolution_width`. Pass `None` to send null.
+    #[must_use]
+    pub fn resolution_width(mut self, value: Option<i64>) -> Self {
+        self.resolution_width = Some(value);
+        self
+    }
+
+    /// Sets `resolution_height`. Pass `None` to send null.
+    #[must_use]
+    pub fn resolution_height(mut self, value: Option<i64>) -> Self {
+        self.resolution_height = Some(value);
+        self
+    }
+
+    /// Sets `probe_metadata`. Pass `None` to send null.
+    #[must_use]
+    pub fn probe_metadata(mut self, value: Option<ReplaceVideoSourceSourceMetadataProbeMetadata>) -> Self {
+        self.probe_metadata = Some(value);
+        self
+    }
+}
+
+impl Default for ReplaceVideoSourceSourceMetadata {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ToWire for ReplaceVideoSourceSourceMetadata {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        if let Some(value) = &self.duration_seconds {
+            o.insert("duration_seconds".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.resolution_width {
+            o.insert("resolution_width".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.resolution_height {
+            o.insert("resolution_height".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.probe_metadata {
+            o.insert("probe_metadata".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// The technical details your client read from the file, in the same shape as the Video's
+/// `probe_metadata`. When you send it, `video` and `audio_tracks` are required. Codec,
+/// container and colour names are not checked, so send the names your client reads.
+/// Lakeview replaces the whole object after it processes the file, using ffprobe's names.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ReplaceVideoSourceSourceMetadataProbeMetadata {
+    /// The first video stream of the file.
+    pub video: Option<ReplaceVideoSourceSourceMetadataProbeMetadataVideo>,
+    /// One entry per audio stream, in the order the file holds them. Send an empty list for a
+    /// file with no audio.
+    pub audio_tracks: Option<Vec<ReplaceVideoSourceSourceMetadataProbeMetadataAudioTrack>>,
+    /// A short name for the file's container, such as `mp4` or `webm`.
+    pub container: Option<Option<String>>,
+    /// The bitrate of the whole file, in bits per second.
+    pub bitrate: Option<Option<i64>>,
+}
+
+impl ReplaceVideoSourceSourceMetadataProbeMetadata {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { video: None, audio_tracks: None, container: None, bitrate: None }
+    }
+
+    /// Sets `video`.
+    #[must_use]
+    pub fn video(mut self, value: ReplaceVideoSourceSourceMetadataProbeMetadataVideo) -> Self {
+        self.video = Some(value);
+        self
+    }
+
+    /// Sets `audio_tracks`.
+    #[must_use]
+    pub fn audio_tracks(mut self, value: Vec<ReplaceVideoSourceSourceMetadataProbeMetadataAudioTrack>) -> Self {
+        self.audio_tracks = Some(value);
+        self
+    }
+
+    /// Sets `container`. Pass `None` to send null.
+    #[must_use]
+    pub fn container(mut self, value: Option<String>) -> Self {
+        self.container = Some(value);
+        self
+    }
+
+    /// Sets `bitrate`. Pass `None` to send null.
+    #[must_use]
+    pub fn bitrate(mut self, value: Option<i64>) -> Self {
+        self.bitrate = Some(value);
+        self
+    }
+}
+
+impl Default for ReplaceVideoSourceSourceMetadataProbeMetadata {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ToWire for ReplaceVideoSourceSourceMetadataProbeMetadata {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        if let Some(value) = &self.video {
+            o.insert("video".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.audio_tracks {
+            o.insert("audio_tracks".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.container {
+            o.insert("container".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.bitrate {
+            o.insert("bitrate".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// Replace video source source metadata probe metadata audio track.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ReplaceVideoSourceSourceMetadataProbeMetadataAudioTrack {
+    /// The track's position among the audio streams, as a decimal string: `0` for the first,
+    /// `1` for the next. It counts audio streams only, so it is not ffprobe's stream index.
+    /// No leading zero, at most 9 digits. Each key appears once in the list.
+    pub key: String,
+    /// The audio codec, such as `aac`, `ac3` or `opus`.
+    pub codec: Option<Option<String>>,
+    /// The number of channels: 1 for mono, 2 for stereo, 6 for 5.1.
+    pub channels: Option<Option<i64>>,
+    /// The sample rate in Hz.
+    pub sample_rate: Option<Option<i64>>,
+    /// True for the first audio stream only, false for every other one.
+    pub primary: bool,
+    /// The name of the track, such as `Director commentary`, from the stream's `title` tag.
+    /// At most 255 characters.
+    pub label: Option<Option<String>>,
+    /// The language the file declares for the track, as an ISO 639 code such as `eng`.
+    /// At most 255 characters.
+    pub language: Option<Option<String>>,
+}
+
+impl ReplaceVideoSourceSourceMetadataProbeMetadataAudioTrack {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(key: impl Into<String>, primary: bool) -> Self {
+        Self { key: key.into(), codec: None, channels: None, sample_rate: None, primary, label: None, language: None }
+    }
+
+    /// Sets `codec`. Pass `None` to send null.
+    #[must_use]
+    pub fn codec(mut self, value: Option<String>) -> Self {
+        self.codec = Some(value);
+        self
+    }
+
+    /// Sets `channels`. Pass `None` to send null.
+    #[must_use]
+    pub fn channels(mut self, value: Option<i64>) -> Self {
+        self.channels = Some(value);
+        self
+    }
+
+    /// Sets `sample_rate`. Pass `None` to send null.
+    #[must_use]
+    pub fn sample_rate(mut self, value: Option<i64>) -> Self {
+        self.sample_rate = Some(value);
+        self
+    }
+
+    /// Sets `label`. Pass `None` to send null.
+    #[must_use]
+    pub fn label(mut self, value: Option<String>) -> Self {
+        self.label = Some(value);
+        self
+    }
+
+    /// Sets `language`. Pass `None` to send null.
+    #[must_use]
+    pub fn language(mut self, value: Option<String>) -> Self {
+        self.language = Some(value);
+        self
+    }
+}
+
+impl ToWire for ReplaceVideoSourceSourceMetadataProbeMetadataAudioTrack {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("key".to_owned(), self.key.to_wire());
+        if let Some(value) = &self.codec {
+            o.insert("codec".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.channels {
+            o.insert("channels".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.sample_rate {
+            o.insert("sample_rate".to_owned(), value.to_wire());
+        }
+        o.insert("primary".to_owned(), self.primary.to_wire());
+        if let Some(value) = &self.label {
+            o.insert("label".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.language {
+            o.insert("language".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// The first video stream of the file.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ReplaceVideoSourceSourceMetadataProbeMetadataVideo {
+    /// The video codec, such as `h264`, `hevc` or `vp9`.
+    pub codec: Option<Option<String>>,
+    /// The width of the video in pixels.
+    pub width: Option<Option<i64>>,
+    /// The height of the video in pixels.
+    pub height: Option<Option<i64>>,
+    /// The average frame rate in frames per second, as a number, not a fraction: send `29.97`,
+    /// not `30000/1001`. It must be more than 0; send null when you could not measure it.
+    pub frame_rate: Option<Option<f64>>,
+    /// The bitrate of the video stream in bits per second. If your client can't tell the
+    /// streams apart, send the bitrate of the whole file.
+    pub bitrate: Option<Option<i64>>,
+    /// The display aspect ratio as `width:height`, such as `16:9`.
+    pub aspect_ratio: Option<Option<String>>,
+    /// The clockwise rotation in degrees that shows the video upright, from 0 to 359, usually
+    /// 0, 90, 180 or 270. Send 270, not -90.
+    pub rotation: Option<i64>,
+    /// The colour properties of the video stream. `full_range` is required.
+    pub color: Option<ReplaceVideoSourceSourceMetadataProbeMetadataVideoColor>,
+}
+
+impl ReplaceVideoSourceSourceMetadataProbeMetadataVideo {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self {
+            codec: None,
+            width: None,
+            height: None,
+            frame_rate: None,
+            bitrate: None,
+            aspect_ratio: None,
+            rotation: None,
+            color: None,
+        }
+    }
+
+    /// Sets `codec`. Pass `None` to send null.
+    #[must_use]
+    pub fn codec(mut self, value: Option<String>) -> Self {
+        self.codec = Some(value);
+        self
+    }
+
+    /// Sets `width`. Pass `None` to send null.
+    #[must_use]
+    pub fn width(mut self, value: Option<i64>) -> Self {
+        self.width = Some(value);
+        self
+    }
+
+    /// Sets `height`. Pass `None` to send null.
+    #[must_use]
+    pub fn height(mut self, value: Option<i64>) -> Self {
+        self.height = Some(value);
+        self
+    }
+
+    /// Sets `frame_rate`. Pass `None` to send null.
+    #[must_use]
+    pub fn frame_rate(mut self, value: Option<f64>) -> Self {
+        self.frame_rate = Some(value);
+        self
+    }
+
+    /// Sets `bitrate`. Pass `None` to send null.
+    #[must_use]
+    pub fn bitrate(mut self, value: Option<i64>) -> Self {
+        self.bitrate = Some(value);
+        self
+    }
+
+    /// Sets `aspect_ratio`. Pass `None` to send null.
+    #[must_use]
+    pub fn aspect_ratio(mut self, value: Option<String>) -> Self {
+        self.aspect_ratio = Some(value);
+        self
+    }
+
+    /// Sets `rotation`.
+    #[must_use]
+    pub fn rotation(mut self, value: i64) -> Self {
+        self.rotation = Some(value);
+        self
+    }
+
+    /// Sets `color`.
+    #[must_use]
+    pub fn color(mut self, value: ReplaceVideoSourceSourceMetadataProbeMetadataVideoColor) -> Self {
+        self.color = Some(value);
+        self
+    }
+}
+
+impl Default for ReplaceVideoSourceSourceMetadataProbeMetadataVideo {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ToWire for ReplaceVideoSourceSourceMetadataProbeMetadataVideo {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        if let Some(value) = &self.codec {
+            o.insert("codec".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.width {
+            o.insert("width".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.height {
+            o.insert("height".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.frame_rate {
+            o.insert("frame_rate".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.bitrate {
+            o.insert("bitrate".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.aspect_ratio {
+            o.insert("aspect_ratio".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.rotation {
+            o.insert("rotation".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.color {
+            o.insert("color".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// The colour properties of the video stream. `full_range` is required.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ReplaceVideoSourceSourceMetadataProbeMetadataVideoColor {
+    /// The colour matrix, such as `bt709` or `bt2020nc`.
+    pub space: Option<Option<String>>,
+    /// The transfer function, such as `bt709`, or `smpte2084` or `arib-std-b67` for HDR video.
+    pub transfer: Option<Option<String>>,
+    /// The colour primaries, such as `bt709` or `bt2020`.
+    pub primaries: Option<Option<String>>,
+    /// True for full-range colour, false for limited (TV) range.
+    pub full_range: Option<bool>,
+}
+
+impl ReplaceVideoSourceSourceMetadataProbeMetadataVideoColor {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { space: None, transfer: None, primaries: None, full_range: None }
+    }
+
+    /// Sets `space`. Pass `None` to send null.
+    #[must_use]
+    pub fn space(mut self, value: Option<String>) -> Self {
+        self.space = Some(value);
+        self
+    }
+
+    /// Sets `transfer`. Pass `None` to send null.
+    #[must_use]
+    pub fn transfer(mut self, value: Option<String>) -> Self {
+        self.transfer = Some(value);
+        self
+    }
+
+    /// Sets `primaries`. Pass `None` to send null.
+    #[must_use]
+    pub fn primaries(mut self, value: Option<String>) -> Self {
+        self.primaries = Some(value);
+        self
+    }
+
+    /// Sets `full_range`.
+    #[must_use]
+    pub fn full_range(mut self, value: bool) -> Self {
+        self.full_range = Some(value);
+        self
+    }
+}
+
+impl Default for ReplaceVideoSourceSourceMetadataProbeMetadataVideoColor {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ToWire for ReplaceVideoSourceSourceMetadataProbeMetadataVideoColor {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        if let Some(value) = &self.space {
+            o.insert("space".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.transfer {
+            o.insert("transfer".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.primaries {
+            o.insert("primaries".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.full_range {
+            o.insert("full_range".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// Asks for caption translations: the languages to translate into, and optionally the audio
+/// track whose captions to translate. Without `audio_track_id`, the Video's primary track is
+/// used; every Video has one. With `retranslate`, a language that already has a caption is
+/// translated again. Add `force` to also replace a translation someone has edited. A caption a
+/// person uploaded is never replaced. The dashboard accepts the same body.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct RequestCaptionTranslation {
+    /// The languages to translate the captions into: 1 to 25 BCP-47 style tags, such as `en`
+    /// or `pt-BR`, each listed once. A language that matches the source track's language is
+    /// skipped.
+    pub target_languages: Vec<String>,
+    /// The Audio Track whose transcript is translated. Leave it out, or send null, to use the
+    /// Video's primary track. A track without a ready transcript returns a 422.
+    pub audio_track_id: Option<Option<String>>,
+    /// Whether to translate again a language that already has a caption, which is charged
+    /// again. Defaults to false, which skips that language.
+    pub retranslate: Option<bool>,
+    /// Whether to overwrite a translation a person has edited. Defaults to false, which skips
+    /// it. A caption a person uploaded is never overwritten.
+    pub force: Option<bool>,
+}
+
+impl RequestCaptionTranslation {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(target_languages: Vec<String>) -> Self {
+        Self { target_languages, audio_track_id: None, retranslate: None, force: None }
+    }
+
+    /// Sets `audio_track_id`. Pass `None` to send null.
+    #[must_use]
+    pub fn audio_track_id(mut self, value: Option<String>) -> Self {
+        self.audio_track_id = Some(value);
+        self
+    }
+
+    /// Sets `retranslate`.
+    #[must_use]
+    pub fn retranslate(mut self, value: bool) -> Self {
+        self.retranslate = Some(value);
+        self
+    }
+
+    /// Sets `force`.
+    #[must_use]
+    pub fn force(mut self, value: bool) -> Self {
+        self.force = Some(value);
+        self
+    }
+}
+
+impl ToWire for RequestCaptionTranslation {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("target_languages".to_owned(), self.target_languages.to_wire());
+        if let Some(value) = &self.audio_track_id {
+            o.insert("audio_track_id".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.retranslate {
+            o.insert("retranslate".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.force {
+            o.insert("force".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// Reserves a live stream that you send from your own encoder. The stream belongs to the
+/// User making the call. `latency_tier` can only be `normal` here, unless Shorelive reserves the
+/// stream for its Studio: `realtime` is for meeting streams and Studio streams only.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ReserveLiveStream {
+    /// The stream's name, shown on its watch page. At most 255 characters.
+    pub title: String,
+    /// Whether the stream is kept as a Video when it ends. Defaults to true. With it off, no
+    /// Video is made. A Shorelive Studio stream (`source: studio`) must send `false`: its
+    /// replay is made from the Studio's own recording.
+    pub dvr_mode: Option<bool>,
+    /// What sends the feed. `encoder`, the default, is your own encoder. `studio` is
+    /// Shorelive Studio, and only Shorelive may send it.
+    pub source: Option<LiveStreamReserveSource>,
+    /// How far behind the source viewers are. `normal`, the default, is HLS, about 15 to 20
+    /// seconds behind, and the only tier your own encoder may use. `realtime` is WebRTC,
+    /// about 2 to 4 seconds behind, and only for Shorelive Studio streams (`source: studio`).
+    pub latency_tier: Option<String>,
+    /// The id of the field schema the Live Stream's custom fields follow, from
+    /// `GET /v1/field-schemas`. Leave it out to use your Team's default schema.
+    pub field_schema_id: Option<i64>,
+    /// The Live Stream's custom field values, by field key. Each value must fit its field in
+    /// the schema: text for a text field, a number for a number field, true or false for a
+    /// yes or no field, one of the choices for a choice field, and a list for a field that
+    /// takes several values. A value that does not fit returns a 422 that names the field.
+    /// Required when you send `field_schema_id`.
+    pub custom_fields: Option<serde_json::Map<String, serde_json::Value>>,
+    /// When you plan to start, shown to viewers as a countdown on the watch page. It must be
+    /// in the future. It is a promise to your viewers, not a trigger: the stream still goes
+    /// live when you press Go Live, earlier or later.
+    pub scheduled_start_at: Option<Option<String>>,
+    /// How long you plan to stream, in minutes, from `scheduled_start_at`. A booking holds
+    /// room on a live server for this long, and moving or lengthening it checks that room
+    /// again. Defaults to 60, and can be no longer than the longest recording your plan
+    /// keeps. A stream that runs past it carries on.
+    pub planned_minutes: Option<Option<i64>>,
+}
+
+impl ReserveLiveStream {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(title: impl Into<String>) -> Self {
+        Self {
+            title: title.into(),
+            dvr_mode: None,
+            source: None,
+            latency_tier: None,
+            field_schema_id: None,
+            custom_fields: None,
+            scheduled_start_at: None,
+            planned_minutes: None,
+        }
+    }
+
+    /// Sets `dvr_mode`.
+    #[must_use]
+    pub fn dvr_mode(mut self, value: bool) -> Self {
+        self.dvr_mode = Some(value);
+        self
+    }
+
+    /// Sets `source`.
+    #[must_use]
+    pub fn source(mut self, value: LiveStreamReserveSource) -> Self {
+        self.source = Some(value);
+        self
+    }
+
+    /// Sets `latency_tier`.
+    #[must_use]
+    pub fn latency_tier(mut self, value: impl Into<String>) -> Self {
+        self.latency_tier = Some(value.into());
+        self
+    }
+
+    /// Sets `field_schema_id`.
+    #[must_use]
+    pub fn field_schema_id(mut self, value: i64) -> Self {
+        self.field_schema_id = Some(value);
+        self
+    }
+
+    /// Sets `custom_fields`.
+    #[must_use]
+    pub fn custom_fields(mut self, value: serde_json::Map<String, serde_json::Value>) -> Self {
+        self.custom_fields = Some(value);
+        self
+    }
+
+    /// Sets `scheduled_start_at`. Pass `None` to send null.
+    #[must_use]
+    pub fn scheduled_start_at(mut self, value: Option<String>) -> Self {
+        self.scheduled_start_at = Some(value);
+        self
+    }
+
+    /// Sets `planned_minutes`. Pass `None` to send null.
+    #[must_use]
+    pub fn planned_minutes(mut self, value: Option<i64>) -> Self {
+        self.planned_minutes = Some(value);
+        self
+    }
+}
+
+impl ToWire for ReserveLiveStream {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("title".to_owned(), self.title.to_wire());
+        if let Some(value) = &self.dvr_mode {
+            o.insert("dvr_mode".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.source {
+            o.insert("source".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.latency_tier {
+            o.insert("latency_tier".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.field_schema_id {
+            o.insert("field_schema_id".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.custom_fields {
+            o.insert("custom_fields".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.scheduled_start_at {
+            o.insert("scheduled_start_at".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.planned_minutes {
+            o.insert("planned_minutes".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// Re-transcribe, from the app and the API. The language is checked here because the provider
+/// rejects a hint it does not take, and by then the old transcript is gone.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct Retranscribe {
+    /// The spoken language, as a tag such as `sq`. Leave it out to let the provider detect it.
+    pub language: Option<Option<RetranscribeLanguage>>,
+}
+
+impl Retranscribe {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { language: None }
+    }
+
+    /// Sets `language`. Pass `None` to send null.
+    #[must_use]
+    pub fn language(mut self, value: Option<RetranscribeLanguage>) -> Self {
+        self.language = Some(value);
+        self
+    }
+}
+
+impl Default for Retranscribe {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ToWire for Retranscribe {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        if let Some(value) = &self.language {
+            o.insert("language".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// Team update overage budget cents.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct TeamUpdateOverageBudgetCents {
+    /// The monthly overage limit in whole cents, from 1 to 10000000.
+    /// Send null, or leave it out, to remove the limit.
+    pub budget_cents: Option<Option<i64>>,
+}
+
+impl TeamUpdateOverageBudgetCents {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { budget_cents: None }
+    }
+
+    /// Sets `budget_cents`. Pass `None` to send null.
+    #[must_use]
+    pub fn budget_cents(mut self, value: Option<i64>) -> Self {
+        self.budget_cents = Some(value);
+        self
+    }
+}
+
+impl Default for TeamUpdateOverageBudgetCents {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ToWire for TeamUpdateOverageBudgetCents {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        if let Some(value) = &self.budget_cents {
+            o.insert("budget_cents".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// The custom field values to save on a Live Stream, and the field schema they follow when the
+/// save names another one.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct UpdateLiveStreamCustomFields {
+    /// The id of the field schema the Live Stream's custom fields follow, from
+    /// `GET /v1/field-schemas`. Leave it out to keep the schema the Live Stream is on.
+    pub field_schema_id: Option<i64>,
+    /// The Live Stream's custom field values, by field key. They replace all the current
+    /// values. Each value must fit its field in the schema; a value that does not fit
+    /// returns a 422 that names the field. A value the Live Stream already holds is
+    /// accepted unchanged.
+    pub custom_fields: serde_json::Map<String, serde_json::Value>,
+}
+
+impl UpdateLiveStreamCustomFields {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(custom_fields: serde_json::Map<String, serde_json::Value>) -> Self {
+        Self { field_schema_id: None, custom_fields }
+    }
+
+    /// Sets `field_schema_id`.
+    #[must_use]
+    pub fn field_schema_id(mut self, value: i64) -> Self {
+        self.field_schema_id = Some(value);
+        self
+    }
+}
+
+impl ToWire for UpdateLiveStreamCustomFields {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        if let Some(value) = &self.field_schema_id {
+            o.insert("field_schema_id".to_owned(), value.to_wire());
+        }
+        o.insert("custom_fields".to_owned(), self.custom_fields.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// A new scheduled start for an encoder Live Stream that is not live yet, or null to clear it, and
+/// optionally a new planned length.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct UpdateLiveStreamScheduledStart {
+    /// When you plan to start, shown to viewers as a countdown on the watch page. It must be
+    /// in the future. Send null to clear it. Only an encoder stream that is not live yet can
+    /// change it: a meeting stream's bot is booked for its planned time.
+    pub scheduled_start_at: Option<String>,
+    /// How long you plan to stream, in minutes, from `scheduled_start_at`. A booking holds
+    /// room on a live server for this long, and moving or lengthening it checks that room
+    /// again. Leave it out to keep the current length. It can be no longer than the longest
+    /// recording your plan keeps. A stream that runs past it carries on.
+    pub planned_minutes: Option<Option<i64>>,
+}
+
+impl UpdateLiveStreamScheduledStart {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(scheduled_start_at: Option<String>) -> Self {
+        Self { scheduled_start_at, planned_minutes: None }
+    }
+
+    /// Sets `planned_minutes`. Pass `None` to send null.
+    #[must_use]
+    pub fn planned_minutes(mut self, value: Option<i64>) -> Self {
+        self.planned_minutes = Some(value);
+        self
+    }
+}
+
+impl ToWire for UpdateLiveStreamScheduledStart {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("scheduled_start_at".to_owned(), self.scheduled_start_at.to_wire());
+        if let Some(value) = &self.planned_minutes {
+            o.insert("planned_minutes".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// A field left out stays as it is. The start time moves only before the Screening starts, and the
+/// list and the loop change while it plays only for a channel.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct UpdateScreening {
+    /// When the first Video starts, in UTC. Only a Screening that has not started takes a
+    /// new start time.
+    pub starts_at: Option<String>,
+    /// The Videos to play, in order. Each must be a Video of your Team that is ready to play
+    /// and has a length. A Video may appear more than once. At most 500.
+    pub items: Option<Vec<UpdateScreeningItem>>,
+    /// The Screening's name, shown on its page and embed. At most 255 characters.
+    pub title: Option<String>,
+    /// The words shown where a live stream shows its LIVE pill, 1 to 40 characters. Null
+    /// shows "Pre-recorded". It changes on the page and embed at once.
+    pub label: Option<Option<String>>,
+    /// True to start the list again after its last Video. While the Screening plays, the
+    /// change waits for the Video playing now to end, as a list change does. The Pro plan
+    /// keeps one looping Screening scheduled or playing at a time.
+    pub loops: Option<bool>,
+}
+
+impl UpdateScreening {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { starts_at: None, items: None, title: None, label: None, loops: None }
+    }
+
+    /// Sets `starts_at`.
+    #[must_use]
+    pub fn starts_at(mut self, value: impl Into<String>) -> Self {
+        self.starts_at = Some(value.into());
+        self
+    }
+
+    /// Sets `items`.
+    #[must_use]
+    pub fn items(mut self, value: Vec<UpdateScreeningItem>) -> Self {
+        self.items = Some(value);
+        self
+    }
+
+    /// Sets `title`.
+    #[must_use]
+    pub fn title(mut self, value: impl Into<String>) -> Self {
+        self.title = Some(value.into());
+        self
+    }
+
+    /// Sets `label`. Pass `None` to send null.
+    #[must_use]
+    pub fn label(mut self, value: Option<String>) -> Self {
+        self.label = Some(value);
+        self
+    }
+
+    /// Sets `loops`.
+    #[must_use]
+    pub fn loops(mut self, value: bool) -> Self {
+        self.loops = Some(value);
+        self
+    }
+}
+
+impl Default for UpdateScreening {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ToWire for UpdateScreening {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        if let Some(value) = &self.starts_at {
+            o.insert("starts_at".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.items {
+            o.insert("items".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.title {
+            o.insert("title".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.label {
+            o.insert("label".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.loops {
+            o.insert("loops".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// Update screening item.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct UpdateScreeningItem {
+    /// `video_id`
+    pub video_id: String,
+}
+
+impl UpdateScreeningItem {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(video_id: impl Into<String>) -> Self {
+        Self { video_id: video_id.into() }
+    }
+}
+
+impl ToWire for UpdateScreeningItem {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("video_id".to_owned(), self.video_id.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// A Video's editable metadata: its title, its description in Markdown, its tags, and an
+/// optional orientation that overrides how the player frames the Video.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideoMetadata {
+    /// The Video's title, at most 255 characters.
+    pub title: String,
+    /// A longer description of the Video in Markdown, at most 5000 characters. Send null to
+    /// clear it.
+    pub description: Option<Option<String>>,
+    /// The Video's tags, which replace its current ones: up to 20, each at most 50
+    /// characters both as sent and after normalization. The field is required; send an empty list to remove every tag.
+    pub tags: Vec<String>,
+    /// `orientation`
+    pub orientation: Option<Option<VideoOrientation>>,
+    /// The id of the field schema the Video's custom fields follow, from
+    /// `GET /v1/field-schemas`. Leave it out, together with `custom_fields`, to keep the
+    /// schema and the values as they are.
+    pub field_schema_id: Option<i64>,
+    /// The Video's custom field values, by field key. They replace all the current values.
+    /// Each value must fit its field in the schema; a value that does not fit returns a
+    /// 422 that names the field. A value the Video already holds is accepted unchanged.
+    /// Required when you send `field_schema_id`.
+    pub custom_fields: Option<serde_json::Map<String, serde_json::Value>>,
+}
+
+impl VideoMetadata {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(title: impl Into<String>, tags: Vec<String>) -> Self {
+        Self {
+            title: title.into(),
+            description: None,
+            tags,
+            orientation: None,
+            field_schema_id: None,
+            custom_fields: None,
+        }
+    }
+
+    /// Sets `description`. Pass `None` to send null.
+    #[must_use]
+    pub fn description(mut self, value: Option<String>) -> Self {
+        self.description = Some(value);
+        self
+    }
+
+    /// Sets `orientation`. Pass `None` to send null.
+    #[must_use]
+    pub fn orientation(mut self, value: Option<VideoOrientation>) -> Self {
+        self.orientation = Some(value);
+        self
+    }
+
+    /// Sets `field_schema_id`.
+    #[must_use]
+    pub fn field_schema_id(mut self, value: i64) -> Self {
+        self.field_schema_id = Some(value);
+        self
+    }
+
+    /// Sets `custom_fields`.
+    #[must_use]
+    pub fn custom_fields(mut self, value: serde_json::Map<String, serde_json::Value>) -> Self {
+        self.custom_fields = Some(value);
+        self
+    }
+}
+
+impl ToWire for VideoMetadata {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("title".to_owned(), self.title.to_wire());
+        if let Some(value) = &self.description {
+            o.insert("description".to_owned(), value.to_wire());
+        }
+        o.insert("tags".to_owned(), self.tags.to_wire());
+        if let Some(value) = &self.orientation {
+            o.insert("orientation".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.field_schema_id {
+            o.insert("field_schema_id".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.custom_fields {
+            o.insert("custom_fields".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// A webhook endpoint: the URL to deliver to, the events it subscribes to, and whether it is
+/// active. The dashboard accepts the same body.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct WebhookEndpointInput {
+    /// The HTTPS address Lakeview sends events to, at most 2048 characters. It must be a
+    /// public address.
+    pub url: String,
+    /// The events this endpoint receives, at least one: event names such as
+    /// `processing.completed`, a family wildcard such as `livestream.*`, or `*` for every
+    /// lifecycle event. `*` leaves out `operation.succeeded` and `operation.failed`: add
+    /// `operation.*` or name the one you want.
+    pub subscriptions: Vec<WebhookEndpointInputSubscription>,
+    /// `active` to send events here, `disabled` to stop. Defaults to `active`.
+    pub status: Option<WebhookEndpointStatus>,
+}
+
+impl WebhookEndpointInput {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(url: impl Into<String>, subscriptions: Vec<WebhookEndpointInputSubscription>) -> Self {
+        Self { url: url.into(), subscriptions, status: None }
+    }
+
+    /// Sets `status`.
+    #[must_use]
+    pub fn status(mut self, value: WebhookEndpointStatus) -> Self {
+        self.status = Some(value);
+        self
+    }
+}
+
+impl ToWire for WebhookEndpointInput {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("url".to_owned(), self.url.to_wire());
+        o.insert("subscriptions".to_owned(), self.subscriptions.to_wire());
+        if let Some(value) = &self.status {
+            o.insert("status".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}

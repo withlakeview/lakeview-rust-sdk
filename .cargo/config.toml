@@ -1,0 +1,6 @@
+# When cargo picks dependency versions (cargo update, cargo add), it prefers
+# ones that build on the rust-version in Cargo.toml. Without this, a fresh
+# resolve takes the newest versions, and the gate's test on the minimum Rust
+# version fails on a dependency that needs a newer compiler.
+[resolver]
+incompatible-rust-versions = "fallback"

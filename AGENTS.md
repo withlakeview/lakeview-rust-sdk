@@ -1,0 +1,29 @@
+# lakeview (Rust SDK)
+
+The Rust SDK for Lakeview's `/api/v1`: the crate `lakeview`, async on reqwest with rustls, for the tokio runtime. `README.md` is the user guide and also the crate's front page on docs.rs: `src/lib.rs` includes it, so every `rust` block in it is compiled by `cargo test --doc`.
+
+## Layout
+
+- `src/generated/` is written by `python3 scripts/generate.py` from `openapi/v1.json` and `names.json`. Never edit it by hand: change the script or its inputs and run it again. `python3 scripts/generate.py --check` fails when the files on disk differ from what the script writes.
+- The rest of `src/` is written by hand: the client, sending and retries, lists, uploads, operation waiting, exports, errors, webhook checks, secrets.
+- `src/tests/` holds the tests, among them the runner for the conformance cases.
+- `openapi/v1.json`, `names.json` and `conformance/` are copies from the hub repo, `lakeview-sdks`. They arrive with `../lakeview-sdks/sync.sh <this checkout>`. Never edit the copies. A case or name you think is wrong is reported to the coordinator and fixed in the hub.
+
+## Checks
+
+- `bash scripts/gate.sh` runs everything and stops at the first failure: the hub copies are in step (skipped with a note when `../lakeview-sdks` is not there), the generated code is in step, no GitHub Actions workflow exists, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo doc` with warnings denied, `cargo test` on stable, `cargo +1.85 test` for the declared minimum Rust version, `cargo package`, and a check that the package holds only `src/` without `src/tests/`, `README.md`, `CHANGELOG.md`, `LICENSE` and the Cargo files.
+- `lefthook install` installs the hooks: a conventional subject and no `Co-Authored-By` on commit; before a push the gate, then `scripts/signoff-after-push.sh`, which posts the `signoff/tests` and `signoff/lint` statuses once the pushed commit lands.
+- No GitHub Actions. Every check runs in the pre-push gate.
+
+## Rules
+
+- Coding standards: `.ai/rules/app.md` (`src/**` except `src/tests/**`), `.ai/rules/tests.md` (`src/tests/**`), `.ai/rules/comments.md` (`src/**`, `scripts/**`).
+- Every public item is used by outside callers. Removing, renaming or narrowing one is `feat!`, and so is raising `rust-version`.
+- Each dependency in `Cargo.toml` has a comment that says why it is there. Add one only with a reason that fits in that comment.
+- `Cargo.lock` is committed. The package does not need it, but the gate does: with it, the test on Rust 1.85 uses the same dependency versions on every machine. `.cargo/config.toml` makes `cargo update` and `cargo add` prefer versions that build on the declared `rust-version`; after either, run the gate, and if the Rust 1.85 step names a dependency that needs a newer compiler, pin it with `cargo update <name> --precise <version>`.
+- The API token never appears in an error, in `Debug` output or in a log, and a request to a presigned URL never carries it. Credentials are `Secret` or `PresignedUrl`.
+- No real hostname, token or private detail goes into any file. The repo is meant to be public.
+- Commits are conventional commits, without `Co-Authored-By`.
+- Add a line to `CHANGELOG.md` under the next version for every change a user of the crate can see.
+- Never tag, publish or run `scripts/release.sh --publish` without the coordinator. A version published to crates.io can never be deleted.
+- Never cite a document by section number. Say the rule in plain words, or quote it.

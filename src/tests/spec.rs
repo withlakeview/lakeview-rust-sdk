@@ -1,0 +1,374 @@
+//! Fails when openapi/v1.json or names.json moves ahead of the SDK.
+
+use crate::generated::models::MODELS;
+use crate::generated::resources::OPERATIONS;
+use crate::ApiErrorKind;
+use serde_json::{json, Map, Value};
+use std::collections::{BTreeMap, BTreeSet};
+
+fn read(file: &str) -> Value {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(file);
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    serde_json::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
+fn spec() -> Value {
+    read("openapi/v1.json")
+}
+
+fn schemas(spec: &Value) -> &Map<String, Value> {
+    spec["components"]["schemas"].as_object().expect("the spec has component schemas")
+}
+
+fn properties(schema: &Value) -> impl Iterator<Item = (&String, &Value)> {
+    schema.get("properties").and_then(Value::as_object).into_iter().flatten()
+}
+
+fn required(schema: &Value) -> Vec<&str> {
+    schema.get("required").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect()
+}
+
+/// The schema without its null: the one other option of an `anyOf`, or the one other type.
+fn without_null(schema: &Value) -> Value {
+    if let Some(options) = schema.get("anyOf").and_then(Value::as_array) {
+        return options.iter().find(|option| option.get("type") != Some(&json!("null"))).cloned().unwrap_or(json!({}));
+    }
+    match schema.get("type").and_then(Value::as_array) {
+        Some(types) => {
+            let mut plain = schema.clone();
+            plain["type"] = types.iter().find(|kind| *kind != "null").cloned().unwrap_or(Value::Null);
+            plain
+        }
+        None => schema.clone(),
+    }
+}
+
+fn nullable(schema: &Value) -> bool {
+    let in_types = schema.get("type").and_then(Value::as_array).is_some_and(|types| types.contains(&json!("null")));
+    let mut options = schema.get("anyOf").and_then(Value::as_array).into_iter().flatten();
+    in_types || options.any(|option| option.get("type") == Some(&json!("null")))
+}
+
+/// How a sample fills a string that has an example in the spec.
+#[derive(Clone, Copy, PartialEq)]
+enum Fill {
+    /// By type only.
+    ByType,
+    /// With the spec's own first example.
+    ByExample,
+}
+
+/// A value the schema allows: every property filled by its type, an enum by its first
+/// value, a `$ref` followed, a nullable value filled as its type.
+fn sample(schema: &Value, schemas: &Map<String, Value>, fill: Fill) -> Value {
+    let schema = without_null(schema);
+    if let Some(reference) = schema.get("$ref").and_then(Value::as_str) {
+        let name = reference.rsplit('/').next().unwrap_or_default();
+        return sample(&schemas[name], schemas, fill);
+    }
+    if let Some(constant) = schema.get("const") {
+        return constant.clone();
+    }
+    let values = schema.get("enum").and_then(Value::as_array);
+    if let Some(first) = values.and_then(|values| values.iter().find(|value| !value.is_null())) {
+        return first.clone();
+    }
+    let has_fields = schema.get("properties").is_some() || schema.get("additionalProperties").is_some();
+    match schema.get("type").and_then(Value::as_str) {
+        Some("string") => {
+            let example = schema.get("examples").and_then(|examples| examples.get(0));
+            let example = example.filter(|example| example.is_string() && fill == Fill::ByExample);
+            example.cloned().unwrap_or(json!("text"))
+        }
+        Some("integer") => json!(1),
+        Some("number") => json!(1.5),
+        Some("boolean") => json!(true),
+        Some("array") => json!([sample(schema.get("items").unwrap_or(&json!({})), schemas, fill)]),
+        Some("object") | None if has_fields => {
+            let filled = properties(&schema).map(|(key, property)| (key.clone(), sample(property, schemas, fill)));
+            let mut object: Map<String, Value> = filled.collect();
+            if let Some(extra) = schema.get("additionalProperties").filter(|extra| extra.is_object()) {
+                object.insert("any_key".to_owned(), sample(extra, schemas, fill));
+            }
+            Value::Object(object)
+        }
+        Some("object") => json!({}),
+        _ => json!("text"),
+    }
+}
+
+/// A full sample of a component schema, with this id.
+pub(super) fn sample_of(schema: &str, id: &str) -> Value {
+    let spec = spec();
+    let mut sample = sample(&schemas(&spec)[schema], schemas(&spec), Fill::ByType);
+    sample["id"] = json!(id);
+    sample
+}
+
+/// Whether a schema is a JSON:API resource: an `id` with `attributes`.
+fn is_resource(schema: &Value) -> bool {
+    schema["properties"].get("id").is_some() && schema["properties"].get("attributes").is_some()
+}
+
+/// Whether a property is the constant `type` of a plain object, which is not a field.
+fn is_type_tag(key: &str, property: &Value) -> bool {
+    key == "type" && property.get("const").is_some()
+}
+
+/// The wire names a model must read for its schema, as MODELS writes them.
+fn wire_names(schema: &Value) -> BTreeSet<String> {
+    if !is_resource(schema) {
+        let fields = properties(schema).filter(|(key, property)| !is_type_tag(key, property));
+        return fields.map(|(key, _)| key.clone()).collect();
+    }
+    let mut names = BTreeSet::from(["id".to_owned()]);
+    names.extend(properties(&schema["properties"]["attributes"]).map(|(key, _)| key.clone()));
+    names.extend(properties(&schema["properties"]["relationships"]).map(|(key, _)| format!("relationships.{key}")));
+    names
+}
+
+#[test]
+fn every_operation_of_the_spec_and_of_names_json_is_in_the_sdk() {
+    let spec = spec();
+    let mut in_spec = BTreeSet::new();
+    for (path, item) in spec["paths"].as_object().expect("the spec has paths") {
+        for (method, operation) in item.as_object().expect("a path is an object") {
+            if ["get", "post", "put", "patch", "delete"].contains(&method.as_str()) {
+                let id = operation["operationId"].as_str().expect("an operation has an id").to_owned();
+                let path = path.strip_prefix("/v1").expect("every path starts with /v1").to_owned();
+                in_spec.insert((id, method.to_uppercase(), path));
+            }
+        }
+    }
+    let plain = |(id, method, path, _, _): &(&str, &str, &str, &str, &[&str])| {
+        ((*id).to_owned(), (*method).to_owned(), (*path).to_owned())
+    };
+    let in_sdk: BTreeSet<_> = OPERATIONS.iter().map(plain).collect();
+    assert_eq!(in_sdk.len(), OPERATIONS.len(), "OPERATIONS lists an operation twice");
+    let ahead: Vec<_> = in_spec.difference(&in_sdk).collect();
+    let behind: Vec<_> = in_sdk.difference(&in_spec).collect();
+    assert!(ahead.is_empty(), "in openapi/v1.json but not in the SDK; run scripts/generate.py: {ahead:?}");
+    assert!(behind.is_empty(), "in the SDK but not in openapi/v1.json; run scripts/generate.py: {behind:?}");
+
+    let row = |id: &str, method: &str, path: &str, name: String, also: Vec<String>| {
+        (id.to_owned(), method.to_owned(), path.to_owned(), name, also)
+    };
+    let names = read("names.json");
+    let rows = names.as_array().expect("names.json is a list").iter();
+    let in_names: BTreeSet<_> = rows
+        .map(|entry| {
+            let text = |key: &str| entry[key].as_str().unwrap_or_else(|| panic!("a names.json row has no `{key}`"));
+            let also = entry["also"].as_array().expect("`also` is a list").iter().filter_map(Value::as_str);
+            let name = format!("{}.{}", text("resource"), text("method"));
+            row(text("operation_id"), text("http_method"), text("path"), name, also.map(str::to_owned).collect())
+        })
+        .collect();
+    let in_sdk: BTreeSet<_> = OPERATIONS
+        .iter()
+        .map(|(id, method, path, name, also)| {
+            row(id, method, path, (*name).to_owned(), also.iter().map(|name| (*name).to_owned()).collect())
+        })
+        .collect();
+    let ahead: Vec<_> = in_names.difference(&in_sdk).collect();
+    let behind: Vec<_> = in_sdk.difference(&in_names).collect();
+    assert!(ahead.is_empty(), "in names.json but not in the SDK; run scripts/generate.py: {ahead:?}");
+    assert!(behind.is_empty(), "in the SDK but not in names.json; run scripts/generate.py: {behind:?}");
+}
+
+/// The name without its case and its `_`: `dailyRows` and `daily_rows` are the same.
+fn folded(name: &str) -> String {
+    name.chars().filter(|c| *c != '_').flat_map(char::to_lowercase).collect()
+}
+
+/// Every `pub fn` of every `impl Resource<'_>` block in these sources, by resource.
+fn methods_in(sources: &[&str]) -> BTreeMap<String, BTreeSet<String>> {
+    let mut methods: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for source in sources {
+        let mut resource = None;
+        for line in source.lines() {
+            if let Some(header) = line.strip_prefix("impl") {
+                let name = header.trim_start_matches("<'a>").trim_start();
+                resource = name.split_once('<').map(|(name, _)| folded(name));
+            } else if line.starts_with('}') {
+                resource = None;
+            } else if let Some(resource) = &resource {
+                let declared = line.trim_start().strip_prefix("pub ").map(|rest| rest.trim_start_matches("async "));
+                let name =
+                    declared.and_then(|rest| rest.strip_prefix("fn ")).and_then(|rest| rest.split(['(', '<']).next());
+                if let Some(name) = name {
+                    methods.entry(resource.clone()).or_default().insert(folded(name));
+                }
+            }
+        }
+    }
+    methods
+}
+
+/// names.json has the PHP SDK's names; the only one Rust cannot use is the keyword `move`.
+#[test]
+fn every_named_method_is_written() {
+    let methods = methods_in(&[
+        include_str!("../generated/resources.rs"),
+        include_str!("../uploads.rs"),
+        include_str!("../exports.rs"),
+        include_str!("../operations.rs"),
+        include_str!("../extras.rs"),
+    ]);
+    let mut missing = Vec::new();
+    for (id, _, _, name, also) in OPERATIONS {
+        for name in std::iter::once(name).chain(also.iter()) {
+            let (resource, method) = name.split_once('.').expect("a name is resource.method");
+            let method = if method == "move" { "move_to" } else { method };
+            if !methods.get(&folded(resource)).is_some_and(|written| written.contains(&folded(method))) {
+                missing.push(format!("{name} ({id})"));
+            }
+        }
+    }
+    assert!(missing.is_empty(), "named in names.json but not written: {missing:?}");
+}
+
+#[test]
+fn every_property_of_every_schema_is_read() {
+    let spec = spec();
+    let mut differences = Vec::new();
+    for (name, read, _) in MODELS {
+        let schema = schemas(&spec).get(*name).unwrap_or_else(|| panic!("MODELS names {name}, which the spec has not"));
+        // What a model reads from the document's `meta` belongs to an operation, not to the schema.
+        let read = read.iter().filter(|key| !key.starts_with("meta."));
+        let read: BTreeSet<String> = read.map(|key| (*key).to_owned()).collect();
+        let wanted = wire_names(schema);
+        for key in wanted.difference(&read) {
+            differences.push(format!("{name}: the spec has `{key}`, the model does not read it"));
+        }
+        for key in read.difference(&wanted) {
+            differences.push(format!("{name}: the model reads `{key}`, the spec has not got it"));
+        }
+    }
+    assert!(differences.is_empty(), "run scripts/generate.py:\n{}", differences.join("\n"));
+}
+
+/// Every schema a 2xx answer carries in `data` has a model.
+#[test]
+fn every_resource_an_answer_carries_has_a_model() {
+    let spec = spec();
+    let known: BTreeSet<&str> = MODELS.iter().map(|(name, _, _)| *name).collect();
+    let mut missing = BTreeSet::new();
+    for item in spec["paths"].as_object().expect("the spec has paths").values() {
+        for operation in item.as_object().expect("a path is an object").values() {
+            let answers = operation.get("responses").and_then(Value::as_object).into_iter().flatten();
+            for (_, answer) in answers.filter(|(status, _)| status.starts_with('2')) {
+                for (_, body) in answer.get("content").and_then(Value::as_object).into_iter().flatten() {
+                    let data = &body["schema"]["properties"]["data"];
+                    let reference = data.get("$ref").or_else(|| data["items"].get("$ref")).and_then(Value::as_str);
+                    if let Some(name) = reference.and_then(|reference| reference.rsplit('/').next()) {
+                        if !known.contains(name) {
+                            missing.insert(name.to_owned());
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(missing.is_empty(), "answers carry these schemas, but no model reads them: {missing:?}");
+}
+
+#[test]
+fn every_model_reads_a_sample_of_its_schema() {
+    let spec = spec();
+    let schemas = schemas(&spec);
+    let mut failures = Vec::new();
+    for (name, _, decode) in MODELS {
+        let whole = sample(&schemas[*name], schemas, Fill::ByType);
+        if let Err(error) = decode(&whole) {
+            failures.push(format!("{name}: a full sample is refused at `{}`: {whole}", error.field));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn a_required_field_left_out_or_null_is_a_missing_field_naming_it() {
+    let spec = spec();
+    let schemas = schemas(&spec);
+    let mut failures = Vec::new();
+    let mut checked = 0;
+    for (name, _, decode) in MODELS {
+        let schema = &schemas[*name];
+        let whole = sample(schema, schemas, Fill::ByType);
+        // A resource's fields are its `id` and its attributes; a plain object's are its properties.
+        let resource = is_resource(schema);
+        let (owner, inside) =
+            if resource { (&schema["properties"]["attributes"], Some("attributes")) } else { (schema, None) };
+        let always_sent = |key: &&str| {
+            let property = &owner["properties"][*key];
+            !nullable(property) && (resource || !is_type_tag(key, property))
+        };
+        let mut fields: Vec<(&str, Option<&str>)> =
+            required(owner).into_iter().filter(always_sent).map(|key| (key, inside)).collect();
+        if resource {
+            fields.push(("id", None));
+        }
+        for (key, inside) in fields {
+            for null in [false, true] {
+                let mut broken = whole.clone();
+                let holder = match inside {
+                    Some(inside) => &mut broken[inside],
+                    None => &mut broken,
+                };
+                let holder = holder.as_object_mut().expect("a sample is an object");
+                if null {
+                    holder.insert(key.to_owned(), Value::Null);
+                } else {
+                    holder.remove(key);
+                }
+                checked += 1;
+                let how = if null { "null" } else { "left out" };
+                match decode(&broken) {
+                    Err(error) if error.missing && error.field == key => {}
+                    Err(error) => {
+                        let (field, missing) = (error.field, error.missing);
+                        failures.push(format!("{name}: `{key}` {how} is reported as `{field}` (missing: {missing})"));
+                    }
+                    Ok(_) => failures.push(format!("{name}: `{key}` {how} is accepted")),
+                }
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    assert!(checked > 0, "no required field was checked");
+}
+
+/// The spec's own examples have signed URLs in them; a model's `Debug` must not print
+/// the signature.
+#[test]
+fn no_model_prints_the_signature_of_a_presigned_url() {
+    let spec = spec();
+    let schemas = schemas(&spec);
+    let mut signed = 0;
+    for (name, _, decode) in MODELS {
+        let whole = sample(&schemas[*name], schemas, Fill::ByExample);
+        signed += usize::from(whole.to_string().contains("X-Amz-Signature"));
+        let shown = decode(&whole);
+        let shown =
+            shown.unwrap_or_else(|error| panic!("{name}: the spec's examples are refused at `{}`", error.field));
+        assert!(!shown.contains("X-Amz-Signature"), "{name} prints a signature in Debug: {shown}");
+    }
+    assert!(signed > 0, "no example of the spec has a signed URL any more; this test checks nothing");
+}
+
+#[test]
+fn the_error_kinds_are_the_codes_of_the_spec() {
+    let spec = spec();
+    let codes = &schemas(&spec)["ApiError"]["properties"]["errors"]["items"]["properties"]["code"]["enum"];
+    let codes = codes.as_array().expect("ApiError has a code enum");
+    let in_spec: BTreeSet<&str> = codes.iter().filter_map(Value::as_str).collect();
+    let in_sdk: BTreeSet<&str> = ApiErrorKind::ALL.iter().map(|(code, _)| *code).collect();
+    assert_eq!(in_sdk, in_spec);
+    assert_eq!(ApiErrorKind::ALL.len(), in_spec.len(), "a code is listed twice");
+    for (code, kind) in ApiErrorKind::ALL {
+        assert_eq!(kind.as_str(), *code);
+        assert!(kind.category().is_some(), "{code} has no category of its own");
+    }
+    assert_eq!(ApiErrorKind::Unknown.as_str(), "unknown");
+    assert_eq!(ApiErrorKind::Unknown.category(), None);
+}

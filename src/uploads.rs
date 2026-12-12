@@ -1,0 +1,283 @@
+//! Uploading a file in parts: Videos and extra audio tracks.
+
+use crate::generated::models::{AudioTrack, OperationCost, UploadSession, Video};
+use crate::generated::resources::{AudioTracks, Uploads};
+use crate::http::{ApiRequest, BoxFuture, StorageJob};
+use crate::wire::enc;
+use crate::{Client, Error, Flow};
+use serde_json::{json, Map, Value};
+use std::collections::BTreeMap;
+use std::future::IntoFuture;
+use std::path::{Path, PathBuf};
+use tokio::io::{AsyncReadExt, AsyncSeekExt};
+
+/// How far an upload has come, given to the progress callback after each part.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct UploadProgress {
+    /// Bytes that are in storage, parts from an earlier run included.
+    pub bytes_uploaded: u64,
+    /// The file's size.
+    pub total_bytes: u64,
+    /// Parts that are in storage.
+    pub parts_completed: u64,
+    /// Parts the file has.
+    pub total_parts: u64,
+}
+
+/// What an upload ended with.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct UploadResult {
+    /// False when the progress callback paused the upload; resume it with
+    /// [`Uploads::resume`] and [`session_id`](Self::session_id).
+    pub complete: bool,
+    /// The Upload Session's id.
+    pub session_id: String,
+    /// The Video, once the upload is complete.
+    pub video: Option<Video>,
+}
+
+impl UploadResult {
+    /// The Video's id, once the upload is complete.
+    pub fn video_id(&self) -> Option<&str> {
+        self.video.as_ref().map(|video| video.id.as_str())
+    }
+}
+
+type OnProgress<'a> = Box<dyn FnMut(UploadProgress) -> Flow + Send + 'a>;
+
+/// An upload about to start; made by [`Uploads::start`] and [`Uploads::resume`].
+/// Set what you need, then `.await` it.
+#[must_use = "an upload does nothing until it is awaited"]
+pub struct Upload<'a> {
+    client: &'a Client,
+    file: PathBuf,
+    resume: Option<String>,
+    content_type: Option<String>,
+    source_metadata: Map<String, Value>,
+    folder_id: Option<i64>,
+    on_progress: Option<OnProgress<'a>>,
+}
+
+impl std::fmt::Debug for Upload<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Upload").field("file", &self.file).field("resume", &self.resume).finish_non_exhaustive()
+    }
+}
+
+impl<'a> Upload<'a> {
+    /// The file's content type, for a file whose ending does not say it. Ignored
+    /// when resuming: the Upload Session already has one.
+    pub fn content_type(mut self, content_type: impl Into<String>) -> Self {
+        self.content_type = Some(content_type.into());
+        self
+    }
+
+    /// What you know about the file, sent when the upload is finalized:
+    /// `duration_seconds`, `resolution_width`, `resolution_height` and any other key.
+    pub fn source_metadata(mut self, source_metadata: Map<String, Value>) -> Self {
+        self.source_metadata = source_metadata;
+        self
+    }
+
+    /// The Folder to file the new Video in.
+    pub fn folder_id(mut self, folder_id: i64) -> Self {
+        self.folder_id = Some(folder_id);
+        self
+    }
+
+    /// Called after each part. Return [`Flow::Pause`] to stop after this part; the
+    /// result then has `complete: false`.
+    pub fn on_progress(mut self, on_progress: impl FnMut(UploadProgress) -> Flow + Send + 'a) -> Self {
+        self.on_progress = Some(Box::new(on_progress));
+        self
+    }
+
+    async fn run(mut self) -> Result<UploadResult, Error> {
+        let client = &self.client.traced();
+        let size = file_size(&self.file).await?;
+        let session: UploadSession = match &self.resume {
+            Some(id) => client.send(ApiRequest::new("POST", format!("/uploads/{}/resume", enc(id)))).await?.one()?,
+            None => {
+                let body = create_body(&self.file, size, self.content_type.as_deref(), VIDEO_TYPES)?;
+                client.send(ApiRequest::new("POST", "/uploads".to_owned()).json(body)).await?.one()?
+            }
+        };
+        let Some(parts) = send_parts(client, &self.file, size, &session, self.on_progress.as_mut()).await? else {
+            return Ok(UploadResult { complete: false, session_id: session.id, video: None });
+        };
+        // The three keys the API reads are always sent, so "not known" is a clear null.
+        let mut source_metadata = Map::new();
+        for key in ["duration_seconds", "resolution_width", "resolution_height"] {
+            source_metadata.insert(key.to_owned(), Value::Null);
+        }
+        source_metadata.extend(self.source_metadata);
+        let mut body = json!({ "parts": parts, "source_metadata": source_metadata });
+        if let Some(folder_id) = self.folder_id {
+            body["folder_id"] = json!(folder_id);
+        }
+        let path = format!("/uploads/{}/finalize", enc(&session.id));
+        let video = client.send(ApiRequest::new("POST", path).json(body)).await?.one()?;
+        Ok(UploadResult { complete: true, session_id: session.id, video: Some(video) })
+    }
+}
+
+impl<'a> IntoFuture for Upload<'a> {
+    type Output = Result<UploadResult, Error>;
+    type IntoFuture = BoxFuture<'a, Self::Output>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(self.run())
+    }
+}
+
+impl<'a> Uploads<'a> {
+    /// Uploads a file as a new Video: creates the Upload Session, sends the parts one
+    /// at a time and finalizes it.
+    ///
+    /// ```no_run
+    /// # async fn run(lakeview: lakeview::Client) -> Result<(), lakeview::Error> {
+    /// let upload = lakeview.uploads().start("talk.mp4").await?;
+    /// println!("{:?}", upload.video_id());
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn start(&self, file: impl AsRef<Path>) -> Upload<'a> {
+        Upload {
+            client: self.client,
+            file: file.as_ref().to_owned(),
+            resume: None,
+            content_type: None,
+            source_metadata: Map::new(),
+            folder_id: None,
+            on_progress: None,
+        }
+    }
+
+    /// Goes on with a paused or interrupted upload of the same file: only the parts
+    /// the API does not have yet are sent.
+    pub fn resume(&self, upload_session_id: impl Into<String>, file: impl AsRef<Path>) -> Upload<'a> {
+        Upload { resume: Some(upload_session_id.into()), ..self.start(file) }
+    }
+
+    /// What uploading this file would cost, without starting an upload.
+    pub async fn preview(&self, file: impl AsRef<Path>, content_type: Option<&str>) -> Result<OperationCost, Error> {
+        let size = file_size(file.as_ref()).await?;
+        let body = create_body(file.as_ref(), size, content_type, VIDEO_TYPES)?;
+        self.client.send(ApiRequest::new("POST", "/uploads".to_owned()).json(body).dry_run()).await?.cost()
+    }
+}
+
+impl AudioTracks<'_> {
+    /// Uploads an audio file as an extra audio track of a Video. `duration_seconds`
+    /// is the audio's length as you know it.
+    pub async fn upload(
+        &self,
+        video_id: &str,
+        file: impl AsRef<Path>,
+        duration_seconds: i64,
+    ) -> Result<AudioTrack, Error> {
+        let file = file.as_ref();
+        let client = &self.client.traced();
+        let size = file_size(file).await?;
+        let base = format!("/videos/{}/audio-track-uploads", enc(video_id));
+        let body = create_body(file, size, None, AUDIO_TYPES)?;
+        let session: UploadSession = client.send(ApiRequest::new("POST", base.clone()).json(body)).await?.one()?;
+        let parts = send_parts(client, file, size, &session, None).await?.unwrap_or_default();
+        let body = json!({ "parts": parts, "declared_duration_seconds": duration_seconds });
+        client.send(ApiRequest::new("POST", format!("{base}/{}/finalize", enc(&session.id))).json(body)).await?.one()
+    }
+}
+
+const VIDEO_TYPES: &[(&str, &str)] = &[
+    ("mp4", "video/mp4"),
+    ("webm", "video/webm"),
+    ("mov", "video/quicktime"),
+    ("qt", "video/quicktime"),
+    ("mkv", "video/x-matroska"),
+    ("ts", "video/mp2t"),
+];
+
+const AUDIO_TYPES: &[(&str, &str)] = &[("aac", "audio/aac"), ("mp3", "audio/mpeg"), ("wav", "audio/wav")];
+
+fn invalid(message: String) -> Error {
+    Error::InvalidArgument(message)
+}
+
+/// The file's size. A missing or empty file is the caller's mistake, found before
+/// anything is sent.
+async fn file_size(file: &Path) -> Result<u64, Error> {
+    match tokio::fs::metadata(file).await {
+        Ok(found) if found.is_file() && found.len() > 0 => Ok(found.len()),
+        Ok(found) if found.is_file() => Err(invalid(format!("{} is empty", file.display()))),
+        _ => Err(invalid(format!("{} is not a file that can be read", file.display()))),
+    }
+}
+
+fn create_body(file: &Path, size: u64, content_type: Option<&str>, known: &[(&str, &str)]) -> Result<Value, Error> {
+    let name = file.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+    let content_type = match content_type {
+        Some(given) => given.to_owned(),
+        None => {
+            let ending =
+                file.extension().map(|ending| ending.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+            let found = known.iter().find(|(known, _)| *known == ending);
+            found
+                .map(|(_, kind)| (*kind).to_owned())
+                .ok_or_else(|| invalid(format!("no content type is known for the ending of {name}; pass one")))?
+        }
+    };
+    Ok(json!({ "file_name": name, "file_size": size, "content_type": content_type }))
+}
+
+/// Sends the parts the session still misses, in the order the API lists them, and
+/// returns every part for the finalize call. `None` when the callback paused.
+async fn send_parts(
+    client: &Client,
+    file: &Path,
+    size: u64,
+    session: &UploadSession,
+    mut on_progress: Option<&mut OnProgress<'_>>,
+) -> Result<Option<Vec<Value>>, Error> {
+    if u64::try_from(session.file_size).ok() != Some(size) {
+        return Err(invalid(format!(
+            "{} has {size} bytes, but the Upload Session is for a file of {}",
+            file.display(),
+            session.file_size
+        )));
+    }
+    let part_size = u64::try_from(session.part_size).ok().filter(|size| *size > 0);
+    let part_size = part_size.ok_or(Error::InvalidField { field: "part_size".to_owned(), status: 200 })?;
+    let length_of =
+        |number: u64| part_size.min(size.saturating_sub((number.saturating_sub(1)).saturating_mul(part_size)));
+    let mut etags: BTreeMap<u64, String> = BTreeMap::new();
+    for done in session.completed_parts.iter().flatten() {
+        etags.insert(u64::try_from(done.part_number).unwrap_or_default(), done.etag.clone());
+    }
+    let mut uploaded: u64 = etags.keys().map(|number| length_of(*number)).sum();
+    let total_parts = u64::try_from(session.total_parts).unwrap_or_default();
+    let mut source = tokio::fs::File::open(file).await?;
+    for part in session.presigned_urls.iter().flatten() {
+        let number = u64::try_from(part.part_number).unwrap_or_default();
+        let mut bytes = vec![0u8; length_of(number) as usize];
+        source.seek(std::io::SeekFrom::Start((number.saturating_sub(1)) * part_size)).await?;
+        source.read_exact(&mut bytes).await?;
+        let done = client.connection.storage(part.url.expose(), StorageJob::Put(&bytes)).await?;
+        // Kept exactly as storage sent it, quotes included: the API compares it as is.
+        etags.insert(number, done.etag.unwrap_or_default());
+        uploaded += bytes.len() as u64;
+        let progress = UploadProgress {
+            bytes_uploaded: uploaded,
+            total_bytes: size,
+            parts_completed: etags.len() as u64,
+            total_parts,
+        };
+        if let Some(callback) = on_progress.as_mut() {
+            if callback(progress) == Flow::Pause {
+                return Ok(None);
+            }
+        }
+    }
+    Ok(Some(etags.into_iter().map(|(number, etag)| json!({ "part_number": number, "etag": etag })).collect()))
+}
