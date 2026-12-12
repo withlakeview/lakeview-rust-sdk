@@ -1759,7 +1759,7 @@ pub(crate) const OPERATIONS: &[(&str, &str, &str, &str, &[&str])] = &[
         "POST",
         "/videos/{video}/caption-translations",
         "videos.requestCaptionTranslations",
-        &[],
+        &["videos.previewRequestCaptionTranslations"],
     ),
     ("v1.videos.chapters.update", "PUT", "/videos/{video}/chapters", "videos.replaceChapters", &[]),
     ("v1.videos.destroy", "DELETE", "/videos/{video}", "videos.delete", &[]),
@@ -1771,7 +1771,7 @@ pub(crate) const OPERATIONS: &[(&str, &str, &str, &str, &[&str])] = &[
     ("v1.videos.public-link.update", "PUT", "/videos/{video}/public-link", "videos.turnOnPublicLink", &[]),
     ("v1.videos.renditions.index", "GET", "/videos/{video}/renditions", "videos.renditions", &[]),
     ("v1.videos.replaceSource", "POST", "/videos/{video}/replace-source", "videos.replaceSource", &[]),
-    ("v1.videos.reprocess", "POST", "/videos/{video}/reprocess", "videos.reprocess", &[]),
+    ("v1.videos.reprocess", "POST", "/videos/{video}/reprocess", "videos.reprocess", &["videos.previewReprocess"]),
     (
         "v1.videos.retranscribe",
         "POST",
@@ -1779,7 +1779,13 @@ pub(crate) const OPERATIONS: &[(&str, &str, &str, &str, &[&str])] = &[
         "videos.retranscribe",
         &["videos.previewRetranscribe"],
     ),
-    ("v1.videos.retryFailed", "POST", "/videos/{video}/retry-failed", "videos.retryFailed", &[]),
+    (
+        "v1.videos.retryFailed",
+        "POST",
+        "/videos/{video}/retry-failed",
+        "videos.retryFailed",
+        &["videos.previewRetryFailed"],
+    ),
     ("v1.videos.show", "GET", "/videos/{video}", "videos.get", &[]),
     ("v1.videos.store", "POST", "/videos", "videos.create", &[]),
     (
