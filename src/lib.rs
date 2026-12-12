@@ -37,6 +37,11 @@ pub mod models {
 }
 
 /// The request bodies and filters the calls take.
+///
+/// Each starts from the fields the API requires, as the arguments of `new`, and has
+/// one method for each of the others. A field you do not set is left out of the
+/// request. A method that takes an `Option` sends null for `None`, which clears the
+/// field.
 pub mod params {
     pub use crate::generated::params::*;
 }

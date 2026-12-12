@@ -66,6 +66,9 @@ pub struct ExportOutcome {
 
 /// An export download about to start; made by [`Exports::video`] and
 /// [`Exports::library`]. Set what you need, then `.await` it.
+///
+/// Each file is written beside its final place and moved there when complete, so a
+/// failed download leaves no partial file.
 #[must_use = "a download does nothing until it is awaited"]
 pub struct ExportDownload<'a> {
     client: &'a Client,

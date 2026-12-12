@@ -12,12 +12,29 @@ pub const DEFAULT_BASE_URL: &str = "https://withlakeview.com/api/v1";
 ///
 /// ```no_run
 /// # async fn run() -> Result<(), lakeview::Error> {
-/// let lakeview = lakeview::Client::new(std::env::var("LAKEVIEW_API_TOKEN").unwrap_or_default())?;
+/// let token = std::env::var("LAKEVIEW_API_TOKEN").expect("set LAKEVIEW_API_TOKEN to your API token");
+/// let lakeview = lakeview::Client::new(token)?;
 /// let video = lakeview.videos().get("01jq8z5k3v9x2m4n6p8r0t1w3y").await?;
 /// println!("{}", video.title);
 /// # Ok(())
 /// # }
 /// ```
+///
+/// # Retries
+///
+/// A request is sent up to 3 times: again when the server marks the error as
+/// retryable (a 429 or a 5xx when it says nothing), and again when no answer arrives.
+/// The client waits 250 ms before the second try and 500 ms before the third, plus
+/// the time the server asks for, at most 300 seconds. Only the last failure is
+/// returned. Every write sends one idempotency key for all its tries, and two
+/// separate calls never share a key.
+///
+/// # Time limits
+///
+/// The client allows 3 seconds to connect to the API and 8 seconds for its answer.
+/// The upload of one part may take 300 seconds. An export download has no limit on
+/// the whole transfer: it fails, and is tried again, when no byte arrives for 60
+/// seconds.
 #[derive(Clone)]
 pub struct Client {
     pub(crate) connection: Arc<Connection>,
