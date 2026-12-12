@@ -45,6 +45,7 @@ impl UploadResult {
     }
 }
 
+type OnSession<'a> = Box<dyn FnOnce(&str) + Send + 'a>;
 type OnProgress<'a> = Box<dyn FnMut(UploadProgress) -> Flow + Send + 'a>;
 
 /// An upload about to start; made by [`Uploads::start`] and [`Uploads::resume`].
@@ -58,6 +59,7 @@ pub struct Upload<'a> {
     source_metadata: Map<String, Value>,
     folder_id: Option<i64>,
     on_progress: Option<OnProgress<'a>>,
+    on_session: Option<OnSession<'a>>,
 }
 
 impl std::fmt::Debug for Upload<'_> {
@@ -94,6 +96,14 @@ impl<'a> Upload<'a> {
         self
     }
 
+    /// Called once with the Upload Session's id, before the first part is sent. Keep
+    /// the id: when the upload then fails part-way, it is what [`Uploads::resume`] and
+    /// `uploads().cancel` take.
+    pub fn on_session(mut self, on_session: impl FnOnce(&str) + Send + 'a) -> Self {
+        self.on_session = Some(Box::new(on_session));
+        self
+    }
+
     async fn run(mut self) -> Result<UploadResult, Error> {
         let client = &self.client.traced();
         let size = file_size(&self.file).await?;
@@ -104,6 +114,9 @@ impl<'a> Upload<'a> {
                 client.send(ApiRequest::new("POST", "/uploads".to_owned()).json(body)).await?.one()?
             }
         };
+        if let Some(on_session) = self.on_session.take() {
+            on_session(&session.id);
+        }
         let Some(parts) = send_parts(client, &self.file, size, &session, self.on_progress.as_mut()).await? else {
             return Ok(UploadResult { complete: false, session_id: session.id, video: None });
         };
@@ -152,6 +165,7 @@ impl<'a> Uploads<'a> {
             source_metadata: Map::new(),
             folder_id: None,
             on_progress: None,
+            on_session: None,
         }
     }
 

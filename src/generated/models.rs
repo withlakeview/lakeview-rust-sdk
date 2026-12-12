@@ -6146,11 +6146,11 @@ pub struct TestAccount {
     /// Give this link to the person you work for. Opening it before `expires_at` and
     /// signing up or in keeps the account as a Team on the Free plan, Videos and token
     /// included.
-    pub claim_url: String,
+    pub claim_url: crate::Secret,
     /// The MCP server's address. The token works there too.
     pub mcp_url: String,
     /// A ready command that adds the MCP server to Claude Code with this token.
-    pub claude_mcp_add: String,
+    pub claude_mcp_add: crate::Secret,
 }
 
 impl FromWire for TestAccount {

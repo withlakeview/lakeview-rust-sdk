@@ -1,6 +1,7 @@
 //! The tests, and the fake transport and sleep they share.
 
 mod behaviour;
+mod checks;
 mod conformance;
 mod spec;
 

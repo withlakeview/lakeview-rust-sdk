@@ -47,7 +47,8 @@ No account yet? `test_accounts().create()` makes a 12-hour test account and answ
 # async fn run() -> Result<(), lakeview::Error> {
 let account = lakeview::Client::new("")?.test_accounts().create().await?;
 let lakeview = lakeview::Client::new(account.token.expose())?;
-println!("keep the account: {}", account.claim_url);
+// The claim link hands over the account, so it is a secret too: show it on purpose.
+println!("keep the account: {}", account.claim_url.expose());
 # Ok(())
 # }
 ```
@@ -276,6 +277,8 @@ match lakeview.videos().get("01jq8z5k3v9x2m4n6p8r0t1w3y").await {
 `error.is_retryable()` says whether doing the same call again can succeed.
 
 The SDK retries by itself first. A request is tried up to 3 times in all when the server marks the error as retryable (a 429 or a 5xx when the server says nothing), or when no answer arrives. It waits 250 ms before the second try and 500 ms before the third, plus the time the server asks for, at most 300 seconds. Only the last failure is returned. Every write sends one idempotency key for all its tries, so a retry never applies a change twice. Two separate calls never share a key.
+
+An upload that fails part-way can be resumed when you kept its session id: `on_session(|id| ...)` on the upload gives it to you before the first part is sent.
 
 Time limits: 3 seconds to connect to the API and 8 seconds for its answer. A part upload has 300 seconds. An export download has no limit on the whole transfer, so a large file can finish on a slow line; it fails, and is tried again, when no byte arrives for 60 seconds.
 

@@ -260,6 +260,11 @@ pub(crate) fn query_value(value: &impl std::fmt::Display) -> String {
     value.to_string()
 }
 
+/// A boolean query parameter: the API reads `1` and `0`, and refuses `true` and `false`.
+pub(crate) fn query_bool(value: &bool) -> String {
+    if *value { "1" } else { "0" }.to_owned()
+}
+
 /// Percent-encodes a path parameter or a query part: everything but
 /// `A-Z a-z 0-9 - _ . ~`, so an id can never add a path segment or a query.
 pub(crate) fn enc(value: &str) -> String {

@@ -118,7 +118,7 @@ impl LiveStreamsPlaybackQuery {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         if let Some(value) = &self.hls_copy {
-            q.push(("hls_copy".to_owned(), wire::query_value(value)));
+            q.push(("hls_copy".to_owned(), wire::query_bool(value)));
         }
         q
     }
@@ -259,10 +259,10 @@ impl SearchQuery {
             q.push(("per_video_cap".to_owned(), wire::query_value(value)));
         }
         if let Some(value) = &self.relax_dedup {
-            q.push(("relax_dedup".to_owned(), wire::query_value(value)));
+            q.push(("relax_dedup".to_owned(), wire::query_bool(value)));
         }
         if let Some(value) = &self.relax_cap {
-            q.push(("relax_cap".to_owned(), wire::query_value(value)));
+            q.push(("relax_cap".to_owned(), wire::query_bool(value)));
         }
         q
     }

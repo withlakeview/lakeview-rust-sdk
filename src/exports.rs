@@ -231,7 +231,13 @@ impl<'a> Exports<'a> {
 fn is_safe_key(key: &str) -> bool {
     let bytes = key.as_bytes();
     let drive = bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':';
-    !key.is_empty() && !key.starts_with(['/', '\\']) && !drive && !key.split(['/', '\\']).any(|segment| segment == "..")
+    // On Windows a later segment such as `C:x` would replace the whole path when joined.
+    let colon = cfg!(windows) && key.contains(':');
+    !key.is_empty()
+        && !key.starts_with(['/', '\\'])
+        && !drive
+        && !colon
+        && !key.split(['/', '\\']).any(|segment| segment == "..")
 }
 
 /// Downloads one file to `destination/key`. It is written beside its final place

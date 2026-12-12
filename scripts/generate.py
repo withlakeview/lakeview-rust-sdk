@@ -50,7 +50,8 @@ FIELD_TYPES = {
 
 # Fields that hold a credential: `Debug` must not print them.
 SECRET = re.compile(r"(^|_)(secret|stream_key|token|api_key|plain_text_token|password|signing_secret)$")
-SECRET_FIELDS = {("TestAccount", "key")}
+# `claude_mcp_add` is a command line with the token in it, and `claim_url` hands over the account.
+SECRET_FIELDS = {("TestAccount", "claude_mcp_add"), ("TestAccount", "claim_url")}
 # Fields that hold a presigned URL: `Debug` must not print its query string. A field
 # whose example in the spec carries a signature is one too.
 PRESIGNED_OWNERS = re.compile(r"^UploadSessionPresignedUrl$")
@@ -473,7 +474,9 @@ class Gen:
             elif f["form"] == "flag":
                 push = f"if {'*value' if not f['required'] else 'self.' + key} {{ q.push(({json.dumps(f['wire'])}.to_owned(), \"true\".to_owned())); }}"
             else:
-                push = f"q.push(({json.dumps(f['wire'])}.to_owned(), wire::query_value({value})));"
+                # The API's boolean rule takes `1` and `0` in a query string, not `true` and `false`.
+                call = "query_bool" if f["base"] == "bool" else "query_value"
+                push = f"q.push(({json.dumps(f['wire'])}.to_owned(), wire::{call}({value})));"
             if f["required"]:
                 lines.append(f"        {push}\n")
             else:

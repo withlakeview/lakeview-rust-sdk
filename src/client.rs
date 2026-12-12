@@ -55,7 +55,7 @@ impl Client {
 
     /// A client whose requests all carry this `X-Trace-Id`, so one action can be
     /// followed across your logs and Lakeview's. Lakeview uses the id when it is a
-    /// ULID. A blank id is the same as none.
+    /// ULID. An id that is blank, or has a space or a character outside ASCII, is the same as none.
     ///
     /// Without one, each call gets a fresh ULID; either way the id of a failed
     /// request is in [`Error::trace_id`].
@@ -68,7 +68,8 @@ impl Client {
     /// ```
     #[must_use]
     pub fn with_trace_id(&self, trace_id: impl Into<String>) -> Self {
-        let trace_id = Some(trace_id.into()).filter(|id| !id.trim().is_empty());
+        // An id that cannot be a header value is treated as none, like a blank one.
+        let trace_id = Some(trace_id.into()).filter(|id| !id.is_empty() && id.chars().all(|c| c.is_ascii_graphic()));
         Self { connection: self.connection.clone(), trace_id }
     }
 
@@ -112,11 +113,21 @@ impl ClientBuilder {
         self
     }
 
-    /// Builds the client. Fails when the HTTP client cannot start, or when the
-    /// address is not an `http` or `https` URL.
+    /// Builds the client. Fails when the HTTP client cannot start, when the address is
+    /// not an `http` or `https` URL, or when the token cannot be sent in a header.
     pub fn build(self) -> Result<Client, Error> {
         if !self.base_url.starts_with("https://") && !self.base_url.starts_with("http://") {
             return Err(Error::InvalidArgument("the API address must start with https:// or http://".to_owned()));
+        }
+        if reqwest::Url::parse(&self.base_url).is_err() {
+            return Err(Error::InvalidArgument("the API address is not a URL".to_owned()));
+        }
+        // Found here, not on the first request, where it would look like a network failure.
+        // A line break left over from reading a token file is the usual cause.
+        if !self.token.expose().chars().all(|c| c.is_ascii_graphic()) {
+            return Err(Error::InvalidArgument(
+                "the API token has a space, a line break or a character that cannot be sent in a header".to_owned(),
+            ));
         }
         Ok(Client::assemble(self.base_url, self.token, Box::new(ReqwestTransport::new()?), Box::new(TokioSleeper)))
     }
