@@ -2,20 +2,22 @@
 
 All notable changes to this crate are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org). While the version is 0.x, a breaking change raises the minor version.
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2026-12-12
 
 ### Added
 
 - A client for every operation of version 1 of the Lakeview API, with typed request bodies, filters and results. The API address can be set; the default is `https://withlakeview.com/api/v1`.
 - Lists as streams (`ListStream`), with `next()` and `all()`. Cursor lists are read page by page, page-numbered lists whole before the first item.
 - Uploads in parts with progress, pause and resume; an upload cost preview; audio track uploads.
-- `operations().wait()` and `operations().track(id).max_polls(n)` to wait for an Operation.
-- Export downloads for one Video or the whole library, with progress.
+- `operations().wait()` and `operations().track(id).max_polls(n)` to wait for an Operation. A limit of 0 polls is refused.
+- Export downloads for one Video or the whole library, with progress. A download that fails or is dropped half way leaves no partial file.
 - `webhooks::verify_signature` to check a webhook delivery without a web framework.
-- One `Error` enum with `ApiErrorKind` for the API's error codes, and `is_retryable()`.
-- Retries: up to 3 tries, 250 ms and 500 ms apart plus the wait the server asks for, with one idempotency key across the tries of a write.
-- An `X-Trace-Id` on every API request: your own through `Client::with_trace_id`, or a fresh ULID per call. A failed request's id is in `Error::trace_id()` and in the error's message.
+- One `Error` enum with `ApiErrorKind` for the API's error codes, and `is_retryable()`. The enum, its variants with fields and every struct you only read can gain members in a later version.
+- An id that is empty, `.` or `..` is refused before a request is sent.
+- A Folder's id is a `String` wherever it is read or sent, so one read from an answer goes into the next call as it is.
+- Retries: up to 3 tries, 250 ms and 500 ms apart plus the wait the server asks for, with one idempotency key across the tries of a write. `live_streams().reserve_with_idempotency_key` and `screenings().create_with_idempotency_key` send your own key.
+- An `X-Trace-Id` on every API request: your own through `Client::with_trace_id`, which must be a ULID, or a fresh ULID per call. A failed request's id is in `Error::trace_id()` and in the error's message.
 - `videos().get_with_include` and `folders().get_with_include` to load related records, typed.
 - Time limits: 3 s to connect and 8 s for an API answer; 300 s for a part upload; an export download fails after 60 s without a byte, with no limit on the whole transfer.
-- `Secret` and `PresignedUrl`, which hide their values in `Debug` output.
+- `Secret` and `PresignedUrl`, which hide their values in `Debug` output. Credentials, presigned URLs and playback addresses that carry a viewer's token are read as one of the two.
 - `test_accounts().create()` for a 12-hour test account.

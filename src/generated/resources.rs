@@ -665,6 +665,30 @@ impl LiveStreams<'_> {
     pub async fn reserve(&self, body: &ReserveLiveStream) -> Result<LiveStreamCredential, Error> {
         self.client.send(ApiRequest::new("POST", "/live-streams".to_owned()).json(body.to_wire())).await?.one()
     }
+
+    /// Reserve an encoder Live Stream
+    ///
+    /// Checks that your plan allows the stream and that there is capacity for it, then creates a
+    /// stream key and returns the ingest credentials. This is the only response that shows the
+    /// stream key. No capacity is a 503, a plan that doesn't allow it is a 402, and too many
+    /// streams at once is a 409. The dashboard returns the same statuses.
+    ///
+    /// Sends your own idempotency key in place of a fresh one. A second call with the same key
+    /// and the same body changes nothing more and gets the first call's answer.
+    pub async fn reserve_with_idempotency_key(
+        &self,
+        body: &ReserveLiveStream,
+        idempotency_key: &str,
+    ) -> Result<LiveStreamCredential, Error> {
+        self.client
+            .send(
+                ApiRequest::new("POST", "/live-streams".to_owned())
+                    .json(body.to_wire())
+                    .idempotency_key(idempotency_key),
+            )
+            .await?
+            .one()
+    }
 }
 
 /// The `operations` calls, from [`Client::operations`].
@@ -772,6 +796,28 @@ impl Screenings<'_> {
     /// The Pro plan keeps one looping Screening scheduled or playing at a time.
     pub async fn create(&self, body: &CreateScreening) -> Result<Screening, Error> {
         self.client.send(ApiRequest::new("POST", "/screenings".to_owned()).json(body.to_wire())).await?.one()
+    }
+
+    /// Create a Screening
+    ///
+    /// Plays your stored Videos on the server clock with the regular player, so nobody streams. A
+    /// premiere plays one Video (`video_id`) at `starts_at`; with no `starts_at` it plays now. A 24/7
+    /// channel plays a list (`items`) and `loops`. Each Video must be ready to play and have a length.
+    /// The Pro plan keeps one looping Screening scheduled or playing at a time.
+    ///
+    /// Sends your own idempotency key in place of a fresh one. A second call with the same key
+    /// and the same body changes nothing more and gets the first call's answer.
+    pub async fn create_with_idempotency_key(
+        &self,
+        body: &CreateScreening,
+        idempotency_key: &str,
+    ) -> Result<Screening, Error> {
+        self.client
+            .send(
+                ApiRequest::new("POST", "/screenings".to_owned()).json(body.to_wire()).idempotency_key(idempotency_key),
+            )
+            .await?
+            .one()
     }
 
     /// Update a Screening

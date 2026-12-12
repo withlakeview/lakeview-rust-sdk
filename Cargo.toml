@@ -38,5 +38,9 @@ tokio = { version = "1.40", features = ["macros", "rt-multi-thread", "net"] }
 futures-util = { version = "0.3", default-features = false }
 tempfile = "3"
 
+# `repo_tests` is set by .cargo/config.toml in the repository; see src/lib.rs.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(repo_tests)"] }
+
 [package.metadata.docs.rs]
 all-features = true

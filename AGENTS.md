@@ -6,12 +6,12 @@ The Rust SDK for Lakeview's `/api/v1`: the crate `lakeview`, async on reqwest wi
 
 - `src/generated/` is written by `python3 scripts/generate.py` from `openapi/v1.json` and `names.json`. Never edit it by hand: change the script or its inputs and run it again. `python3 scripts/generate.py --check` fails when the files on disk differ from what the script writes.
 - The rest of `src/` is written by hand: the client, sending and retries, lists, uploads, operation waiting, exports, errors, webhook checks, secrets.
-- `src/tests/` holds the tests, among them the runner for the conformance cases.
+- `src/tests/` holds the tests, among them the runner for the conformance cases. They are compiled only with the `repo_tests` setting that `.cargo/config.toml` passes to the compiler, because the published crate has neither the tests nor the files they read. A `RUSTFLAGS` in the environment replaces that setting; the gate fails when none of these tests ran.
 - `openapi/v1.json`, `names.json` and `conformance/` are copies from the hub repo, `lakeview-sdks`. They arrive with `../lakeview-sdks/sync.sh <this checkout>`. Never edit the copies. A case or name you think is wrong is reported to the coordinator and fixed in the hub.
 
 ## Checks
 
-- `bash scripts/gate.sh` runs everything and stops at the first failure: the hub copies are in step (skipped with a note when `../lakeview-sdks` is not there), the generated code is in step, no GitHub Actions workflow exists, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo doc` with warnings denied, `cargo test` on stable, `cargo +1.85 test` for the declared minimum Rust version, `cargo package`, and a check that the package holds only `src/` without `src/tests/`, `README.md`, `CHANGELOG.md`, `LICENSE` and the Cargo files.
+- `bash scripts/gate.sh` runs everything and stops at the first failure: the hub copies are in step (skipped with a note when `../lakeview-sdks` is not there), the generated code is in step, no GitHub Actions workflow exists, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo doc` with warnings denied, `cargo test` on stable, `cargo +1.85 test` for the declared minimum Rust version, `cargo package`, a check that the package holds only `src/` without `src/tests/`, `README.md`, `CHANGELOG.md`, `LICENSE` and the Cargo files, and `cargo test` on the package unpacked outside the repo.
 - `lefthook install` installs the hooks: a conventional subject and no `Co-Authored-By` on commit; before a push the gate, then `scripts/signoff-after-push.sh`, which posts the `signoff/tests` and `signoff/lint` statuses once the pushed commit lands.
 - No GitHub Actions. Every check runs in the pre-push gate.
 

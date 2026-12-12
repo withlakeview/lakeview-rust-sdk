@@ -7,7 +7,8 @@ use std::fmt;
 
 /// The error of every call in this crate.
 ///
-/// Match on the variant to tell the kinds apart; for an error answer of the API,
+/// Match on the variant to tell the kinds apart. A variant with fields can gain more
+/// in a later version, so a pattern that names fields ends in `..`; for an error answer of the API,
 /// match on [`ApiError::kind`]:
 ///
 /// ```
@@ -29,6 +30,7 @@ pub enum Error {
 
     /// A successful answer left out, or sent as null, a field the API always sends.
     #[error("the API's answer (HTTP {status}) has no `{field}`, a field it always sends")]
+    #[non_exhaustive]
     MissingField {
         /// The field's name, without its parents.
         field: String,
@@ -38,6 +40,7 @@ pub enum Error {
 
     /// A successful answer has a field of another type than the API documents.
     #[error("the API's answer (HTTP {status}) has a `{field}` of an unexpected type")]
+    #[non_exhaustive]
     InvalidField {
         /// The field's name, without its parents.
         field: String,
@@ -48,6 +51,7 @@ pub enum Error {
     /// A list could not be read whole, because it changed while it was read or the
     /// API's paging did not add up.
     #[error("the list could not be read whole: {message}")]
+    #[non_exhaustive]
     ListPaging {
         /// What went wrong.
         message: String,
@@ -57,6 +61,7 @@ pub enum Error {
 
     /// No answer arrived from the API on any try.
     #[error("no answer from the API: {message}{}", .trace_id.as_ref().map(|id| format!(" (trace id {id})")).unwrap_or_default())]
+    #[non_exhaustive]
     Transport {
         /// What the HTTP client reported, without the request's URL or headers.
         message: String,
@@ -66,6 +71,7 @@ pub enum Error {
 
     /// A waited Operation or Export ended `failed` or `cancelled`.
     #[error("{operation_type} {operation_id} ended {status}{}", .error_reason.as_ref().map(|r| format!(": {r}")).unwrap_or_default())]
+    #[non_exhaustive]
     OperationFailed {
         /// The Operation's id.
         operation_id: String,
@@ -81,6 +87,7 @@ pub enum Error {
 
     /// A waited Operation or Export was not final after the allowed number of polls.
     #[error("operation {operation_id} was still {last_status} after {max_polls} polls")]
+    #[non_exhaustive]
     OperationTimedOut {
         /// The Operation's id.
         operation_id: String,
@@ -92,6 +99,7 @@ pub enum Error {
 
     /// An Operation has a status this version of the SDK does not know.
     #[error("operation {operation_id} has the unknown status `{status}`")]
+    #[non_exhaustive]
     UnexpectedOperationStatus {
         /// The Operation's id.
         operation_id: String,
@@ -100,9 +108,11 @@ pub enum Error {
     },
 
     /// A request to a presigned storage URL failed for good.
-    #[error("storage request to {url} failed{}", .status.map(|s| format!(" with HTTP {s}")).unwrap_or_else(|| ": no answer".to_owned()))]
+    #[error("storage request to {url} failed{}", .status.map(|s| format!(" with HTTP {s}")).unwrap_or_else(|| ": no complete answer".to_owned()))]
+    #[non_exhaustive]
     Storage {
-        /// The HTTP status, or `None` when no answer arrived.
+        /// The HTTP status, or `None` when no answer arrived or a download stopped
+        /// before its end.
         status: Option<u16>,
         /// The URL without its query string, which is the credential.
         url: String,
@@ -110,6 +120,7 @@ pub enum Error {
 
     /// An export manifest has a key that would write outside the destination folder.
     #[error("the export key `{key}` would write outside the destination folder")]
+    #[non_exhaustive]
     UnsafeExportKey {
         /// The key as the manifest has it.
         key: String,
@@ -121,13 +132,15 @@ pub enum Error {
 
     /// A download URL expired, and the manifest read again no longer lists the object.
     #[error("the export manifest no longer lists `{key}`")]
+    #[non_exhaustive]
     ExportKeyDropped {
         /// The key that is gone.
         key: String,
     },
 
     /// The caller's input cannot work: a missing or empty file, a file ending with no
-    /// known content type, a file of another size than its Upload Session.
+    /// known content type, a file of another size than its Upload Session, an id that is
+    /// empty, `.` or `..`, a trace id that is no ULID, a limit of no polls.
     #[error("{0}")]
     InvalidArgument(String),
 

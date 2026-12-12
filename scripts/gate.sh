@@ -10,9 +10,11 @@
 #   generated  src/generated/ is what scripts/generate.py writes
 #   workflows  no GitHub Actions workflow exists
 #   fmt, clippy, doc, test
+#   tests ran  the crate's own tests were compiled in, not only the doc tests
 #   msrv       the tests pass on the Rust version Cargo.toml declares
-#   package    the crate packages and builds from the package alone, and the
-#              package holds only the files a user of the crate needs
+#   package    the crate packages and builds from the package alone, the
+#              package holds only the files a user of the crate needs, and
+#              `cargo test` passes on the package unpacked outside this repo
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -46,6 +48,14 @@ RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
 
 step "cargo test (stable)"
 cargo test
+
+# The crate's own tests are compiled only with the `repo_tests` setting from
+# .cargo/config.toml. A RUSTFLAGS in the environment replaces that setting, and
+# cargo test would then pass with the doc tests alone.
+step "the crate's own tests ran"
+own_tests="$(cargo test --lib -- --list 2>/dev/null | grep -c ': test$' || true)"
+[ "$own_tests" -gt 0 ] || { echo "gate: none of the crate's own tests ran. Is RUSTFLAGS set? It replaces .cargo/config.toml's repo_tests." >&2; exit 1; }
+echo "gate: $own_tests tests of the crate's own."
 
 # The minimum Rust version is read from Cargo.toml, so the two cannot drift.
 msrv="$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)"
@@ -85,5 +95,14 @@ for needed in src/lib.rs README.md CHANGELOG.md LICENSE Cargo.toml; do
   grep -qxF "$needed" <<<"$files" || { echo "gate: the package is missing $needed." >&2; exit 1; }
 done
 echo "gate: $(wc -l <<<"$files" | tr -d ' ') files in the package."
+
+# What someone who repackages the crate runs. The package is unpacked outside this
+# repo, where .cargo/config.toml does not reach it, as on their machine.
+step "cargo test on the unpacked package"
+version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n1)"
+unpacked="$(mktemp -d)"
+trap 'rm -rf "$unpacked"' EXIT
+tar -xzf "target/package/lakeview-$version.crate" -C "$unpacked"
+(cd "$unpacked/lakeview-$version" && CARGO_TARGET_DIR="$OLDPWD/target/unpacked" cargo test --locked)
 
 printf '\ngate: all checks passed.\n'

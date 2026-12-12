@@ -3,7 +3,7 @@
 use crate::generated::models::{AudioTrack, OperationCost, UploadSession, Video};
 use crate::generated::resources::{AudioTracks, Uploads};
 use crate::http::{ApiRequest, BoxFuture, StorageJob};
-use crate::wire::enc;
+use crate::wire::{enc, FolderIdToWire};
 use crate::{Client, Error, Flow};
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
@@ -57,7 +57,7 @@ pub struct Upload<'a> {
     resume: Option<String>,
     content_type: Option<String>,
     source_metadata: Map<String, Value>,
-    folder_id: Option<i64>,
+    folder_id: Option<String>,
     on_progress: Option<OnProgress<'a>>,
     on_session: Option<OnSession<'a>>,
 }
@@ -84,8 +84,8 @@ impl<'a> Upload<'a> {
     }
 
     /// The Folder to file the new Video in.
-    pub fn folder_id(mut self, folder_id: i64) -> Self {
-        self.folder_id = Some(folder_id);
+    pub fn folder_id(mut self, folder_id: impl Into<String>) -> Self {
+        self.folder_id = Some(folder_id.into());
         self
     }
 
@@ -127,8 +127,8 @@ impl<'a> Upload<'a> {
         }
         source_metadata.extend(self.source_metadata);
         let mut body = json!({ "parts": parts, "source_metadata": source_metadata });
-        if let Some(folder_id) = self.folder_id {
-            body["folder_id"] = json!(folder_id);
+        if let Some(folder_id) = &self.folder_id {
+            body["folder_id"] = folder_id.folder_id_to_wire();
         }
         let path = format!("/uploads/{}/finalize", enc(&session.id));
         let video = client.send(ApiRequest::new("POST", path).json(body)).await?.one()?;

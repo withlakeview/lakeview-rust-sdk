@@ -181,14 +181,15 @@ A request is tried up to 3 times when the API says the error can be retried, or 
 
 ### Trace ids
 
-Every API request carries an `X-Trace-Id` header. A failed call has the id in `error.trace_id()` and in its message: quote it when you write to support. To follow a call through your own logs, make a client with your own id; it must be a ULID, because Lakeview replaces anything else with an id of its own.
+Every API request carries an `X-Trace-Id` header. A failed call has the id in `error.trace_id()` and in its message: quote it when you write to support. To follow a call through your own logs, make a client with your own id; it must be a ULID. Any other id is refused before a request is sent, because Lakeview would replace it with an id of its own.
 
 ```rust,no_run
-async fn show_trace_id(lakeview: &lakeview::Client, video_id: &str) {
-    let traced = lakeview.with_trace_id("01JQ8Z5K3V9X2M4N6P8R0T1W3Y");
+async fn show_trace_id(lakeview: &lakeview::Client, video_id: &str) -> Result<(), lakeview::Error> {
+    let traced = lakeview.with_trace_id("01JQ8Z5K3V9X2M4N6P8R0T1W3Y")?;
     if let Err(error) = traced.videos().get(video_id).await {
         eprintln!("trace id: {:?}", error.trace_id());
     }
+    Ok(())
 }
 ```
 
@@ -211,7 +212,7 @@ async fn rename_screening(lakeview: &lakeview::Client, screening_id: &str) -> Re
 | Option | Purpose |
 |---|---|
 | `Client::builder(token).base_url(url).build()` | The API address, version included. Defaults to `https://withlakeview.com/api/v1`. |
-| `client.with_trace_id(id)` | A client whose calls all carry your trace id. |
+| `client.with_trace_id(id)?` | A client whose calls all carry your trace id, a ULID. |
 
 A `Client` is cheap to clone, and the clones share one connection pool. An API request may take 8 seconds for its answer.
 

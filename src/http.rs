@@ -173,11 +173,13 @@ pub(crate) struct ApiRequest {
     pub query: Vec<(String, String)>,
     pub body: Option<ApiBody>,
     pub dry_run: bool,
+    /// The caller's own idempotency key, sent in place of a fresh one.
+    pub idempotency_key: Option<String>,
 }
 
 impl ApiRequest {
     pub(crate) fn new(method: &'static str, path: String) -> Self {
-        Self { method, path, query: Vec::new(), body: None, dry_run: false }
+        Self { method, path, query: Vec::new(), body: None, dry_run: false, idempotency_key: None }
     }
 
     pub(crate) fn query(mut self, mut query: Vec<(String, String)>) -> Self {
@@ -199,6 +201,28 @@ impl ApiRequest {
     pub(crate) fn dry_run(mut self) -> Self {
         self.dry_run = true;
         self
+    }
+
+    pub(crate) fn idempotency_key(mut self, key: &str) -> Self {
+        self.idempotency_key = Some(key.to_owned());
+        self
+    }
+
+    /// Refuses what cannot be sent as the caller meant it, before anything is sent.
+    fn check(&self) -> Result<(), Error> {
+        // An empty id would turn a call on one resource into the call on the whole list.
+        // The URL parser resolves `.` and `..` away, so the request would reach another endpoint.
+        if self.path.split('/').skip(1).any(|segment| matches!(segment, "" | "." | "..")) {
+            return Err(Error::InvalidArgument("an id cannot be empty, `.` or `..`".to_owned()));
+        }
+        // Found here, not by the HTTP client, where it would look like a network failure and be tried three times.
+        let sendable = |key: &String| !key.is_empty() && key.chars().all(|c| c.is_ascii_graphic());
+        if !self.idempotency_key.as_ref().is_none_or(sendable) {
+            return Err(Error::InvalidArgument(
+                "the idempotency key is empty or has a character that cannot be sent in a header".to_owned(),
+            ));
+        }
+        Ok(())
     }
 
     pub(crate) fn url(&self, base: &str) -> String {
@@ -240,9 +264,13 @@ impl ApiResponse {
 
     fn data(&self) -> Result<&Value, Error> {
         match self.body.get("data") {
-            None | Some(Value::Null) => Err(Error::MissingField { field: "data".to_owned(), status: self.status }),
+            None | Some(Value::Null) => Err(self.no_data()),
             Some(data) => Ok(data),
         }
+    }
+
+    fn no_data(&self) -> Error {
+        Error::MissingField { field: "data".to_owned(), status: self.status }
     }
 
     /// The resource in `data`.
@@ -251,12 +279,9 @@ impl ApiResponse {
         self.read(T::from_wire(self.data()?, &doc))
     }
 
-    /// The raw resources in `data`.
+    /// The raw resources in `data`. A `data` that is no list is a missing list.
     pub(crate) fn items(&self) -> Result<&[Value], Error> {
-        self.data()?
-            .as_array()
-            .map(Vec::as_slice)
-            .ok_or(Error::InvalidField { field: "data".to_owned(), status: self.status })
+        self.data()?.as_array().map(Vec::as_slice).ok_or_else(|| self.no_data())
     }
 
     /// One resource of a list. The document's `meta` belongs to the list, not to it.
@@ -331,17 +356,22 @@ impl Connection {
     /// `trace_id` is the caller's; without one the request gets a fresh one. Every
     /// try carries the same id, so the tries can be found together in the logs.
     pub(crate) async fn send(&self, request: ApiRequest, trace_id: Option<&str>) -> Result<ApiResponse, Error> {
+        request.check()?;
         let trace_id = trace_id.map_or_else(crate::trace::ulid, str::to_owned);
-        let key = if request.method == "GET" { None } else { Some(idempotency_key()?) };
+        let key = match &request.idempotency_key {
+            Some(own) => Some(own.clone()),
+            None if request.method == "GET" => None,
+            None => Some(idempotency_key()?),
+        };
         let url = request.url(&self.base_url);
         let mut tries = 0;
         loop {
             tries += 1;
-            let mut headers = vec![
-                ("Authorization", format!("Bearer {}", self.token.expose())),
-                ("Accept", "application/vnd.api+json".to_owned()),
-                ("X-Trace-Id", trace_id.clone()),
-            ];
+            let mut headers = vec![("Accept", "application/vnd.api+json".to_owned()), ("X-Trace-Id", trace_id.clone())];
+            // A client without a token, for a call that needs none, sends no half-made header.
+            if !self.token.expose().is_empty() {
+                headers.push(("Authorization", format!("Bearer {}", self.token.expose())));
+            }
             if let Some(key) = &key {
                 headers.push(("Idempotency-Key", key.clone()));
             }
@@ -412,7 +442,8 @@ impl Connection {
                     },
                     StorageJob::Download(path) => match save(&mut response, path).await? {
                         Some(bytes) => return Ok(StorageDone { etag: None, bytes }),
-                        None => Some(response.status),
+                        // The status was fine and the body was not, so there is no status to blame.
+                        None => None,
                     },
                 },
                 Ok(response) if response.status >= 500 || matches!(response.status, 408 | 429) => Some(response.status),

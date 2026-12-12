@@ -318,7 +318,7 @@ async fn make_call(
                     upload.source_metadata(source_metadata.as_object().expect("source_metadata is an object").clone());
             }
             if let Some(folder_id) = args.get("folder_id") {
-                upload = upload.folder_id(folder_id.as_i64().expect("folder_id is a whole number"));
+                upload = upload.folder_id(folder_id.as_i64().expect("folder_id is a whole number").to_string());
             }
             if let Some(seen) = seen.as_mut() {
                 upload = upload.on_progress(|progress| {

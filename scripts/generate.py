@@ -51,11 +51,29 @@ FIELD_TYPES = {
 # Fields that hold a credential: `Debug` must not print them.
 SECRET = re.compile(r"(^|_)(secret|stream_key|token|api_key|plain_text_token|password|signing_secret)$")
 # `claude_mcp_add` is a command line with the token in it, and `claim_url` hands over the account.
-SECRET_FIELDS = {("TestAccount", "claude_mcp_add"), ("TestAccount", "claim_url")}
+SECRET_FIELDS = {
+    ("TestAccount", "claude_mcp_add"), ("TestAccount", "claim_url"),
+    # Playback addresses with the viewer's token in their path: whoever has one can watch.
+    ("LivePlayback", "master_url"), ("Playback", "playlist_url"), ("Playback", "storyboard_url"),
+    ("Playback", "chapters_url"), ("Playback", "chapters_json_url"),
+    # A link shown only when it is made, with the secret that opens it, and the pass a host's player trades in.
+    ("CreatedWatchLink", "url"), ("CreatedFolderShareLink", "url"), ("LiveHostPreviewGrant", "grant"),
+}
 # Fields that hold a presigned URL: `Debug` must not print its query string. A field
 # whose example in the spec carries a signature is one too.
 PRESIGNED_OWNERS = re.compile(r"^UploadSessionPresignedUrl$")
 SIGNATURE = "X-Amz-Signature"
+# The live playback address that carries the viewer's token in its query string.
+PRESIGNED_FIELDS = {("LivePlayback", "whep_url")}
+
+# A Folder's id. The API writes it as a string where it names the Folder itself and as
+# a whole number where another record points at it. Here it is a `String` everywhere,
+# so an id read from one answer goes into the next call as it is.
+FOLDER_IDS = {"folder_id", "parent_id"}
+
+# Writes that take the caller's own idempotency key, as the PHP SDK offers. Each sends
+# exactly one request, so one key can never be used for two different writes.
+OWN_IDEMPOTENCY_KEY = {"v1.live-streams.store", "v1.screenings.store"}
 
 KEYWORDS = {
     "as", "async", "await", "break", "const", "continue", "dyn", "else", "enum", "extern", "false", "final", "fn",
@@ -211,8 +229,10 @@ class Gen:
             return "crate::Secret"
         if (owner, key) in FIELD_TYPES:
             return FIELD_TYPES[(owner, key)]
-        if key == "url" and PRESIGNED_OWNERS.match(owner):
+        if (key == "url" and PRESIGNED_OWNERS.match(owner)) or (owner, key) in PRESIGNED_FIELDS:
             return "crate::PresignedUrl"
+        if is_folder_id(key, schema):
+            return "String"
         if without_null(schema).get("type") == "string" and SIGNATURE in json.dumps(schema.get("examples", [])):
             return "crate::PresignedUrl"
         return self.ty(schema, owner + pascal(key), mode)
@@ -280,7 +300,7 @@ class Gen:
                 if not must:
                     rust = f"Option<{rust}>"
             fields.append(dict(key=key, where=where, type=rust, base=kind, required=must, null=null,
-                               doc=prop.get("description", "")))
+                               folder_id=is_folder_id(key, prop), doc=prop.get("description", "")))
         return fields
 
     # --- rendering ---------------------------------------------------------
@@ -392,10 +412,12 @@ class Gen:
         lines.append(f"impl ToWire for {name} {{\n    fn to_wire(&self) -> Value {{\n        let mut o = serde_json::Map::new();\n")
         for f in fields:
             key, wire_key = ident(f["key"]), json.dumps(f["key"])
+            # The API's rule for a Folder id in a body is a whole number.
+            to_wire = "folder_id_to_wire" if f.get("folder_id") else "to_wire"
             if f["required"]:
-                lines.append(f"        o.insert({wire_key}.to_owned(), self.{key}.to_wire());\n")
+                lines.append(f"        o.insert({wire_key}.to_owned(), self.{key}.{to_wire}());\n")
             else:
-                lines.append(f"        if let Some(value) = &self.{key} {{\n            o.insert({wire_key}.to_owned(), value.to_wire());\n        }}\n")
+                lines.append(f"        if let Some(value) = &self.{key} {{\n            o.insert({wire_key}.to_owned(), value.{to_wire}());\n        }}\n")
         lines.append("        Value::Object(o)\n    }\n}\n\n")
         return "".join(lines)
 
@@ -448,6 +470,8 @@ class Gen:
                 kind = "std::collections::BTreeMap<String, String>"
             elif schema.get("enum") == ["true"]:
                 kind, form = "bool", "flag"
+            elif is_folder_id(key, schema):
+                kind = "String"
             else:
                 kind = self.ty(schema, name + pascal(key), "write")
             must = bool(p.get("required"))
@@ -490,7 +514,7 @@ class Gen:
         if missing:
             raise SystemExit(f"names.json has no row for: {', '.join(missing)}")
         resources = {}
-        params_out = [HEADER, "#[allow(unused_imports)]\nuse super::models::*;\n#[allow(unused_imports)]\nuse crate::wire::{self, ToWire};\nuse serde_json::Value;\n\n"]
+        params_out = [HEADER, "#[allow(unused_imports)]\nuse super::models::*;\n#[allow(unused_imports)]\nuse crate::wire::{self, FolderIdToWire, ToWire};\nuse serde_json::Value;\n\n"]
         registry = []
         for row in sorted(NAMES, key=lambda r: (r["resource"], r["operation_id"])):
             op_id = row["operation_id"]
@@ -587,6 +611,11 @@ class Gen:
             emit(method + "_with", arg_list, request, "    ///\n    /// Takes filters.\n")
         else:
             emit(method, arg_list, request)
+        if row["operation_id"] in OWN_IDEMPOTENCY_KEY:
+            lead = ("    ///\n    /// Sends your own idempotency key in place of a fresh one. A second call with the same key\n"
+                    "    /// and the same body changes nothing more and gets the first call's answer.\n")
+            emit(method + "_with_idempotency_key", arg_list + ", idempotency_key: &str",
+                 request + ".idempotency_key(idempotency_key)", lead)
         if dry:
             out.append(f"    /// What `{method}` would cost, without doing it.\n    pub async fn preview_{method}(&self{arg_list}) -> Result<OperationCost, Error> {{\n        self.client.send({request}.dry_run()).await?.cost()\n    }}\n")
         return "\n".join(out)
@@ -595,6 +624,10 @@ class Gen:
 def wire_path(field):
     prefix = {"related_many": "relationships.", "related_one": "relationships.", "meta": "meta."}.get(field["where"], "")
     return prefix + field.get("wire", field["key"])
+
+
+def is_folder_id(key, schema):
+    return key in FOLDER_IDS and without_null(schema).get("type") == "integer"
 
 
 def arg_type(rust):

@@ -116,7 +116,7 @@ async fn the_api_token_is_in_no_error_and_no_debug_output() {
     }
     for text in [
         format!("{client:?}"),
-        format!("{:?}", client.with_trace_id("trace")),
+        format!("{:?}", client.with_trace_id("01JQ8Z5K3V9X2M4N6P8R0T1W3Y").expect("a ULID or blank")),
         format!("{:?}", client.videos()),
         format!("{:?}", client.operations().track("op-1")),
         format!("{:?}", client.uploads().start("clip.mp4")),
@@ -173,6 +173,42 @@ fn a_presigned_query_is_in_no_debug_output_of_a_model() {
     let thumbnail = video.thumbnail_url.as_ref().expect("the Video has a thumbnail");
     assert!(thumbnail.expose().contains("X-Amz-Signature=abc"));
     assert!(!format!("{video:?}").contains("X-Amz-Signature"));
+}
+
+#[test]
+fn a_playback_address_with_a_token_is_in_no_debug_output_of_a_model() {
+    let mut live = sample_of("LivePlaybackResource", "live-1");
+    live["attributes"]["master_url"] = json!("https://play.example.test/jwt-secret/hls/master.m3u8");
+    live["attributes"]["whep_url"] = json!("https://relay.example.test/relay/live-1/whep?token=whep-secret");
+    let live = ApiResponse { status: 200, body: json!({ "data": live }) };
+    let live: crate::models::LivePlayback = live.one().expect("the playback can be read");
+    let whep = live.whep_url.as_ref().expect("the playback has a WHEP address");
+    assert_eq!(whep.expose(), "https://relay.example.test/relay/live-1/whep?token=whep-secret");
+    let master = live.master_url.as_ref().expect("the playback has an HLS address");
+    assert_eq!(master.expose(), "https://play.example.test/jwt-secret/hls/master.m3u8");
+    let text = format!("{live:?}");
+    assert!(text.contains("https://relay.example.test/relay/live-1/whep"), "{text}");
+    assert!(!text.contains("whep-secret") && !text.contains("jwt-secret"), "{text}");
+
+    let mut playback = sample_of("PlaybackResource", "vid-1");
+    let fields = ["playlist_url", "storyboard_url", "chapters_url", "chapters_json_url"];
+    for field in fields {
+        playback["attributes"][field] = json!(format!("https://play.example.test/jwt-secret/{field}"));
+    }
+    let playback = ApiResponse { status: 200, body: json!({ "data": playback }) };
+    let playback: crate::models::Playback = playback.one().expect("the playback can be read");
+    let playlist = playback.playlist_url.as_ref().expect("the playback has a playlist");
+    assert_eq!(playlist.expose(), "https://play.example.test/jwt-secret/playlist_url");
+    assert!(!format!("{playback:?}").contains("jwt-secret"), "{playback:?}");
+
+    let shown_once = [("CreatedWatchLinkResource", "url"), ("CreatedFolderShareLinkResource", "url")];
+    for (schema, field) in shown_once.into_iter().chain([("LiveHostPreviewGrantResource", "grant")]) {
+        let mut sample = sample_of(schema, "made-1");
+        sample["attributes"][field] = json!("https://play.example.test/watch/link-secret");
+        let decode = crate::generated::models::MODELS.iter().find(|(name, _, _)| *name == schema).expect("a model").2;
+        let text = decode(&sample).expect("the model can be read");
+        assert!(text.contains("Secret(..)") && !text.contains("link-secret"), "{schema}: {text}");
+    }
 }
 
 #[test]
@@ -308,8 +344,37 @@ async fn a_download_shorter_than_its_content_length_is_tried_again() {
     // Short on every try is a storage error, and nothing is kept.
     let fake = Fake::new(vec![Answer::json(200, manifest("short.mp4", OBJECT_URL)), short(), short(), short()]);
     let error = export_one(&fake, &out, "short.mp4").await.expect_err("no try is whole");
-    assert!(matches!(error, Error::Storage { .. }), "{error:?}");
+    // Every answer had the status 200, so the error names no status.
+    assert!(matches!(error, Error::Storage { status: None, .. }), "{error:?}");
     assert_eq!(files_under(&out), ["source.mp4"]);
+}
+
+#[tokio::test]
+async fn a_download_dropped_half_way_leaves_no_partial_file() {
+    use std::future::{poll_fn, IntoFuture};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::task::Poll;
+    let folder = tempfile::tempdir().expect("a temporary folder");
+    let out = folder.path().join("out");
+    let reached = Arc::new(AtomicBool::new(false));
+    let (flag, seen) = (reached.clone(), out.clone());
+    let look = Piece::Look(Box::new(move || {
+        let files = files_under(&seen);
+        assert!(files.len() == 1 && files[0].ends_with(".part"), "the partial file is on the disk: {files:?}");
+        flag.store(true, Ordering::SeqCst);
+    }));
+    let stuck = Answer::empty(200).pieces(vec![Piece::Bytes(b"sour".to_vec()), look, Piece::Hang]);
+    let fake = Fake::new(vec![Answer::json(200, manifest("source.mp4", OBJECT_URL)), stuck]);
+    let client = fake.client();
+    let mut download = client.exports().video("vid-1", &out).into_future();
+    while !reached.load(Ordering::SeqCst) {
+        let pending = poll_fn(|context| Poll::Ready(download.as_mut().poll(context).is_pending())).await;
+        assert!(pending, "the download waits for bytes that never come");
+        tokio::task::yield_now().await;
+    }
+    // What a timeout or a shutdown does to a download that is still running.
+    drop(download);
+    assert_eq!(files_under(&out), Vec::<String>::new());
 }
 
 #[cfg(unix)]
@@ -711,7 +776,10 @@ async fn a_call_of_several_requests_uses_one_fresh_ulid_for_all_of_them() {
 #[tokio::test]
 async fn a_call_of_several_requests_uses_the_callers_trace_id_for_all_of_them() {
     for id in CALLS_OF_SEVERAL_REQUESTS {
-        let ids = trace_ids_of(id, |fake| fake.client().with_trace_id("01JQ8Z5K3V9X2M4N6P8R0T1W3Y")).await;
+        let ids = trace_ids_of(id, |fake| {
+            fake.client().with_trace_id("01JQ8Z5K3V9X2M4N6P8R0T1W3Y").expect("a ULID or blank")
+        })
+        .await;
         assert!(ids.iter().all(|trace_id| trace_id == "01JQ8Z5K3V9X2M4N6P8R0T1W3Y"), "{id}: {ids:?}");
     }
 }
@@ -739,17 +807,17 @@ async fn every_api_request_carries_a_trace_id_and_two_calls_never_share_one() {
 async fn with_trace_id_sets_the_id_of_that_client_value_only() {
     let fake = Fake::new((0..6).map(|_| video_answer("vid-1")).collect());
     let client = fake.client();
-    let traced = client.with_trace_id("checkout-42");
+    let traced = client.with_trace_id("01JQ8Z5K3V9X2M4N6P8R0T1W3Y").expect("a ULID or blank");
     traced.videos().get("vid-1").await.expect("the Video is read");
     traced.clone().videos().get("vid-1").await.expect("the Video is read");
     client.videos().get("vid-1").await.expect("the Video is read");
     // A blank id is the same as none.
-    client.with_trace_id("").videos().get("vid-1").await.expect("the Video is read");
-    client.with_trace_id(" \t ").videos().get("vid-1").await.expect("the Video is read");
-    traced.with_trace_id("").videos().get("vid-1").await.expect("the Video is read");
+    client.with_trace_id("").expect("a ULID or blank").videos().get("vid-1").await.expect("the Video is read");
+    client.with_trace_id(" \t ").expect("a ULID or blank").videos().get("vid-1").await.expect("the Video is read");
+    traced.with_trace_id("").expect("a ULID or blank").videos().get("vid-1").await.expect("the Video is read");
 
     let ids = trace_ids(&fake.requests());
-    assert_eq!(&ids[..2], ["checkout-42", "checkout-42"]);
+    assert_eq!(&ids[..2], ["01JQ8Z5K3V9X2M4N6P8R0T1W3Y", "01JQ8Z5K3V9X2M4N6P8R0T1W3Y"]);
     assert!(ids[2..].iter().all(|trace_id| is_ulid(trace_id)), "{ids:?}");
     assert_eq!(ids[2..].iter().collect::<HashSet<_>>().len(), 4, "{ids:?}");
 }
@@ -773,14 +841,15 @@ async fn an_api_error_exposes_the_trace_id_of_the_answer_or_else_the_one_sent() 
         not_found().header("X-Trace-Id", "01JSERVERSAWTH1SREQVEST000"),
     ]);
     let client = fake.client();
-    let traced = client.with_trace_id("checkout-42");
+    let traced = client.with_trace_id("01JQ8Z5K3V9X2M4N6P8R0T1W3Y").expect("a ULID or blank");
     let mut errors = Vec::new();
     for client in [&client, &client, &traced, &traced] {
         errors.push(client.videos().get("vid-1").await.expect_err("the answer is an error"));
     }
     let sent = trace_ids(&fake.requests());
     assert!(is_ulid(&sent[1]));
-    let wanted = ["01JSERVERSAWTH1SREQVEST000", sent[1].as_str(), "checkout-42", "01JSERVERSAWTH1SREQVEST000"];
+    let wanted =
+        ["01JSERVERSAWTH1SREQVEST000", sent[1].as_str(), "01JQ8Z5K3V9X2M4N6P8R0T1W3Y", "01JSERVERSAWTH1SREQVEST000"];
     for (error, wanted) in errors.iter().zip(wanted) {
         assert_eq!(error.trace_id(), Some(wanted));
         assert_eq!(error.as_api().and_then(|api| api.trace_id.as_deref()), Some(wanted));
@@ -793,7 +862,13 @@ async fn a_transport_error_exposes_the_trace_id_sent() {
     let fake = Fake::new(Vec::new());
     let client = fake.client();
     let fresh = client.videos().get("vid-1").await.expect_err("no answer arrives");
-    let given = client.with_trace_id("checkout-42").videos().get("vid-1").await.expect_err("no answer arrives");
+    let given = client
+        .with_trace_id("01JQ8Z5K3V9X2M4N6P8R0T1W3Y")
+        .expect("a ULID or blank")
+        .videos()
+        .get("vid-1")
+        .await
+        .expect_err("no answer arrives");
 
     let sent = fake.requests();
     assert_eq!(sent.len(), 6);
@@ -801,8 +876,8 @@ async fn a_transport_error_exposes_the_trace_id_sent() {
     assert!(is_ulid(sent[0].trace_id()));
     assert_eq!(fresh.trace_id(), Some(sent[0].trace_id()));
     assert!(fresh.to_string().contains(&format!("trace id {}", sent[0].trace_id())), "{fresh}");
-    assert_eq!(given.trace_id(), Some("checkout-42"));
-    assert!(given.to_string().contains("trace id checkout-42"), "{given}");
+    assert_eq!(given.trace_id(), Some("01JQ8Z5K3V9X2M4N6P8R0T1W3Y"));
+    assert!(given.to_string().contains("trace id 01JQ8Z5K3V9X2M4N6P8R0T1W3Y"), "{given}");
 }
 
 #[tokio::test]
@@ -1010,12 +1085,18 @@ async fn the_real_client_reports_no_answer_without_the_token() {
     drop(listener);
     let client = Client::builder(SECRET_TOKEN).base_url(base).build().expect("the client can be built");
 
-    let error = client.with_trace_id("checkout-42").videos().get("vid-1").await.expect_err("nothing answers");
+    let error = client
+        .with_trace_id("01JQ8Z5K3V9X2M4N6P8R0T1W3Y")
+        .expect("a ULID or blank")
+        .videos()
+        .get("vid-1")
+        .await
+        .expect_err("nothing answers");
     assert!(matches!(error, Error::Transport { .. }), "{error:?}");
     assert!(error.is_retryable());
-    assert_eq!(error.trace_id(), Some("checkout-42"));
+    assert_eq!(error.trace_id(), Some("01JQ8Z5K3V9X2M4N6P8R0T1W3Y"));
     let text = shown(&error);
-    assert!(!text.contains(SECRET_TOKEN) && text.contains("trace id checkout-42"), "{text}");
+    assert!(!text.contains(SECRET_TOKEN) && text.contains("trace id 01JQ8Z5K3V9X2M4N6P8R0T1W3Y"), "{text}");
 }
 
 #[tokio::test]
@@ -1044,7 +1125,12 @@ async fn real_storage_follows_no_redirect_and_gets_neither_token_nor_trace_id() 
     .await;
     let folder = tempfile::tempdir().expect("a temporary folder");
     let client = server.client(SECRET_TOKEN);
-    let export = client.with_trace_id("checkout-42").exports().video("vid-1", folder.path()).await;
+    let export = client
+        .with_trace_id("01JQ8Z5K3V9X2M4N6P8R0T1W3Y")
+        .expect("a ULID or blank")
+        .exports()
+        .video("vid-1", folder.path())
+        .await;
     let error = export.expect_err("a redirect is a failure");
 
     assert!(matches!(error, Error::Storage { status: Some(302), .. }), "{error:?}");
@@ -1055,7 +1141,7 @@ async fn real_storage_follows_no_redirect_and_gets_neither_token_nor_trace_id() 
     let seen = server.seen();
     let paths: Vec<&str> = seen.iter().map(|request| request.path.as_str()).collect();
     assert_eq!(paths, ["/api/v1/videos/vid-1/export", "/storage/source.mp4?X-Amz-Signature=sig-secret"]);
-    assert_eq!(seen[0].header("x-trace-id"), Some("checkout-42"));
+    assert_eq!(seen[0].header("x-trace-id"), Some("01JQ8Z5K3V9X2M4N6P8R0T1W3Y"));
     assert_eq!((seen[1].header("authorization"), seen[1].header("x-trace-id")), (None, None), "{:?}", seen[1]);
     assert_eq!(files_under(folder.path()), Vec::<String>::new());
 }

@@ -3,7 +3,7 @@
 #[allow(unused_imports)]
 use super::models::*;
 #[allow(unused_imports)]
-use crate::wire::{self, ToWire};
+use crate::wire::{self, FolderIdToWire, ToWire};
 use serde_json::Value;
 
 /// The filters of: Export a single Video as a list of presigned download URLs.
@@ -135,7 +135,7 @@ pub struct SearchQuery {
     /// `video_ids[]`
     pub video_ids: Option<Vec<String>>,
     /// `folder_id`
-    pub folder_id: Option<i64>,
+    pub folder_id: Option<String>,
     /// `language`
     pub language: Option<String>,
     /// `date_from`
@@ -183,8 +183,8 @@ impl SearchQuery {
 
     /// Sets `folder_id`.
     #[must_use]
-    pub fn folder_id(mut self, value: i64) -> Self {
-        self.folder_id = Some(value);
+    pub fn folder_id(mut self, value: impl Into<String>) -> Self {
+        self.folder_id = Some(value.into());
         self
     }
 
@@ -826,7 +826,7 @@ pub struct CreateFolder {
     pub name: String,
     /// The Folder to create this one inside, which must be one of your Folders. Send null,
     /// or leave it out, to create it at the top level of the library.
-    pub parent_id: Option<Option<i64>>,
+    pub parent_id: Option<Option<String>>,
 }
 
 impl CreateFolder {
@@ -837,7 +837,7 @@ impl CreateFolder {
 
     /// Sets `parent_id`. Pass `None` to send null.
     #[must_use]
-    pub fn parent_id(mut self, value: Option<i64>) -> Self {
+    pub fn parent_id(mut self, value: Option<String>) -> Self {
         self.parent_id = Some(value);
         self
     }
@@ -848,7 +848,7 @@ impl ToWire for CreateFolder {
         let mut o = serde_json::Map::new();
         o.insert("name".to_owned(), self.name.to_wire());
         if let Some(value) = &self.parent_id {
-            o.insert("parent_id".to_owned(), value.to_wire());
+            o.insert("parent_id".to_owned(), value.folder_id_to_wire());
         }
         Value::Object(o)
     }
@@ -1565,12 +1565,12 @@ impl ToWire for LinkLiveStreamRecording {
 pub struct MoveFolder {
     /// The Folder to move this one into, which must be one of your Folders. Send null to move
     /// it to the top level of the library. The field is required, even when it is null.
-    pub parent_id: Option<i64>,
+    pub parent_id: Option<String>,
 }
 
 impl MoveFolder {
     /// Starts from the fields the API requires; the methods below set the others.
-    pub fn new(parent_id: Option<i64>) -> Self {
+    pub fn new(parent_id: Option<String>) -> Self {
         Self { parent_id }
     }
 }
@@ -1578,7 +1578,7 @@ impl MoveFolder {
 impl ToWire for MoveFolder {
     fn to_wire(&self) -> Value {
         let mut o = serde_json::Map::new();
-        o.insert("parent_id".to_owned(), self.parent_id.to_wire());
+        o.insert("parent_id".to_owned(), self.parent_id.folder_id_to_wire());
         Value::Object(o)
     }
 }
@@ -1590,12 +1590,12 @@ impl ToWire for MoveFolder {
 pub struct MoveVideoToFolder {
     /// The Folder to file the Video in, which must be one of your Folders. Send null to move
     /// it to the top level of the library. The field is required, even when it is null.
-    pub folder_id: Option<i64>,
+    pub folder_id: Option<String>,
 }
 
 impl MoveVideoToFolder {
     /// Starts from the fields the API requires; the methods below set the others.
-    pub fn new(folder_id: Option<i64>) -> Self {
+    pub fn new(folder_id: Option<String>) -> Self {
         Self { folder_id }
     }
 }
@@ -1603,7 +1603,7 @@ impl MoveVideoToFolder {
 impl ToWire for MoveVideoToFolder {
     fn to_wire(&self) -> Value {
         let mut o = serde_json::Map::new();
-        o.insert("folder_id".to_owned(), self.folder_id.to_wire());
+        o.insert("folder_id".to_owned(), self.folder_id.folder_id_to_wire());
         Value::Object(o)
     }
 }

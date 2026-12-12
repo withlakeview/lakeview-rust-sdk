@@ -4,3 +4,10 @@
 # version fails on a dependency that needs a newer compiler.
 [resolver]
 incompatible-rust-versions = "fallback"
+
+# Turns on the crate's own tests (src/tests), which read the spec and the conformance
+# cases from this repository. The published crate has neither, so there the tests are
+# left out and `cargo test` still passes. Setting RUSTFLAGS in the environment replaces
+# this line; the gate fails when no test ran.
+[build]
+rustflags = ["--cfg", "repo_tests"]

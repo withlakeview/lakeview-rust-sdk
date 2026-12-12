@@ -71,23 +71,26 @@ impl Client {
     }
 
     /// A client whose requests all carry this `X-Trace-Id`, so one action can be
-    /// followed across your logs and Lakeview's. Lakeview uses the id when it is a
-    /// ULID. An id that is blank, or has a space or a character outside ASCII, is the same as none.
+    /// followed across your logs and Lakeview's. The id must be a ULID. Lakeview would
+    /// replace any other id with its own, and your logs would name a request that never
+    /// arrived, so any other id is refused as [`Error::InvalidArgument`].
     ///
-    /// Without one, each call gets a fresh ULID; either way the id of a failed
-    /// request is in [`Error::trace_id`].
+    /// A blank id is the same as none: each call gets a fresh ULID. Either way the id
+    /// of a failed request is in [`Error::trace_id`].
     ///
     /// ```no_run
     /// # async fn run(lakeview: lakeview::Client) -> Result<(), lakeview::Error> {
-    /// let video = lakeview.with_trace_id("01JQ8Z5K3V9X2M4N6P8R0T1W3Y").videos().get("vid-1").await?;
+    /// let video = lakeview.with_trace_id("01JQ8Z5K3V9X2M4N6P8R0T1W3Y")?.videos().get("vid-1").await?;
     /// # Ok(())
     /// # }
     /// ```
-    #[must_use]
-    pub fn with_trace_id(&self, trace_id: impl Into<String>) -> Self {
-        // An id that cannot be a header value is treated as none, like a blank one.
-        let trace_id = Some(trace_id.into()).filter(|id| !id.is_empty() && id.chars().all(|c| c.is_ascii_graphic()));
-        Self { connection: self.connection.clone(), trace_id }
+    pub fn with_trace_id(&self, trace_id: impl AsRef<str>) -> Result<Self, Error> {
+        let trace_id = trace_id.as_ref().trim();
+        if !trace_id.is_empty() && !crate::trace::is_ulid(trace_id) {
+            return Err(Error::InvalidArgument("the trace id is not a ULID".to_owned()));
+        }
+        let trace_id = Some(trace_id.to_owned()).filter(|id| !id.is_empty());
+        Ok(Self { connection: self.connection.clone(), trace_id })
     }
 
     /// This client with a trace id fixed, for a call that sends several requests:

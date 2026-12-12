@@ -45,6 +45,8 @@ pub(crate) enum Piece {
     Bytes(Vec<u8>),
     /// The connection drops here.
     Drop,
+    /// No further byte arrives, and the connection stays open.
+    Hang,
     /// Runs when the SDK asks for the next piece, to look at the disk mid-download.
     Look(Box<dyn FnOnce() + Send>),
 }
@@ -152,6 +154,7 @@ impl Body for FakeBody {
                 match self.0.pop_front() {
                     Some(Piece::Bytes(bytes)) => return Ok(Some(bytes)),
                     Some(Piece::Drop) => return Err(NoAnswer("the connection dropped".to_owned())),
+                    Some(Piece::Hang) => std::future::pending::<()>().await,
                     Some(Piece::Look(look)) => look(),
                     None => return Ok(None),
                 }

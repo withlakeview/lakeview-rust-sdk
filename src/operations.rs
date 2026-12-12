@@ -49,10 +49,11 @@ impl TrackedOperation<'_> {
         &self.id
     }
 
-    /// How many times [`wait`](Self::wait) may poll before it gives up. At least 1.
+    /// How many times [`wait`](Self::wait) may poll before it gives up. With 0,
+    /// `wait` fails with [`Error::InvalidArgument`] and asks the API nothing.
     #[must_use]
     pub fn max_polls(mut self, max_polls: u32) -> Self {
-        self.max_polls = max_polls.max(1);
+        self.max_polls = max_polls;
         self
     }
 
@@ -70,6 +71,7 @@ impl TrackedOperation<'_> {
 /// Polls an Operation or an Export until it has succeeded, and returns that answer.
 /// Both documents have the same `status`, `error` and `poll_after_seconds`.
 pub(crate) async fn poll(client: &Client, path: String, id: &str, max_polls: u32) -> Result<ApiResponse, Error> {
+    at_least_one_poll(max_polls)?;
     let client = &client.traced();
     let mut last_status = String::new();
     for polled in 1..=max_polls {
@@ -103,6 +105,14 @@ pub(crate) async fn poll(client: &Client, path: String, id: &str, max_polls: u32
         }
     }
     Err(Error::OperationTimedOut { operation_id: id.to_owned(), last_status, max_polls })
+}
+
+/// Refuses a limit of no polls. A wait that may never ask the API could only time out.
+pub(crate) fn at_least_one_poll(max_polls: u32) -> Result<(), Error> {
+    if max_polls == 0 {
+        return Err(Error::InvalidArgument("max_polls must be at least 1".to_owned()));
+    }
+    Ok(())
 }
 
 /// The fields of an Operation or Export that polling reads.

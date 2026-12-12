@@ -3899,7 +3899,7 @@ pub struct CreatedFolderShareLink {
     /// The link to send to viewers, on the viewing address. It is shown only in this
     /// response, so copy it now: it carries the secret that opens the link, which Lakeview
     /// does not keep.
-    pub url: String,
+    pub url: crate::Secret,
 }
 
 impl FromWire for CreatedFolderShareLink {
@@ -3969,7 +3969,7 @@ pub struct CreatedWatchLink {
     /// The link to send to viewers, on the viewing address. It is shown only in this
     /// response, so copy it now: it carries the secret that opens the link, which Lakeview
     /// does not keep.
-    pub url: String,
+    pub url: crate::Secret,
 }
 
 impl FromWire for CreatedWatchLink {
@@ -4384,7 +4384,7 @@ pub struct Folder {
     /// The Folder's name, shown in the library.
     pub name: String,
     /// The Folder this one is inside, or null at the top level of the library.
-    pub parent_id: Option<i64>,
+    pub parent_id: Option<String>,
     /// When the Folder was created.
     pub created_at: String,
     /// When the Folder was last changed.
@@ -4704,7 +4704,7 @@ pub struct LiveHostPreviewGrant {
     /// The id.
     pub id: String,
     /// A Playback Token for the stream with `preview: true`. POST it as `{"token": "\<grant>"}` to `pass_url` from a browser page on one of the stream's allowed sites. It works once only.
-    pub grant: String,
+    pub grant: crate::Secret,
     /// When the grant stops working, in Unix seconds: 120 seconds after it was made. Ask for a new grant for each swap.
     pub exp: i64,
     /// The viewing domain's URL that swaps the grant for a live pass.
@@ -4753,11 +4753,11 @@ pub struct LivePlayback {
     /// stream is live. When a `realtime` stream is at its limit of people watching, it is
     /// the stream's normal-latency HLS instead (about 15 seconds behind), with `whep_url`
     /// null. Ask again at the next renewal: a viewer gets low latency once a place frees.
-    pub master_url: Option<String>,
+    pub master_url: Option<crate::Secret>,
     /// The WebRTC (WHEP) playback URL for a live `realtime` stream. Play this first and
     /// fall back to `master_url`. Null for a `realtime` viewer past the limit, who plays
     /// the normal-latency HLS in `master_url`. Always null for a `normal` stream.
-    pub whep_url: Option<String>,
+    pub whep_url: Option<crate::PresignedUrl>,
     /// Where to listen for the live transcript of a meeting stream: the public
     /// `channel` and `event` names, and the `connection` details of the Pusher-compatible
     /// socket server. Set only while a meeting stream is live and its feed is connected,
@@ -5443,13 +5443,13 @@ pub struct Playback {
     /// Whether the Video can play now. While it is false, the playlist URL is null.
     pub playable: bool,
     /// The HLS playlist to give your player. Null while the Video can't play.
-    pub playlist_url: Option<String>,
+    pub playlist_url: Option<crate::Secret>,
     /// A WebVTT file of preview thumbnails for the seek bar, or null if the Video has none.
-    pub storyboard_url: Option<String>,
+    pub storyboard_url: Option<crate::Secret>,
     /// The Video's chapters as WebVTT, or null if it has none.
-    pub chapters_url: Option<String>,
+    pub chapters_url: Option<crate::Secret>,
     /// The same chapters as JSON, or null if the Video has none.
-    pub chapters_json_url: Option<String>,
+    pub chapters_json_url: Option<crate::Secret>,
     /// One WebVTT Caption file per language.
     pub captions: Vec<PlaybackCaption>,
     /// The Video's Audio Tracks. The one with `is_default` plays first.
@@ -6455,7 +6455,7 @@ pub struct Video {
     /// The media type of the Source file, or null until it is known.
     pub mime_type: Option<String>,
     /// The Folder the Video is filed in, or null at the top level of the library.
-    pub folder_id: Option<i64>,
+    pub folder_id: Option<String>,
     /// The status of the newest Processing Job, excluding renditions-only re-encodes.
     /// Null if there are no such jobs.
     pub processing_status: Option<String>,

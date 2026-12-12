@@ -255,6 +255,29 @@ impl<T: ToWire> ToWire for BTreeMap<String, T> {
     }
 }
 
+/// A Folder id in a request body. The API's rule there is a whole number, so an id made
+/// of digits is sent as one. Any other text is sent as it is, and the API's answer
+/// names the field at fault.
+pub(crate) trait FolderIdToWire {
+    fn folder_id_to_wire(&self) -> Value;
+}
+
+impl FolderIdToWire for String {
+    fn folder_id_to_wire(&self) -> Value {
+        let digits = !self.is_empty() && self.bytes().all(|byte| byte.is_ascii_digit());
+        match self.parse::<u64>() {
+            Ok(number) if digits => Value::from(number),
+            _ => Value::String(self.clone()),
+        }
+    }
+}
+
+impl FolderIdToWire for Option<String> {
+    fn folder_id_to_wire(&self) -> Value {
+        self.as_ref().map_or(Value::Null, FolderIdToWire::folder_id_to_wire)
+    }
+}
+
 /// A query parameter's value as the API reads it.
 pub(crate) fn query_value(value: &impl std::fmt::Display) -> String {
     value.to_string()

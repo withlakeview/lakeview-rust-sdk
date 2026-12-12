@@ -20,7 +20,10 @@ mod uploads;
 pub mod webhooks;
 mod wire;
 
-#[cfg(test)]
+// The tests need the spec and the conformance cases, which are in the repository and
+// not in the published crate. The repository's `.cargo/config.toml` sets `repo_tests`,
+// so `cargo test` on the published crate runs the README's examples and nothing is missing.
+#[cfg(all(test, repo_tests))]
 mod tests;
 
 pub use client::{Client, ClientBuilder, DEFAULT_BASE_URL};

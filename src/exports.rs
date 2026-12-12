@@ -3,7 +3,7 @@
 use crate::generated::models::{ExportManifest, ExportOperation};
 use crate::generated::resources::Exports;
 use crate::http::{ApiRequest, BoxFuture, StorageJob};
-use crate::operations::{poll, DEFAULT_MAX_POLLS};
+use crate::operations::{at_least_one_poll, poll, DEFAULT_MAX_POLLS};
 use crate::wire::{enc, object, opt, req, Doc, FromWire, WireError};
 use crate::{Client, Error, Flow, PresignedUrl};
 use serde_json::{json, Value};
@@ -68,7 +68,7 @@ pub struct ExportOutcome {
 /// [`Exports::library`]. Set what you need, then `.await` it.
 ///
 /// Each file is written beside its final place and moved there when complete, so a
-/// failed download leaves no partial file.
+/// download that fails or is dropped half way leaves no partial file.
 #[must_use = "a download does nothing until it is awaited"]
 pub struct ExportDownload<'a> {
     client: &'a Client,
@@ -92,9 +92,10 @@ impl<'a> ExportDownload<'a> {
         self
     }
 
-    /// How many times a library export is polled before giving up. At least 1.
+    /// How many times a library export is polled before giving up. With 0, the
+    /// download fails with [`Error::InvalidArgument`] and asks the API nothing.
     pub fn max_polls(mut self, max_polls: u32) -> Self {
-        self.max_polls = max_polls.max(1);
+        self.max_polls = max_polls;
         self
     }
 
@@ -105,6 +106,8 @@ impl<'a> ExportDownload<'a> {
     }
 
     async fn run(mut self) -> Result<ExportOutcome, Error> {
+        // Checked before the Export is started, which would otherwise run with nobody waiting for it.
+        at_least_one_poll(self.max_polls)?;
         let client = &self.client.traced();
         let export_id = match &self.video_id {
             Some(_) => None,
@@ -243,8 +246,22 @@ fn is_safe_key(key: &str) -> bool {
         && !key.split(['/', '\\']).any(|segment| segment == "..")
 }
 
+/// A file being downloaded, under its temporary name. Dropping it deletes the file,
+/// which does nothing once the file has been moved to its final place. A download can
+/// stop without returning, when its future is dropped by a timeout or a shutdown, and
+/// only a `Drop` runs then.
+struct Partial(PathBuf);
+
+impl Drop for Partial {
+    fn drop(&mut self) {
+        // Best effort: the download's own error is the one to report.
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
 /// Downloads one file to `destination/key`. It is written beside its final place
-/// and moved there when complete, so a failed download leaves no partial file.
+/// and moved there when complete, so a download that fails or is dropped half way
+/// leaves no partial file.
 async fn download(client: &Client, url: &PresignedUrl, destination: &Path, key: &str) -> Result<u64, Error> {
     tokio::fs::create_dir_all(destination).await?;
     let root = tokio::fs::canonicalize(destination).await?;
@@ -266,15 +283,8 @@ async fn download(client: &Client, url: &PresignedUrl, destination: &Path, key: 
     let name = key_path.file_name().unwrap_or_default();
     let mut partial_name = name.to_owned();
     partial_name.push(format!(".{}.part", crate::trace::ulid()));
-    let (partial, target) = (folder.join(partial_name), folder.join(name));
-    let result = client.connection.storage(url.expose(), StorageJob::Download(&partial)).await;
-    let moved = match result {
-        Ok(done) => tokio::fs::rename(&partial, &target).await.map(|()| done.bytes).map_err(Error::from),
-        Err(error) => Err(error),
-    };
-    if moved.is_err() {
-        // Best effort: the download's own error is the one to report.
-        let _ = tokio::fs::remove_file(&partial).await;
-    }
-    moved
+    let partial = Partial(folder.join(partial_name));
+    let done = client.connection.storage(url.expose(), StorageJob::Download(&partial.0)).await?;
+    tokio::fs::rename(&partial.0, folder.join(name)).await?;
+    Ok(done.bytes)
 }
