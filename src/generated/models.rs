@@ -199,6 +199,59 @@ impl ToWire for AssetType {
     }
 }
 
+/// What a Broadcast shows: a meeting fed in live, the Studio, where the Host and guests go live from the browser, the Host's own encoder (such as OBS) sending to Lakeview, or, for Simulive, a ready Video of the Organization's Lakeview team played at the published time.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum BroadcastSource {
+    /// `meeting`
+    Meeting,
+    /// `video`
+    Video,
+    /// `studio`
+    Studio,
+    /// `encoder`
+    Encoder,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl BroadcastSource {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Meeting => "meeting",
+            Self::Video => "video",
+            Self::Studio => "studio",
+            Self::Encoder => "encoder",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for BroadcastSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for BroadcastSource {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "meeting" => Self::Meeting,
+            "video" => Self::Video,
+            "studio" => Self::Studio,
+            "encoder" => Self::Encoder,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for BroadcastSource {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
 /// An ability that lets an API token perform the action. Where the action accepts any one of several abilities, this is the first one your token holds.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
@@ -1169,6 +1222,211 @@ impl ToWire for ImportOperationStatus {
     }
 }
 
+/// How the event goes live: `encoder` for your own encoder (such as OBS), `meeting` for a
+/// meeting the Meeting Bot joins and sends on, `studio` for the Studio in the browser,
+/// or `video` for a ready Video played at the start time.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum LiveEventSource {
+    /// `encoder`
+    Encoder,
+    /// `meeting`
+    Meeting,
+    /// `studio`
+    Studio,
+    /// `video`
+    Video,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl LiveEventSource {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Encoder => "encoder",
+            Self::Meeting => "meeting",
+            Self::Studio => "studio",
+            Self::Video => "video",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for LiveEventSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for LiveEventSource {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "encoder" => Self::Encoder,
+            "meeting" => Self::Meeting,
+            "studio" => Self::Studio,
+            "video" => Self::Video,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for LiveEventSource {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// Where the event is: `scheduled` (waiting for its start), `connecting` and `ready`
+/// (the feed is on its way in), `live` (viewers are watching), `interrupted` (the feed
+/// dropped while live), `ended`, `replay_ready` (the replay can be watched), `cancelled`
+/// (called off before it aired) or `failed` (it never aired). An event whose replay was
+/// deleted is `ended`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum LiveEventState {
+    /// `scheduled`
+    Scheduled,
+    /// `connecting`
+    Connecting,
+    /// `ready`
+    Ready,
+    /// `live`
+    Live,
+    /// `interrupted`
+    Interrupted,
+    /// `ended`
+    Ended,
+    /// `replay_ready`
+    ReplayReady,
+    /// `cancelled`
+    Cancelled,
+    /// `failed`
+    Failed,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl LiveEventState {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Scheduled => "scheduled",
+            Self::Connecting => "connecting",
+            Self::Ready => "ready",
+            Self::Live => "live",
+            Self::Interrupted => "interrupted",
+            Self::Ended => "ended",
+            Self::ReplayReady => "replay_ready",
+            Self::Cancelled => "cancelled",
+            Self::Failed => "failed",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for LiveEventState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for LiveEventState {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "scheduled" => Self::Scheduled,
+            "connecting" => Self::Connecting,
+            "ready" => Self::Ready,
+            "live" => Self::Live,
+            "interrupted" => Self::Interrupted,
+            "ended" => Self::Ended,
+            "replay_ready" => Self::ReplayReady,
+            "cancelled" => Self::Cancelled,
+            "failed" => Self::Failed,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for LiveEventState {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `live_events_list_query_state`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum LiveEventsListQueryState {
+    /// `scheduled`
+    Scheduled,
+    /// `connecting`
+    Connecting,
+    /// `ready`
+    Ready,
+    /// `live`
+    Live,
+    /// `interrupted`
+    Interrupted,
+    /// `ended`
+    Ended,
+    /// `replay_ready`
+    ReplayReady,
+    /// `cancelled`
+    Cancelled,
+    /// `failed`
+    Failed,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl LiveEventsListQueryState {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Scheduled => "scheduled",
+            Self::Connecting => "connecting",
+            Self::Ready => "ready",
+            Self::Live => "live",
+            Self::Interrupted => "interrupted",
+            Self::Ended => "ended",
+            Self::ReplayReady => "replay_ready",
+            Self::Cancelled => "cancelled",
+            Self::Failed => "failed",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for LiveEventsListQueryState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for LiveEventsListQueryState {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "scheduled" => Self::Scheduled,
+            "connecting" => Self::Connecting,
+            "ready" => Self::Ready,
+            "live" => Self::Live,
+            "interrupted" => Self::Interrupted,
+            "ended" => Self::Ended,
+            "replay_ready" => Self::ReplayReady,
+            "cancelled" => Self::Cancelled,
+            "failed" => Self::Failed,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for LiveEventsListQueryState {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
 /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
@@ -1412,7 +1670,7 @@ impl ToWire for LiveStreamFeederKind {
     }
 }
 
-/// How quickly a Live Stream reaches viewers. `normal` is played over HLS. `realtime` is sent straight on to viewers over WebRTC (WHEP), with low-latency HLS as a fallback; it has a single quality level and stores no segments. Meeting streams always use `realtime`, and Shorelive Studio streams may. Any other stream from an encoder uses `normal`. The tier also changes how much capacity a stream reserves.
+/// How quickly a Live Stream reaches viewers. `normal` is played over HLS. `realtime` is sent straight on to viewers over WebRTC (WHEP), with low-latency HLS as a fallback; it has a single quality level and stores no segments. Meeting streams always use `realtime`, and Studio streams, which Lakeview starts itself, may. Any other stream from an encoder uses `normal`. The tier also changes how much capacity a stream reserves.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum LiveStreamLatencyTier {
@@ -1457,7 +1715,7 @@ impl ToWire for LiveStreamLatencyTier {
     }
 }
 
-/// What sends the feed of an encoder Live Stream, given when it is reserved. Only Shorelive may say `studio`, and only a Studio stream may use the `realtime` tier: customers' own encoders stay on HLS.
+/// What sends the feed of an encoder Live Stream, given when it is reserved. A reserve through the API may not say `studio`, and only a Studio stream may use the `realtime` tier: customers' own encoders stay on HLS.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum LiveStreamReserveSource {
@@ -1652,6 +1910,51 @@ impl FromWire for MeetingBridgeScreenShare {
 }
 
 impl ToWire for MeetingBridgeScreenShare {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// How the bot that joins the call films it. Speaker shows whoever is talking; Gallery shows everyone in a grid. It is fixed when the stream is booked and cannot change while live. The values match Lakeview's `layout` field.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum MeetingLayout {
+    /// `speaker`
+    Speaker,
+    /// `gallery`
+    Gallery,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl MeetingLayout {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Speaker => "speaker",
+            Self::Gallery => "gallery",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for MeetingLayout {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for MeetingLayout {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "speaker" => Self::Speaker,
+            "gallery" => Self::Gallery,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for MeetingLayout {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
     }
@@ -2539,6 +2842,55 @@ impl ToWire for RetranscribeLanguage {
     }
 }
 
+/// Where the bot puts the call's camera video while someone shares their screen: over the shared screen, beside it, or nowhere. It is fixed when the stream is booked and cannot change while live. The values match Lakeview's `screen_share` field.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ScreenShareLayout {
+    /// `overlap`
+    Overlap,
+    /// `beside`
+    Beside,
+    /// `hide`
+    Hide,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl ScreenShareLayout {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Overlap => "overlap",
+            Self::Beside => "beside",
+            Self::Hide => "hide",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for ScreenShareLayout {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for ScreenShareLayout {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "overlap" => Self::Overlap,
+            "beside" => Self::Beside,
+            "hide" => Self::Hide,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for ScreenShareLayout {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
 /// `scheduled` before `starts_at`, `playing` from then, `ended` once a Screening that does
 /// not loop has played its last Video or once every Video in its list is deleted, `cancelled`
 /// once cancelled.
@@ -2805,6 +3157,57 @@ impl FromWire for TranscriptFormat {
 }
 
 impl ToWire for TranscriptFormat {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// `open` lets anyone watch, `form` asks people to sign up with a form first, `sso` asks
+/// them to sign in with one of your Team's SSO connections. Once someone has registered,
+/// how they register can no longer change.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum UpdateLiveEventRegistrationMode {
+    /// `open`
+    Open,
+    /// `form`
+    Form,
+    /// `sso`
+    Sso,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl UpdateLiveEventRegistrationMode {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Open => "open",
+            Self::Form => "form",
+            Self::Sso => "sso",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for UpdateLiveEventRegistrationMode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for UpdateLiveEventRegistrationMode {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "open" => Self::Open,
+            "form" => Self::Form,
+            "sso" => Self::Sso,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for UpdateLiveEventRegistrationMode {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
     }
@@ -3385,6 +3788,10 @@ pub enum WebhookEndpointInputSubscription {
     Livestream,
     /// `screening.*`
     Screening,
+    /// `live_event.*`
+    LiveEvent,
+    /// `registration.*`
+    Registration,
     /// `video.created`
     VideoCreated,
     /// `video.updated`
@@ -3445,6 +3852,18 @@ pub enum WebhookEndpointInputSubscription {
     ScreeningStarted,
     /// `screening.ended`
     ScreeningEnded,
+    /// `live_event.scheduled`
+    LiveEventScheduled,
+    /// `live_event.started`
+    LiveEventStarted,
+    /// `live_event.ended`
+    LiveEventEnded,
+    /// `live_event.cancelled`
+    LiveEventCancelled,
+    /// `live_event.replay_ready`
+    LiveEventReplayReady,
+    /// `registration.created`
+    RegistrationCreated,
     /// `operation.*`
     Operation,
     /// `operation.succeeded`
@@ -3465,6 +3884,8 @@ impl WebhookEndpointInputSubscription {
             Self::Processing => "processing.*",
             Self::Livestream => "livestream.*",
             Self::Screening => "screening.*",
+            Self::LiveEvent => "live_event.*",
+            Self::Registration => "registration.*",
             Self::VideoCreated => "video.created",
             Self::VideoUpdated => "video.updated",
             Self::VideoDeleted => "video.deleted",
@@ -3495,6 +3916,12 @@ impl WebhookEndpointInputSubscription {
             Self::LivestreamRestreamRecovered => "livestream.restream_recovered",
             Self::ScreeningStarted => "screening.started",
             Self::ScreeningEnded => "screening.ended",
+            Self::LiveEventScheduled => "live_event.scheduled",
+            Self::LiveEventStarted => "live_event.started",
+            Self::LiveEventEnded => "live_event.ended",
+            Self::LiveEventCancelled => "live_event.cancelled",
+            Self::LiveEventReplayReady => "live_event.replay_ready",
+            Self::RegistrationCreated => "registration.created",
             Self::Operation => "operation.*",
             Self::OperationSucceeded => "operation.succeeded",
             Self::OperationFailed => "operation.failed",
@@ -3518,6 +3945,8 @@ impl FromWire for WebhookEndpointInputSubscription {
             "processing.*" => Self::Processing,
             "livestream.*" => Self::Livestream,
             "screening.*" => Self::Screening,
+            "live_event.*" => Self::LiveEvent,
+            "registration.*" => Self::Registration,
             "video.created" => Self::VideoCreated,
             "video.updated" => Self::VideoUpdated,
             "video.deleted" => Self::VideoDeleted,
@@ -3548,6 +3977,12 @@ impl FromWire for WebhookEndpointInputSubscription {
             "livestream.restream_recovered" => Self::LivestreamRestreamRecovered,
             "screening.started" => Self::ScreeningStarted,
             "screening.ended" => Self::ScreeningEnded,
+            "live_event.scheduled" => Self::LiveEventScheduled,
+            "live_event.started" => Self::LiveEventStarted,
+            "live_event.ended" => Self::LiveEventEnded,
+            "live_event.cancelled" => Self::LiveEventCancelled,
+            "live_event.replay_ready" => Self::LiveEventReplayReady,
+            "registration.created" => Self::RegistrationCreated,
             "operation.*" => Self::Operation,
             "operation.succeeded" => Self::OperationSucceeded,
             "operation.failed" => Self::OperationFailed,
@@ -3606,6 +4041,57 @@ impl FromWire for WebhookEndpointStatus {
 impl ToWire for WebhookEndpointStatus {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
+    }
+}
+
+/// Added live event registration.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct AddedLiveEventRegistration {
+    /// The id.
+    pub id: String,
+    /// The live event the person registered for.
+    pub live_event_id: String,
+    /// The person's first name. Null once their details are erased, after the event's
+    /// registration retention window.
+    pub first_name: Option<String>,
+    /// The person's last name. Null once their details are erased.
+    pub last_name: Option<String>,
+    /// The person's email. Null once their details are erased.
+    pub email: Option<String>,
+    /// When the person registered.
+    pub registered_at: String,
+    /// Whether the person was in the room while the event was live, as the event's
+    /// attended list counts it.
+    pub attended: bool,
+    /// When the person first opened the room. Null until they do.
+    pub first_joined_at: Option<String>,
+    /// How long the person was in the room while the event was live, in minutes, to one
+    /// decimal.
+    pub minutes_watched: f64,
+    /// The person's own link into the event's room. It lets them in as this person, so send
+    /// it to them alone. It is shown only in this response: keep it if you send your own
+    /// emails.
+    pub join_url: crate::Secret,
+}
+
+impl FromWire for AddedLiveEventRegistration {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            live_event_id: wire::req(a, "live_event_id")?,
+            first_name: wire::opt(a, "first_name")?,
+            last_name: wire::opt(a, "last_name")?,
+            email: wire::opt(a, "email")?,
+            registered_at: wire::req(a, "registered_at")?,
+            attended: wire::req(a, "attended")?,
+            first_joined_at: wire::opt(a, "first_joined_at")?,
+            minutes_watched: wire::req(a, "minutes_watched")?,
+            join_url: wire::req(a, "join_url")?,
+        })
     }
 }
 
@@ -4697,6 +5183,134 @@ impl FromWire for ImportOperationRollup {
     }
 }
 
+/// Live event.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct LiveEvent {
+    /// The id.
+    pub id: String,
+    /// The event's name, shown on its page.
+    pub title: String,
+    /// How the event goes live: `encoder` for your own encoder (such as OBS), `meeting` for a
+    /// meeting the Meeting Bot joins and sends on, `studio` for the Studio in the browser,
+    /// or `video` for a ready Video played at the start time.
+    pub source: LiveEventSource,
+    /// Where the event is: `scheduled` (waiting for its start), `connecting` and `ready`
+    /// (the feed is on its way in), `live` (viewers are watching), `interrupted` (the feed
+    /// dropped while live), `ended`, `replay_ready` (the replay can be watched), `cancelled`
+    /// (called off before it aired) or `failed` (it never aired). An event whose replay was
+    /// deleted is `ended`.
+    pub state: LiveEventState,
+    /// When the event is set to start.
+    pub scheduled_start_at: String,
+    /// The time zone the event's page shows its times in.
+    pub timezone: String,
+    /// When the event went live. Null until it does.
+    pub went_live_at: Option<String>,
+    /// When the event ended. Null until it does.
+    pub ended_at: Option<String>,
+    /// The page you send people to: the sign-up page while people can register, otherwise
+    /// the watch page. It is on your Team's own address when you have
+    /// one. Null for a `failed` event, which has no page.
+    pub page_url: Option<String>,
+    /// The Live Stream the event goes live on; go live and end with its calls. Null for a
+    /// `video` event, which needs none, and for a `studio` event until the Studio first
+    /// opens.
+    pub live_stream_id: Option<String>,
+    /// The Video viewers watch as the replay: once the event is `replay_ready`, or for a
+    /// `video` event, the Video it played once it has ended. Null before then, and again
+    /// once the replay is deleted.
+    pub replay_video_id: Option<String>,
+    /// Sent in the answer's `meta` by some calls.
+    pub ingest: Option<LiveEventIngest>,
+}
+
+impl FromWire for LiveEvent {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            title: wire::req(a, "title")?,
+            source: wire::req(a, "source")?,
+            state: wire::req(a, "state")?,
+            scheduled_start_at: wire::req(a, "scheduled_start_at")?,
+            timezone: wire::req(a, "timezone")?,
+            went_live_at: wire::opt(a, "went_live_at")?,
+            ended_at: wire::opt(a, "ended_at")?,
+            page_url: wire::opt(a, "page_url")?,
+            live_stream_id: wire::opt(a, "live_stream_id")?,
+            replay_video_id: wire::opt(a, "replay_video_id")?,
+            ingest: wire::meta(doc, "ingest")?,
+        })
+    }
+}
+
+/// Live event ingest.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct LiveEventIngest {
+    /// `server_url`
+    pub server_url: String,
+    /// `stream_key`
+    pub stream_key: crate::Secret,
+}
+
+impl FromWire for LiveEventIngest {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { server_url: wire::req(o, "server_url")?, stream_key: wire::req(o, "stream_key")? })
+    }
+}
+
+/// Live event registration.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct LiveEventRegistration {
+    /// The id.
+    pub id: String,
+    /// The live event the person registered for.
+    pub live_event_id: String,
+    /// The person's first name. Null once their details are erased, after the event's
+    /// registration retention window.
+    pub first_name: Option<String>,
+    /// The person's last name. Null once their details are erased.
+    pub last_name: Option<String>,
+    /// The person's email. Null once their details are erased.
+    pub email: Option<String>,
+    /// When the person registered.
+    pub registered_at: String,
+    /// Whether the person was in the room while the event was live, as the event's
+    /// attended list counts it.
+    pub attended: bool,
+    /// When the person first opened the room. Null until they do.
+    pub first_joined_at: Option<String>,
+    /// How long the person was in the room while the event was live, in minutes, to one
+    /// decimal.
+    pub minutes_watched: f64,
+}
+
+impl FromWire for LiveEventRegistration {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            live_event_id: wire::req(a, "live_event_id")?,
+            first_name: wire::opt(a, "first_name")?,
+            last_name: wire::opt(a, "last_name")?,
+            email: wire::opt(a, "email")?,
+            registered_at: wire::req(a, "registered_at")?,
+            attended: wire::req(a, "attended")?,
+            first_joined_at: wire::opt(a, "first_joined_at")?,
+            minutes_watched: wire::req(a, "minutes_watched")?,
+        })
+    }
+}
+
 /// Live host preview grant.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
@@ -4928,7 +5542,7 @@ pub struct LiveStream {
     /// Whether the stream is kept as a Video when it ends. A `normal` stream keeps every
     /// segment as it runs and archives them into the Video; a `realtime` meeting stream
     /// gets its Video from the meeting recording instead. With it off, no Video is made.
-    /// It is always off for a Shorelive Studio stream, whose replay Shorelive uploads from
+    /// It is always off for a Studio stream, whose replay the Live section uploads from
     /// the Studio's own recording, so `video_url` stays null.
     pub dvr_mode: bool,
     /// True while the recording of an ended `realtime` stream with `dvr_mode` on is still
@@ -4941,14 +5555,14 @@ pub struct LiveStream {
     pub recording_pending: bool,
     /// How far behind the source viewers are. `normal` plays over HLS, about 15 to 20
     /// seconds behind. `realtime` plays over WebRTC, about 2 to 4 seconds behind, and is
-    /// only available on meeting streams and Shorelive Studio streams.
+    /// only available on meeting streams and Studio streams.
     pub latency_tier: LiveStreamLatencyTier,
     /// Whether the feed is arriving right now. Losing the feed does not change `status`,
     /// so a `live` stream can briefly have no feed.
     pub feed_connected: bool,
     /// How many people are watching now: the viewing sessions whose player signalled in
     /// the last two minutes, so it trails a join or a leave by up to two minutes. Your own
-    /// green room monitor is not counted. Null unless the stream is `live`.
+    /// preview is not counted. Null unless the stream is `live`.
     pub viewers: Option<i64>,
     /// The planned start time, for a stream scheduled ahead of time. Null for a stream
     /// started straight away. A `livestream.scheduling_failed` webhook carries it so you
@@ -5124,7 +5738,7 @@ pub struct LiveStreamCredential {
     /// Whether the stream is kept as a Video when it ends. A `normal` stream keeps every
     /// segment as it runs and archives them into the Video; a `realtime` meeting stream
     /// gets its Video from the meeting recording instead. With it off, no Video is made.
-    /// It is always off for a Shorelive Studio stream, whose replay Shorelive uploads from
+    /// It is always off for a Studio stream, whose replay the Live section uploads from
     /// the Studio's own recording, so `video_url` stays null.
     pub dvr_mode: bool,
     /// True while the recording of an ended `realtime` stream with `dvr_mode` on is still
@@ -5137,14 +5751,14 @@ pub struct LiveStreamCredential {
     pub recording_pending: bool,
     /// How far behind the source viewers are. `normal` plays over HLS, about 15 to 20
     /// seconds behind. `realtime` plays over WebRTC, about 2 to 4 seconds behind, and is
-    /// only available on meeting streams and Shorelive Studio streams.
+    /// only available on meeting streams and Studio streams.
     pub latency_tier: LiveStreamLatencyTier,
     /// Whether the feed is arriving right now. Losing the feed does not change `status`,
     /// so a `live` stream can briefly have no feed.
     pub feed_connected: bool,
     /// How many people are watching now: the viewing sessions whose player signalled in
     /// the last two minutes, so it trails a join or a leave by up to two minutes. Your own
-    /// green room monitor is not counted. Null unless the stream is `live`.
+    /// preview is not counted. Null unless the stream is `live`.
     pub viewers: Option<i64>,
     /// The planned start time, for a stream scheduled ahead of time. Null for a stream
     /// started straight away. A `livestream.scheduling_failed` webhook carries it so you
@@ -5895,6 +6509,27 @@ impl FromWire for StorageSyncStatus {
     }
 }
 
+/// Studio guest link.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct StudioGuestLink {
+    /// The id.
+    pub id: String,
+    /// The address to send the guest. It opens in a browser with no account and lets the guest join backstage.
+    pub url: crate::Secret,
+    /// When the link stops working: a day after the event's start, or a day after the link was made when that is later. Moving the event moves this too.
+    pub expires_at: Option<String>,
+}
+
+impl FromWire for StudioGuestLink {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self { id: wire::req(o, "id")?, url: wire::req(a, "url")?, expires_at: wire::opt(a, "expires_at")? })
+    }
+}
+
 /// Tag.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
@@ -6023,6 +6658,14 @@ pub struct TeamUsage {
     /// `paused` as the projected Overage reaches 75%, 90% and 100% of the budget. While
     /// `paused`, work that would add more Overage is not started.
     pub budget: TeamUsageBudget,
+    /// The Live plan's levels, or null on a plan without webinars. `guests_on_stage` is how
+    /// many guests can be on a Studio Stage at once. `room_level` is how many people can be
+    /// in a webinar's room at once before Lakeview gets in touch; nobody is turned away.
+    /// `webinar_emails` counts the registration confirmations and reminders sent this
+    /// calendar month (`month`, as YYYY-MM) against the plan's monthly `level`; none are
+    /// held back past it. A null level means the plan sets none. Studio hours are the
+    /// `studio_seconds` line in `meters`.
+    pub live: Option<TeamUsageLive>,
 }
 
 impl FromWire for TeamUsage {
@@ -6035,6 +6678,7 @@ impl FromWire for TeamUsage {
             meters: wire::req(a, "meters")?,
             entitlements: wire::req(a, "entitlements")?,
             budget: wire::req(a, "budget")?,
+            live: wire::opt(a, "live")?,
         })
     }
 }
@@ -6093,13 +6737,66 @@ impl FromWire for TeamUsageEntitlements {
     }
 }
 
+/// The Live plan's levels, or null on a plan without webinars. `guests_on_stage` is how
+/// many guests can be on a Studio Stage at once. `room_level` is how many people can be
+/// in a webinar's room at once before Lakeview gets in touch; nobody is turned away.
+/// `webinar_emails` counts the registration confirmations and reminders sent this
+/// calendar month (`month`, as YYYY-MM) against the plan's monthly `level`; none are
+/// held back past it. A null level means the plan sets none. Studio hours are the
+/// `studio_seconds` line in `meters`.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct TeamUsageLive {
+    /// How many guests can be on a Studio Stage at once, or null for no limit.
+    pub guests_on_stage: Option<i64>,
+    /// How many people can be in a webinar's room at once before Lakeview gets in touch,
+    /// or null when the plan sets no level. Nobody is turned away.
+    pub room_level: Option<i64>,
+    /// The webinar emails (registration confirmations and reminders) sent this calendar
+    /// month, against the plan's monthly level. None are held back past it.
+    pub webinar_emails: TeamUsageLiveWebinarEmails,
+}
+
+impl FromWire for TeamUsageLive {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            guests_on_stage: wire::opt(o, "guests_on_stage")?,
+            room_level: wire::opt(o, "room_level")?,
+            webinar_emails: wire::req(o, "webinar_emails")?,
+        })
+    }
+}
+
+/// The webinar emails (registration confirmations and reminders) sent this calendar
+/// month, against the plan's monthly level. None are held back past it.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct TeamUsageLiveWebinarEmails {
+    /// The calendar month counted, as YYYY-MM.
+    pub month: String,
+    /// Webinar emails sent this month.
+    pub sent: i64,
+    /// The plan's monthly webinar email level, or null when the plan sets none.
+    pub level: Option<i64>,
+}
+
+impl FromWire for TeamUsageLiveWebinarEmails {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { month: wire::req(o, "month")?, sent: wire::req(o, "sent")?, level: wire::opt(o, "level")? })
+    }
+}
+
 /// Team usage meter.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct TeamUsageMeter {
     /// The Meter's name in words, as the dashboard shows it.
     pub label: String,
-    /// The Meter: `storage_bytes`, `processing_seconds`, `semantic_queries`, `live_transcode_minutes` when your Plan includes live streaming, or `delivery_bytes`, the video sent to your viewers this billing period, which no Plan limits.
+    /// The Meter: `storage_bytes`, `processing_seconds`, `semantic_queries`, `live_transcode_minutes` when your Plan includes live streaming, `studio_seconds` (Studio time, which also counts in live streaming) when it does too, or `delivery_bytes`, the video sent to your viewers this billing period, which no Plan limits.
     pub meter: String,
     /// The unit of `used` and `cap`: `bytes`, `seconds`, `count`, or `centi-weighted-minutes` for live streaming, which is hundredths of a connected minute, so 1000 is 10 minutes of live, whatever kind of stream.
     pub unit: String,
@@ -6944,6 +7641,22 @@ pub(crate) type ModelRow = (&'static str, &'static [&'static str], fn(&Value) ->
 /// Every model read from a component schema, with the wire names it reads.
 #[cfg(test)]
 pub(crate) const MODELS: &[ModelRow] = &[
+    (
+        "AddedLiveEventRegistrationResource",
+        &[
+            "id",
+            "live_event_id",
+            "first_name",
+            "last_name",
+            "email",
+            "registered_at",
+            "attended",
+            "first_joined_at",
+            "minutes_watched",
+            "join_url",
+        ],
+        |v| AddedLiveEventRegistration::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
     ("ApiTokenResource", &["id", "name", "abilities", "last_used_at", "created_at"], |v| {
         ApiToken::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
     }),
@@ -7077,6 +7790,39 @@ pub(crate) const MODELS: &[ModelRow] = &[
             "meta.poll_after_seconds",
         ],
         |v| ImportOperation::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    (
+        "LiveEventResource",
+        &[
+            "id",
+            "title",
+            "source",
+            "state",
+            "scheduled_start_at",
+            "timezone",
+            "went_live_at",
+            "ended_at",
+            "page_url",
+            "live_stream_id",
+            "replay_video_id",
+            "meta.ingest",
+        ],
+        |v| LiveEvent::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
+    (
+        "LiveEventRegistrationResource",
+        &[
+            "id",
+            "live_event_id",
+            "first_name",
+            "last_name",
+            "email",
+            "registered_at",
+            "attended",
+            "first_joined_at",
+            "minutes_watched",
+        ],
+        |v| LiveEventRegistration::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
     ),
     ("LiveHostPreviewGrantResource", &["id", "grant", "exp", "pass_url"], |v| {
         LiveHostPreviewGrant::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
@@ -7222,6 +7968,9 @@ pub(crate) const MODELS: &[ModelRow] = &[
     ("StorageSyncStatusResource", &["id", "level_bytes", "ledger_bytes", "drift_bytes", "in_sync", "synced_at"], |v| {
         StorageSyncStatus::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
     }),
+    ("StudioGuestLinkResource", &["id", "url", "expires_at"], |v| {
+        StudioGuestLink::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
     ("TagResource", &["id", "team_id", "created_by", "name"], |v| {
         Tag::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
     }),
@@ -7231,7 +7980,7 @@ pub(crate) const MODELS: &[ModelRow] = &[
     ("TeamOverageBudgetResource", &["id", "budget_cents", "projected_overage_cents", "headroom_cents", "state"], |v| {
         TeamOverageBudget::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
     }),
-    ("TeamUsageResource", &["id", "meters", "entitlements", "budget"], |v| {
+    ("TeamUsageResource", &["id", "meters", "entitlements", "budget", "live"], |v| {
         TeamUsage::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
     }),
     ("TestAccountResource", &["id", "token", "expires_at", "claim_url", "mcp_url", "claude_mcp_add"], |v| {

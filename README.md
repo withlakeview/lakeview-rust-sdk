@@ -139,6 +139,42 @@ async fn go_live(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> {
 }
 ```
 
+### Run a webinar
+
+A Live Event is a scheduled broadcast with its own page. Make one, ask people to sign up with a form, and add a person yourself: `create_registration` returns their own join link, a `Secret`. Lakeview emails it to them unless you call `.notify(false)` and send your own.
+
+```rust,no_run
+use lakeview::models::{BroadcastSource, UpdateLiveEventRegistrationMode};
+use lakeview::params::{AddLiveEventRegistration, StoreLiveEvent, UpdateLiveEvent};
+
+async fn run_a_webinar(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> {
+    let events = lakeview.live_events();
+    let event = events
+        .create(&StoreLiveEvent::new(BroadcastSource::Encoder, "Product launch", "2027-03-01T15:00:00Z"))
+        .await?;
+    if let Some(ingest) = &event.ingest {
+        println!("{} {}", ingest.server_url, ingest.stream_key.expose());
+    }
+    events
+        .update(&event.id, &UpdateLiveEvent::new().registration_mode(UpdateLiveEventRegistrationMode::Form))
+        .await?;
+
+    let person = AddLiveEventRegistration::new("Ada", "Lovelace", "ada@example.com");
+    let registration = events.create_registration(&event.id, &person).await?;
+    println!("{}", registration.join_url.expose());
+
+    // Later: who signed up, and who watched.
+    let mut people = events.registrations(&event.id);
+    while let Some(person) = people.next().await {
+        let person = person?;
+        println!("{:?} attended: {}", person.email, person.attended);
+    }
+    Ok(())
+}
+```
+
+`reschedule` moves the start and `cancel` calls the event off. For a Studio event, `create_guest_link` makes the link a guest opens to join backstage, and `revoke_guest_link` turns it off. The `live_event.*` and `registration.created` webhooks tell you when an event is scheduled, starts, ends, is cancelled or has its replay ready, and when someone signs up.
+
 ### Download an export
 
 `exports().video()` downloads a video's source file into a folder, and with `tiers` its encoded renditions too. `exports().library()` does the same for every video you have.

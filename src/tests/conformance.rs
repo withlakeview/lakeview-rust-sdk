@@ -1,13 +1,14 @@
 //! Plays every case of conformance/cases against the SDK, as conformance/README.md says.
 
 use super::{load_cases, same_json, Answer, Event, Fake, Sent};
+use crate::params::AddLiveEventRegistration;
 use crate::{ApiErrorKind, Client, Error, Flow};
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 /// How many cases the hub has. A copy with more or fewer is a runner that is out of step.
-const TOTAL: usize = 194;
+const TOTAL: usize = 206;
 
 /// Cases this runner believes are wrong, each with the reason. They are still played
 /// and still fail: only the hub can settle them.
@@ -295,6 +296,15 @@ async fn make_call(
         "videos.delete" => client.videos().delete(arg("video_id")).await.map(|()| Value::Null),
         "videos.renditions" => Ok(ids(&client.videos().renditions(arg("video_id")).await?, |rendition| &rendition.id)),
         "videos.list" => Ok(ids(&client.videos().list().all().await?, |video| &video.id)),
+        "liveEvents.list" => Ok(ids(&client.live_events().list().all().await?, |event| &event.id)),
+        "liveEvents.createRegistration" => {
+            let mut person = AddLiveEventRegistration::new(arg("first_name"), arg("last_name"), arg("email"));
+            if let Some(notify) = args.get("notify") {
+                person = person.notify(notify.as_bool().expect("notify is a boolean"));
+            }
+            let registration = client.live_events().create_registration(arg("live_event_id"), &person).await?;
+            Ok(json!({ "id": registration.id, "join_url": registration.join_url.expose() }))
+        }
         "stats.dailyRows" => Ok(ids(&client.stats().daily_rows().all().await?, |row| &row.id)),
         "operations.wait" => {
             let operations = client.operations();
