@@ -50,6 +50,11 @@ impl Client {
         Imports { client: self }
     }
 
+    /// The `liveEvents` calls.
+    pub fn live_events(&self) -> LiveEvents<'_> {
+        LiveEvents { client: self }
+    }
+
     /// The `liveStreams` calls.
     pub fn live_streams(&self) -> LiveStreams<'_> {
         LiveStreams { client: self }
@@ -195,7 +200,8 @@ impl Capabilities<'_> {
     /// Returns the actions the authenticated caller can perform and what each costs,
     /// filtered to the caller's token abilities and plan. Cross-reference these names with
     /// a resource's `meta.available_actions` to confirm both that you may perform an action
-    /// and that the resource is in a state where it can run. For a test account's key,
+    /// and that the resource is in a state where it can run. `meta.plan` says whether your Plan
+    /// has webinars (Live events) and the Studio. For a test account's key,
     /// `meta.test_account` gives `expires_at`, when the account is deleted, and `claim_url`, the
     /// link a person opens to keep it.
     pub async fn list(&self) -> Result<Vec<Capability>, Error> {
@@ -416,6 +422,179 @@ impl Imports<'_> {
     }
 }
 
+/// The `liveEvents` calls, from [`Client::live_events`].
+#[derive(Debug, Clone, Copy)]
+pub struct LiveEvents<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl LiveEvents<'_> {
+    /// Cancel a Live Event
+    ///
+    /// Calls off an event before it airs and releases its booking. It then reads as `cancelled`. An
+    /// event that is already live or over, or whose booking can't be released, is a 409.
+    pub async fn cancel(&self, live_event_id: &str) -> Result<LiveEvent, Error> {
+        self.client.send(ApiRequest::new("POST", format!("/live-events/{}/cancel", enc(live_event_id)))).await?.one()
+    }
+
+    /// List the caller's Live Events
+    ///
+    /// Returns your Team's live events in cursor pages, latest start first, in every state and
+    /// from every source: your encoder, a meeting, the Studio or a Video. Pass `filter\[state\]` for
+    /// one state, and `filter\[from\]` and `filter\[to\]` for the events that start in a range of UTC
+    /// days. Each event names the Live Stream it goes live on.
+    pub fn list(&self) -> ListStream<LiveEvent> {
+        list::cursor(self.client.clone(), ApiRequest::new("GET", "/live-events".to_owned()))
+    }
+
+    /// List the caller's Live Events
+    ///
+    /// Returns your Team's live events in cursor pages, latest start first, in every state and
+    /// from every source: your encoder, a meeting, the Studio or a Video. Pass `filter\[state\]` for
+    /// one state, and `filter\[from\]` and `filter\[to\]` for the events that start in a range of UTC
+    /// days. Each event names the Live Stream it goes live on.
+    ///
+    /// Takes filters.
+    pub fn list_with(&self, query: &LiveEventsListQuery) -> ListStream<LiveEvent> {
+        list::cursor(self.client.clone(), ApiRequest::new("GET", "/live-events".to_owned()).query(query.to_query()))
+    }
+
+    /// Remove a registration
+    ///
+    /// Takes the person off the event. Their join link stops working and they get no more
+    /// reminders. A person who has already opened the room stays, with their attendance: that is
+    /// a 409. Returns no content.
+    pub async fn delete_registration(&self, live_event_id: &str, registration_id: &str) -> Result<(), Error> {
+        self.client
+            .send(ApiRequest::new(
+                "DELETE",
+                format!("/live-events/{}/registrations/{}", enc(live_event_id), enc(registration_id)),
+            ))
+            .await
+            .map(|_| ())
+    }
+
+    /// List a Live Event's registrations
+    ///
+    /// Returns the people signed up for the event in cursor pages, oldest first, each with their
+    /// attendance: whether they attended, when they first joined and how many
+    /// minutes they watched while it was live.
+    pub fn registrations(&self, live_event_id: &str) -> ListStream<LiveEventRegistration> {
+        list::cursor(
+            self.client.clone(),
+            ApiRequest::new("GET", format!("/live-events/{}/registrations", enc(live_event_id))),
+        )
+    }
+
+    /// Read a registration
+    ///
+    /// Returns the person and their attendance. Their join link is shown only when they are added.
+    pub async fn get_registration(
+        &self,
+        live_event_id: &str,
+        registration_id: &str,
+    ) -> Result<LiveEventRegistration, Error> {
+        self.client
+            .send(ApiRequest::new(
+                "GET",
+                format!("/live-events/{}/registrations/{}", enc(live_event_id), enc(registration_id)),
+            ))
+            .await?
+            .one()
+    }
+
+    /// Add a registration
+    ///
+    /// Signs a person up for the event and returns their join link. Lakeview emails them the
+    /// confirmation and the reminders before the start, as it does for the sign-up page, unless
+    /// you send `"notify": false`. Adding an email already signed up returns that registration
+    /// with a 200 and sends nothing. An event that is open to everyone, that people join with an
+    /// SSO login, or that is cancelled or over is a 409.
+    pub async fn create_registration(
+        &self,
+        live_event_id: &str,
+        body: &AddLiveEventRegistration,
+    ) -> Result<AddedLiveEventRegistration, Error> {
+        self.client
+            .send(
+                ApiRequest::new("POST", format!("/live-events/{}/registrations", enc(live_event_id)))
+                    .json(body.to_wire()),
+            )
+            .await?
+            .one()
+    }
+
+    /// Reschedule a Live Event
+    ///
+    /// Moves a scheduled event to a new start. The event's `live_stream_id` can change, so read it again from the answer. An event
+    /// that is no longer scheduled, or whose booking can't move, is a 409.
+    pub async fn reschedule(&self, live_event_id: &str, body: &RescheduleLiveEvent) -> Result<LiveEvent, Error> {
+        self.client
+            .send(
+                ApiRequest::new("POST", format!("/live-events/{}/reschedule", enc(live_event_id))).json(body.to_wire()),
+            )
+            .await?
+            .one()
+    }
+
+    /// Read a Live Event
+    ///
+    /// Returns the event: its state, its times, the page you send people to, the Live Stream it
+    /// goes live on and, once it has one, the Video of its replay. Poll this to follow an event.
+    /// An event of another Team is a 404.
+    pub async fn get(&self, live_event_id: &str) -> Result<LiveEvent, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/live-events/{}", enc(live_event_id)))).await?.one()
+    }
+
+    /// Create a Live Event
+    ///
+    /// Schedules an event that goes live from your encoder, a meeting, the Studio or a ready Video,
+    /// the same event the app makes, and it shows in Live like one made there. An `encoder` event
+    /// comes back with `meta.ingest`, the server address and stream key for your encoder; this is
+    /// the only time the stream key is shown. Go live and end with the calls of the event's
+    /// `live_stream_id`. A plan without webinars gets the `feature_not_on_plan` error.
+    pub async fn create(&self, body: &StoreLiveEvent) -> Result<LiveEvent, Error> {
+        self.client.send(ApiRequest::new("POST", "/live-events".to_owned()).json(body.to_wire())).await?.one()
+    }
+
+    /// Revoke the Studio guest link
+    ///
+    /// Turns off the event's guest link, so nobody new can join through it. A guest already in
+    /// the Studio stays until they leave; one who has not joined yet is turned away. An event that
+    /// is not a Studio event is a 409.
+    pub async fn revoke_guest_link(&self, live_event_id: &str) -> Result<(), Error> {
+        self.client
+            .send(ApiRequest::new("DELETE", format!("/live-events/{}/studio/guest-link", enc(live_event_id))))
+            .await
+            .map(|_| ())
+    }
+
+    /// Make a Studio guest link
+    ///
+    /// Makes a new link a guest opens to join a Studio event backstage, with no account, and turns
+    /// off the link before it: an event has one link that works at a time. The plan's limit on
+    /// guests on the Stage still holds. An event that is not a Studio event is a 409.
+    pub async fn create_guest_link(&self, live_event_id: &str) -> Result<StudioGuestLink, Error> {
+        self.client
+            .send(ApiRequest::new("POST", format!("/live-events/{}/studio/guest-link", enc(live_event_id))))
+            .await?
+            .one()
+    }
+
+    /// Edit a Live Event
+    ///
+    /// Changes a scheduled event's title, description, how people register and which room features
+    /// are on. Fields left out keep their value. Once someone has registered, how they register can
+    /// no longer change. A `video` event takes its room setup from the event whose replay it plays,
+    /// so it can't be edited here. An event that is no longer scheduled is a 409.
+    pub async fn update(&self, live_event_id: &str, body: &UpdateLiveEvent) -> Result<LiveEvent, Error> {
+        self.client
+            .send(ApiRequest::new("PATCH", format!("/live-events/{}", enc(live_event_id))).json(body.to_wire()))
+            .await?
+            .one()
+    }
+}
+
 /// The `liveStreams` calls, from [`Client::live_streams`].
 #[derive(Debug, Clone, Copy)]
 pub struct LiveStreams<'a> {
@@ -496,7 +675,7 @@ impl LiveStreams<'_> {
     /// Say a Live Stream gets no recording
     ///
     /// For an ended stream without DVR whose recording comes from outside Lakeview, such as a
-    /// Shorelive Studio stream: no recording will come, so the library shows No recording at once
+    /// Studio stream: no recording will come, so the library shows No recording at once
     /// instead of waiting for one. Saying it again changes nothing, and a recording set later still
     /// counts. A stream that has not ended returns a 409.
     pub async fn mark_no_recording(&self, live_stream_id: &str) -> Result<LiveStream, Error> {
@@ -540,8 +719,8 @@ impl LiveStreams<'_> {
 
     /// Set a Live Stream's recording
     ///
-    /// Makes an uploaded Video the recording of an ended stream without DVR, such as a Shorelive
-    /// Studio stream. The stream's live viewing then counts under that Video, in its Viewer Rows
+    /// Makes an uploaded Video the recording of an ended stream without DVR, such as a Studio
+    /// stream. The stream's live viewing then counts under that Video, in its Viewer Rows
     /// and the live part of its Video Totals. A stream that has not ended returns a 409.
     pub async fn link_recording(
         &self,
@@ -1033,11 +1212,13 @@ impl Team<'_> {
     /// Get the Team's usage
     ///
     /// Returns this period's usage lines for storage, processing and semantic searches, plus
-    /// live streaming when the plan includes it. Each line has the amount used, the plan cap
+    /// live streaming and Studio hours when the plan includes them. Each line has the amount used, the plan cap
     /// and, for the monthly meters, a projected end-of-period figure. Live streaming is counted
     /// in hundredths of a connected minute, whatever kind of stream it is. The
     /// response also says whether the plan includes live streaming, and gives the overage
-    /// budget's state: the budget, the projected overage, the headroom left, and the alert level.
+    /// budget's state: the budget, the projected overage, the headroom left, and the alert level. On a plan with
+    /// webinars it also gives the Live levels: guests on the Studio Stage at once, people in a
+    /// webinar's room at once, and this month's webinar emails against the plan's level.
     pub async fn usage(&self) -> Result<TeamUsage, Error> {
         self.client.send(ApiRequest::new("GET", "/team/usage".to_owned())).await?.one()
     }
@@ -1650,6 +1831,54 @@ pub(crate) const OPERATIONS: &[(&str, &str, &str, &str, &[&str])] = &[
     ("v1.imports.retry", "POST", "/imports/{import}/retry", "imports.retry", &[]),
     ("v1.imports.show", "GET", "/imports/{import}", "imports.get", &[]),
     ("v1.imports.store", "POST", "/imports", "imports.createFromUrl", &[]),
+    ("v1.live-events.cancel", "POST", "/live-events/{liveEvent}/cancel", "liveEvents.cancel", &[]),
+    ("v1.live-events.index", "GET", "/live-events", "liveEvents.list", &[]),
+    (
+        "v1.live-events.registrations.destroy",
+        "DELETE",
+        "/live-events/{liveEvent}/registrations/{registration}",
+        "liveEvents.deleteRegistration",
+        &[],
+    ),
+    (
+        "v1.live-events.registrations.index",
+        "GET",
+        "/live-events/{liveEvent}/registrations",
+        "liveEvents.registrations",
+        &[],
+    ),
+    (
+        "v1.live-events.registrations.show",
+        "GET",
+        "/live-events/{liveEvent}/registrations/{registration}",
+        "liveEvents.getRegistration",
+        &[],
+    ),
+    (
+        "v1.live-events.registrations.store",
+        "POST",
+        "/live-events/{liveEvent}/registrations",
+        "liveEvents.createRegistration",
+        &[],
+    ),
+    ("v1.live-events.reschedule", "POST", "/live-events/{liveEvent}/reschedule", "liveEvents.reschedule", &[]),
+    ("v1.live-events.show", "GET", "/live-events/{liveEvent}", "liveEvents.get", &[]),
+    ("v1.live-events.store", "POST", "/live-events", "liveEvents.create", &[]),
+    (
+        "v1.live-events.studio.guest-link.destroy",
+        "DELETE",
+        "/live-events/{liveEvent}/studio/guest-link",
+        "liveEvents.revokeGuestLink",
+        &[],
+    ),
+    (
+        "v1.live-events.studio.guest-link.store",
+        "POST",
+        "/live-events/{liveEvent}/studio/guest-link",
+        "liveEvents.createGuestLink",
+        &[],
+    ),
+    ("v1.live-events.update", "PATCH", "/live-events/{liveEvent}", "liveEvents.update", &[]),
     (
         "v1.live-streams.custom-fields.update",
         "PUT",

@@ -82,6 +82,69 @@ impl FoldersListQuery {
     }
 }
 
+/// The filters of: List the caller's Live Events.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct LiveEventsListQuery {
+    /// Only events in this state: `scheduled`, `connecting`, `ready`, `live`, `interrupted`,
+    /// `ended`, `replay_ready`, `cancelled` or `failed`.
+    pub state: Option<LiveEventsListQueryState>,
+    /// Only events that start on or after this UTC day, as `YYYY-MM-DD`.
+    pub from: Option<String>,
+    /// Only events that start on or before this UTC day, as `YYYY-MM-DD`.
+    pub to: Option<String>,
+}
+
+impl LiveEventsListQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { state: None, from: None, to: None }
+    }
+
+    /// Sets `state`.
+    #[must_use]
+    pub fn state(mut self, value: LiveEventsListQueryState) -> Self {
+        self.state = Some(value);
+        self
+    }
+
+    /// Sets `from`.
+    #[must_use]
+    pub fn from(mut self, value: impl Into<String>) -> Self {
+        self.from = Some(value.into());
+        self
+    }
+
+    /// Sets `to`.
+    #[must_use]
+    pub fn to(mut self, value: impl Into<String>) -> Self {
+        self.to = Some(value.into());
+        self
+    }
+}
+
+impl Default for LiveEventsListQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl LiveEventsListQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.state {
+            q.push(("filter[state]".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.from {
+            q.push(("filter[from]".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.to {
+            q.push(("filter[to]".to_owned(), wire::query_value(value)));
+        }
+        q
+    }
+}
+
 /// The filters of: Fetch playback credentials for a Live Stream.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
@@ -656,6 +719,49 @@ impl VideosPlaybackQuery {
             q.push(("viewer_ref".to_owned(), wire::query_value(value)));
         }
         q
+    }
+}
+
+/// A person the caller signs up for a live event, as if they had filled in its sign-up page.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct AddLiveEventRegistration {
+    /// The person's first name. At most 255 characters.
+    pub first_name: String,
+    /// The person's last name. At most 255 characters.
+    pub last_name: String,
+    /// The person's email. One registration per email: adding the same email again returns
+    /// the registration already there.
+    pub email: String,
+    /// Whether Lakeview emails the person their confirmation, with the join link, and the
+    /// reminders before the start. Send `false` when you send your own. Defaults to `true`.
+    pub notify: Option<bool>,
+}
+
+impl AddLiveEventRegistration {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(first_name: impl Into<String>, last_name: impl Into<String>, email: impl Into<String>) -> Self {
+        Self { first_name: first_name.into(), last_name: last_name.into(), email: email.into(), notify: None }
+    }
+
+    /// Sets `notify`.
+    #[must_use]
+    pub fn notify(mut self, value: bool) -> Self {
+        self.notify = Some(value);
+        self
+    }
+}
+
+impl ToWire for AddLiveEventRegistration {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("first_name".to_owned(), self.first_name.to_wire());
+        o.insert("last_name".to_owned(), self.last_name.to_wire());
+        o.insert("email".to_owned(), self.email.to_wire());
+        if let Some(value) = &self.notify {
+            o.insert("notify".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
     }
 }
 
@@ -2253,24 +2359,58 @@ impl ToWire for RequestCaptionTranslation {
     }
 }
 
+/// Reschedule live event.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct RescheduleLiveEvent {
+    /// The new start, in the future, as an ISO 8601 time.
+    pub scheduled_start_at: String,
+    /// The time zone the event's page shows its times in. The event keeps its own when left out.
+    pub timezone: Option<String>,
+}
+
+impl RescheduleLiveEvent {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(scheduled_start_at: impl Into<String>) -> Self {
+        Self { scheduled_start_at: scheduled_start_at.into(), timezone: None }
+    }
+
+    /// Sets `timezone`.
+    #[must_use]
+    pub fn timezone(mut self, value: impl Into<String>) -> Self {
+        self.timezone = Some(value.into());
+        self
+    }
+}
+
+impl ToWire for RescheduleLiveEvent {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("scheduled_start_at".to_owned(), self.scheduled_start_at.to_wire());
+        if let Some(value) = &self.timezone {
+            o.insert("timezone".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
 /// Reserves a live stream that you send from your own encoder. The stream belongs to the
-/// User making the call. `latency_tier` can only be `normal` here, unless Shorelive reserves the
-/// stream for its Studio: `realtime` is for meeting streams and Studio streams only.
+/// User making the call. `latency_tier` can only be `normal` here: `realtime` is for meeting streams
+/// and Studio streams, which Lakeview starts itself.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct ReserveLiveStream {
     /// The stream's name, shown on its watch page. At most 255 characters.
     pub title: String,
     /// Whether the stream is kept as a Video when it ends. Defaults to true. With it off, no
-    /// Video is made. A Shorelive Studio stream (`source: studio`) must send `false`: its
-    /// replay is made from the Studio's own recording.
+    /// Video is made.
     pub dvr_mode: Option<bool>,
-    /// What sends the feed. `encoder`, the default, is your own encoder. `studio` is
-    /// Shorelive Studio, and only Shorelive may send it.
+    /// What sends the feed. `encoder`, the default, is your own encoder. `studio` is refused:
+    /// Studio streams start from the Studio, not through the API.
     pub source: Option<LiveStreamReserveSource>,
     /// How far behind the source viewers are. `normal`, the default, is HLS, about 15 to 20
     /// seconds behind, and the only tier your own encoder may use. `realtime` is WebRTC,
-    /// about 2 to 4 seconds behind, and only for Shorelive Studio streams (`source: studio`).
+    /// about 2 to 4 seconds behind, and only for meeting and Studio streams.
     pub latency_tier: Option<String>,
     /// The id of the field schema the Live Stream's custom fields follow, from
     /// `GET /v1/field-schemas`. Leave it out to use your Team's default schema.
@@ -2425,6 +2565,162 @@ impl ToWire for Retranscribe {
     }
 }
 
+/// Store live event.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct StoreLiveEvent {
+    /// How the event goes live: `encoder` for your own encoder (such as OBS), `meeting` for a
+    /// meeting the Meeting Bot joins, `studio` for the Studio in the browser, or `video` for
+    /// a ready Video played at the start time.
+    pub source: BroadcastSource,
+    /// The event's name, shown on its page.
+    pub title: String,
+    /// When the event starts, in the future, as an ISO 8601 time.
+    pub scheduled_start_at: String,
+    /// The time zone the event's page shows its times in. UTC when left out.
+    pub timezone: Option<String>,
+    /// For a `meeting` event: the meeting link the Meeting Bot joins.
+    pub meeting_url: Option<String>,
+    /// For a `meeting` event: `speaker` shows whoever talks, `gallery` shows everyone. `speaker`
+    /// when left out.
+    pub layout: Option<MeetingLayout>,
+    /// For a `meeting` event: where a shared screen goes, `overlap`, `beside` or `hide`.
+    pub screen_share: Option<ScreenShareLayout>,
+    /// For a `meeting` event: whether the meeting is held in English. True when left out.
+    pub in_english: Option<bool>,
+    /// For an `encoder` event: whether the stream lands in your library as a Video when it ends.
+    /// True when left out.
+    pub keep_recording: Option<bool>,
+    /// For a `video` event: the ready Video played at the start time.
+    pub video_id: Option<String>,
+    /// For a `video` event: the label that tells viewers it was recorded earlier.
+    pub prerecorded_label: Option<String>,
+    /// The values of your Team's custom fields, by field key, checked against the Team's
+    /// default field schema as the app's form checks them. A field the schema marks
+    /// required must be given. Not for a `video` event.
+    pub custom_fields: Option<serde_json::Map<String, serde_json::Value>>,
+}
+
+impl StoreLiveEvent {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(source: BroadcastSource, title: impl Into<String>, scheduled_start_at: impl Into<String>) -> Self {
+        Self {
+            source,
+            title: title.into(),
+            scheduled_start_at: scheduled_start_at.into(),
+            timezone: None,
+            meeting_url: None,
+            layout: None,
+            screen_share: None,
+            in_english: None,
+            keep_recording: None,
+            video_id: None,
+            prerecorded_label: None,
+            custom_fields: None,
+        }
+    }
+
+    /// Sets `timezone`.
+    #[must_use]
+    pub fn timezone(mut self, value: impl Into<String>) -> Self {
+        self.timezone = Some(value.into());
+        self
+    }
+
+    /// Sets `meeting_url`.
+    #[must_use]
+    pub fn meeting_url(mut self, value: impl Into<String>) -> Self {
+        self.meeting_url = Some(value.into());
+        self
+    }
+
+    /// Sets `layout`.
+    #[must_use]
+    pub fn layout(mut self, value: MeetingLayout) -> Self {
+        self.layout = Some(value);
+        self
+    }
+
+    /// Sets `screen_share`.
+    #[must_use]
+    pub fn screen_share(mut self, value: ScreenShareLayout) -> Self {
+        self.screen_share = Some(value);
+        self
+    }
+
+    /// Sets `in_english`.
+    #[must_use]
+    pub fn in_english(mut self, value: bool) -> Self {
+        self.in_english = Some(value);
+        self
+    }
+
+    /// Sets `keep_recording`.
+    #[must_use]
+    pub fn keep_recording(mut self, value: bool) -> Self {
+        self.keep_recording = Some(value);
+        self
+    }
+
+    /// Sets `video_id`.
+    #[must_use]
+    pub fn video_id(mut self, value: impl Into<String>) -> Self {
+        self.video_id = Some(value.into());
+        self
+    }
+
+    /// Sets `prerecorded_label`.
+    #[must_use]
+    pub fn prerecorded_label(mut self, value: impl Into<String>) -> Self {
+        self.prerecorded_label = Some(value.into());
+        self
+    }
+
+    /// Sets `custom_fields`.
+    #[must_use]
+    pub fn custom_fields(mut self, value: serde_json::Map<String, serde_json::Value>) -> Self {
+        self.custom_fields = Some(value);
+        self
+    }
+}
+
+impl ToWire for StoreLiveEvent {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("source".to_owned(), self.source.to_wire());
+        o.insert("title".to_owned(), self.title.to_wire());
+        o.insert("scheduled_start_at".to_owned(), self.scheduled_start_at.to_wire());
+        if let Some(value) = &self.timezone {
+            o.insert("timezone".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.meeting_url {
+            o.insert("meeting_url".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.layout {
+            o.insert("layout".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.screen_share {
+            o.insert("screen_share".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.in_english {
+            o.insert("in_english".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.keep_recording {
+            o.insert("keep_recording".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.video_id {
+            o.insert("video_id".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.prerecorded_label {
+            o.insert("prerecorded_label".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.custom_fields {
+            o.insert("custom_fields".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
 /// Team update overage budget cents.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
@@ -2459,6 +2755,218 @@ impl ToWire for TeamUpdateOverageBudgetCents {
         let mut o = serde_json::Map::new();
         if let Some(value) = &self.budget_cents {
             o.insert("budget_cents".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// Update live event.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct UpdateLiveEvent {
+    /// The event's name, shown on its page.
+    pub title: Option<String>,
+    /// What the event is about, shown on its page. Null clears it.
+    pub description: Option<Option<String>>,
+    /// `open` lets anyone watch, `form` asks people to sign up with a form first, `sso` asks
+    /// them to sign in with one of your Team's SSO connections. Once someone has registered,
+    /// how they register can no longer change.
+    pub registration_mode: Option<UpdateLiveEventRegistrationMode>,
+    /// For `sso`: the codes of the SSO connections people may sign in with.
+    pub sso_connections: Option<Vec<String>>,
+    /// The room's features to switch on or off: `chat`, `qa`, `polls`, `reactions`, `cta`
+    /// (the call to action) and `qa_hold` (new questions wait for your approval). Features
+    /// left out keep their setting.
+    pub room_features: Option<UpdateLiveEventRoomFeatures>,
+    /// The values of your Team's custom fields, by field key, checked against the Team's
+    /// default field schema as the app's form checks them. Send them all: they replace the
+    /// stored values, and a field the schema marks required must be given. Left out, the
+    /// stored values stay.
+    pub custom_fields: Option<serde_json::Map<String, serde_json::Value>>,
+}
+
+impl UpdateLiveEvent {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self {
+            title: None,
+            description: None,
+            registration_mode: None,
+            sso_connections: None,
+            room_features: None,
+            custom_fields: None,
+        }
+    }
+
+    /// Sets `title`.
+    #[must_use]
+    pub fn title(mut self, value: impl Into<String>) -> Self {
+        self.title = Some(value.into());
+        self
+    }
+
+    /// Sets `description`. Pass `None` to send null.
+    #[must_use]
+    pub fn description(mut self, value: Option<String>) -> Self {
+        self.description = Some(value);
+        self
+    }
+
+    /// Sets `registration_mode`.
+    #[must_use]
+    pub fn registration_mode(mut self, value: UpdateLiveEventRegistrationMode) -> Self {
+        self.registration_mode = Some(value);
+        self
+    }
+
+    /// Sets `sso_connections`.
+    #[must_use]
+    pub fn sso_connections(mut self, value: Vec<String>) -> Self {
+        self.sso_connections = Some(value);
+        self
+    }
+
+    /// Sets `room_features`.
+    #[must_use]
+    pub fn room_features(mut self, value: UpdateLiveEventRoomFeatures) -> Self {
+        self.room_features = Some(value);
+        self
+    }
+
+    /// Sets `custom_fields`.
+    #[must_use]
+    pub fn custom_fields(mut self, value: serde_json::Map<String, serde_json::Value>) -> Self {
+        self.custom_fields = Some(value);
+        self
+    }
+}
+
+impl Default for UpdateLiveEvent {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ToWire for UpdateLiveEvent {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        if let Some(value) = &self.title {
+            o.insert("title".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.description {
+            o.insert("description".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.registration_mode {
+            o.insert("registration_mode".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.sso_connections {
+            o.insert("sso_connections".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.room_features {
+            o.insert("room_features".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.custom_fields {
+            o.insert("custom_fields".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// The room's features to switch on or off: `chat`, `qa`, `polls`, `reactions`, `cta`
+/// (the call to action) and `qa_hold` (new questions wait for your approval). Features
+/// left out keep their setting.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct UpdateLiveEventRoomFeatures {
+    /// `chat`
+    pub chat: Option<bool>,
+    /// `qa`
+    pub qa: Option<bool>,
+    /// `polls`
+    pub polls: Option<bool>,
+    /// `reactions`
+    pub reactions: Option<bool>,
+    /// `cta`
+    pub cta: Option<bool>,
+    /// `qa_hold`
+    pub qa_hold: Option<bool>,
+}
+
+impl UpdateLiveEventRoomFeatures {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { chat: None, qa: None, polls: None, reactions: None, cta: None, qa_hold: None }
+    }
+
+    /// Sets `chat`.
+    #[must_use]
+    pub fn chat(mut self, value: bool) -> Self {
+        self.chat = Some(value);
+        self
+    }
+
+    /// Sets `qa`.
+    #[must_use]
+    pub fn qa(mut self, value: bool) -> Self {
+        self.qa = Some(value);
+        self
+    }
+
+    /// Sets `polls`.
+    #[must_use]
+    pub fn polls(mut self, value: bool) -> Self {
+        self.polls = Some(value);
+        self
+    }
+
+    /// Sets `reactions`.
+    #[must_use]
+    pub fn reactions(mut self, value: bool) -> Self {
+        self.reactions = Some(value);
+        self
+    }
+
+    /// Sets `cta`.
+    #[must_use]
+    pub fn cta(mut self, value: bool) -> Self {
+        self.cta = Some(value);
+        self
+    }
+
+    /// Sets `qa_hold`.
+    #[must_use]
+    pub fn qa_hold(mut self, value: bool) -> Self {
+        self.qa_hold = Some(value);
+        self
+    }
+}
+
+impl Default for UpdateLiveEventRoomFeatures {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ToWire for UpdateLiveEventRoomFeatures {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        if let Some(value) = &self.chat {
+            o.insert("chat".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.qa {
+            o.insert("qa".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.polls {
+            o.insert("polls".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.reactions {
+            o.insert("reactions".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.cta {
+            o.insert("cta".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.qa_hold {
+            o.insert("qa_hold".to_owned(), value.to_wire());
         }
         Value::Object(o)
     }

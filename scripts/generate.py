@@ -58,6 +58,8 @@ SECRET_FIELDS = {
     ("Playback", "chapters_url"), ("Playback", "chapters_json_url"),
     # A link shown only when it is made, with the secret that opens it, and the pass a host's player trades in.
     ("CreatedWatchLink", "url"), ("CreatedFolderShareLink", "url"), ("LiveHostPreviewGrant", "grant"),
+    # A link that lets its holder into a Live Event as that person, or backstage in its Studio.
+    ("AddedLiveEventRegistration", "join_url"), ("StudioGuestLink", "url"),
 }
 # Fields that hold a presigned URL: `Debug` must not print its query string. A field
 # whose example in the spec carries a signature is one too.
@@ -437,8 +439,12 @@ class Gen:
         for status, answer in op["responses"].items():
             if not status.startswith("2"):
                 continue
-            for body in answer.get("content", {}).values():
-                props = body["schema"].get("properties", {})
+            # An answer with `anyOf` comes in several shapes; a `meta` key only
+            # some of them carry is read as optional, as every `meta` key is.
+            shapes = [shape for body in answer.get("content", {}).values()
+                      for shape in body["schema"].get("anyOf", [body["schema"]])]
+            for shape in shapes:
+                props = shape.get("properties", {})
                 meta_props = props.get("meta", {}).get("properties", {})
                 if "dry_run" in meta_props:
                     dry = True
@@ -446,7 +452,7 @@ class Gen:
                 data = props.get("data", {})
                 if "$ref" in data:
                     kind, model = "one", data["$ref"].split("/")[-1]
-                    meta = meta_props
+                    meta = {**meta, **meta_props}
                 elif data.get("type") == "array" and "$ref" in data.get("items", {}):
                     model = data["items"]["$ref"].split("/")[-1]
                     kind = "pages" if "last_page" in meta_props else "cursor" if "next_cursor" in meta_props else "many"

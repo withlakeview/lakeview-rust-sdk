@@ -2,6 +2,14 @@
 
 All notable changes to this crate are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org). While the version is 0.x, a breaking change raises the minor version.
 
+## [Unreleased]
+
+### Added
+
+- `live_events()`: create, list, read, edit, reschedule and cancel Live Events; add, list, read and remove their registrations; make and revoke a Studio guest link. A new encoder event carries its `ingest` address and stream key.
+- A registration's `join_url` and a Studio guest link's `url` are `Secret`s, since each lets its holder in.
+- Webhook endpoints can subscribe to `live_event.scheduled`, `live_event.started`, `live_event.ended`, `live_event.cancelled`, `live_event.replay_ready` and `registration.created`.
+
 ## [0.1.0] - 2026-12-12
 
 ### Added
