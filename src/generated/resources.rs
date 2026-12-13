@@ -552,7 +552,9 @@ impl LiveEvents<'_> {
     /// the same event the app makes, and it shows in Live like one made there. An `encoder` event
     /// comes back with `meta.ingest`, the server address and stream key for your encoder; this is
     /// the only time the stream key is shown. Go live and end with the calls of the event's
-    /// `live_stream_id`. A plan without webinars gets the `feature_not_on_plan` error.
+    /// `live_stream_id`. A new event starts with a sign-up form on its page (`registration_mode`
+    /// `form`), or with single sign-on when that is the Team's default; change it by updating
+    /// the event. A plan without webinars gets the `feature_not_on_plan` error.
     pub async fn create(&self, body: &StoreLiveEvent) -> Result<LiveEvent, Error> {
         self.client.send(ApiRequest::new("POST", "/live-events".to_owned()).json(body.to_wire())).await?.one()
     }
