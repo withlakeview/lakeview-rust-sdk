@@ -141,39 +141,40 @@ async fn go_live(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> {
 
 ### Run a webinar
 
-A Live Event is a scheduled broadcast with its own page. Make one, ask people to sign up with a form, and add a person yourself: `create_registration` returns their own join link, a `Secret`. Lakeview emails it to them unless you call `.notify(false)` and send your own.
+A Live Event is a webinar with its own page, where people sign up with a form. Create it, add people yourself if they signed up elsewhere, and see afterwards who watched. A join link and a guest link are `Secret`s, like a stream key.
 
 ```rust,no_run
-use lakeview::models::{BroadcastSource, UpdateLiveEventRegistrationMode};
-use lakeview::params::{AddLiveEventRegistration, StoreLiveEvent, UpdateLiveEvent};
+use lakeview::models::BroadcastSource;
+use lakeview::params::{AddLiveEventRegistration, StoreLiveEvent};
 
 async fn run_a_webinar(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> {
     let events = lakeview.live_events();
     let event = events
         .create(&StoreLiveEvent::new(BroadcastSource::Encoder, "Product launch", "2027-03-01T15:00:00Z"))
         .await?;
+    println!("{:?}", event.page_url);
+    // An encoder event comes with its server address and stream key, in this answer only.
     if let Some(ingest) = &event.ingest {
         println!("{} {}", ingest.server_url, ingest.stream_key.expose());
     }
-    events
-        .update(&event.id, &UpdateLiveEvent::new().registration_mode(UpdateLiveEventRegistrationMode::Form))
-        .await?;
 
+    // Each person gets their own join link, shown only in the answer that adds them.
+    // Lakeview emails it to them unless you call `.notify(false)`.
     let person = AddLiveEventRegistration::new("Ada", "Lovelace", "ada@example.com");
     let registration = events.create_registration(&event.id, &person).await?;
     println!("{}", registration.join_url.expose());
 
-    // Later: who signed up, and who watched.
+    // After the event, each registration says who attended and for how long.
     let mut people = events.registrations(&event.id);
     while let Some(person) = people.next().await {
         let person = person?;
-        println!("{:?} attended: {}", person.email, person.attended);
+        println!("{:?} {} {}", person.email, person.attended, person.minutes_watched);
     }
     Ok(())
 }
 ```
 
-`reschedule` moves the start and `cancel` calls the event off. For a Studio event, `create_guest_link` makes the link a guest opens to join backstage, and `revoke_guest_link` turns it off. The `live_event.*` and `registration.created` webhooks tell you when an event is scheduled, starts, ends, is cancelled or has its replay ready, and when someone signs up.
+`update`, `reschedule` and `cancel` change a scheduled event. A `studio` event takes guest speakers backstage through `create_guest_link`, and `revoke_guest_link` turns the link off. The `live_event.*` and `registration.created` webhooks tell you when an event is scheduled, starts, ends, is cancelled or has its replay ready, and when someone signs up.
 
 ### Download an export
 
