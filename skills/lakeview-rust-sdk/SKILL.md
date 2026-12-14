@@ -1,6 +1,6 @@
 ---
 name: lakeview-rust-sdk
-description: 'Use when writing Rust that calls Lakeview through the `lakeview` crate: uploading a video, listing or changing videos and folders, waiting on an Operation, previewing what a call costs, live streams, exports, stats, or verifying a Lakeview webhook. Also when Rust code uses `lakeview::Client` or a task says to use the Lakeview SDK from Rust. Do NOT use for the PHP, TypeScript or Go SDKs, or for raw HTTP calls to /api/v1 without the SDK.'
+description: 'Use when writing Rust that calls Lakeview through the `lakeview` crate: uploading a video, listing or changing videos and folders, reading an Operation until it ends, previewing what a call costs, live streams, live events, exports, stats, or verifying a Lakeview webhook. Also when Rust code uses `lakeview::Client` or a task says to use the Lakeview SDK from Rust. Do NOT use for the PHP, TypeScript or Go SDKs, or for raw HTTP calls to /api/v1 without the SDK.'
 license: MIT
 metadata:
   author: withlakeview
@@ -27,12 +27,13 @@ fn make_client() -> Result<lakeview::Client, lakeview::Error> {
 }
 ```
 
-- Each group of calls is a method of the client: `api_tokens()`, `assets()`, `audio_tracks()`, `capabilities()`, `exports()`, `field_schemas()`, `folders()`, `imports()`, `live_streams()`, `operations()`, `renditions()`, `screenings()`, `search()`, `stats()`, `team()`, `test_accounts()`, `uploads()`, `videos()`, `webhook_endpoints()`.
+- Each group of calls is a method of the client: `api_tokens()`, `assets()`, `audio_tracks()`, `capabilities()`, `exports()`, `field_schemas()`, `folders()`, `imports()`, `live_events()`, `live_streams()`, `operations()`, `renditions()`, `screenings()`, `search()`, `stats()`, `team()`, `test_accounts()`, `uploads()`, `videos()`, `webhook_endpoints()`.
 - A `Client` is cheap to clone; clones share one connection pool. An API request may take 8 seconds for its answer.
 - Every call returns `Result<_, lakeview::Error>`. Ids are `&str` in and `String` out.
 - Answers are in `lakeview::models`, request bodies and filters in `lakeview::params`. A params type starts from the required fields as the arguments of `new` and has one method per optional field; an unset field is left out, and a method taking an `Option` sends null for `None`, which clears the field.
 - Enums with a closed set of values (`VideoStatus`, `OperationStatus`, ...) have an `Unknown(String)` variant for values added later; keep a catch-all arm.
-- Tokens, stream keys and links that act as a credential are `lakeview::Secret`: `{:?}` hides the value, `.expose()` returns it.
+- Tokens, stream keys and signing secrets are `lakeview::Secret`: `{:?}` hides the value, `.expose()` returns it. A presigned URL is a `lakeview::PresignedUrl`, which hides its query string the same way. Every other link is a plain `String`, also a join link, a guest link and a test account's `claim_url` and `claude_mcp_add`: keep those out of logs yourself.
+- The SDK only sends calls. It does not poll, wait or download: read a status and loop yourself.
 
 ## No token yet: test accounts
 
@@ -41,12 +42,12 @@ The call needs no token, so an empty one will do:
 ```rust,no_run
 async fn test_account_client() -> Result<lakeview::Client, lakeview::Error> {
     let account = lakeview::Client::new("")?.test_accounts().create().await?;
-    println!("Keep this account until {}: {}", account.expires_at, account.claim_url.expose());
+    println!("Keep this account until {}: {}", account.expires_at, account.claim_url);
     lakeview::Client::new(account.token.expose())
 }
 ```
 
-A test account lasts 12 hours. Its videos carry a TEST mark and play only in embeds on localhost. Opening the claim link keeps it as a free team; otherwise it is deleted with its videos. `account.mcp_url` and `account.claude_mcp_add` connect it to an MCP client.
+A test account lasts 12 hours. Its videos carry a TEST mark and play only in embeds on localhost. Opening the claim link keeps it as a free team; otherwise it is deleted with its videos. `account.mcp_url` and `account.claude_mcp_add` connect it to an MCP client; `claude_mcp_add` holds the token.
 
 ## Uploads
 
@@ -80,8 +81,9 @@ async fn upload(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> {
 - `Upload` options: `content_type(..)` (else taken from the file ending), `source_metadata(serde_json::Map)`, `folder_id(..)`, `on_progress(..)`, `on_session(..)`.
 - `UploadResult` has `complete`, `session_id`, `video: Option<Video>` and `video_id()`.
 - Other upload calls: `uploads().get(session_id)`, `uploads().cancel(session_id)`, `uploads().check_duplicate(content_hash)`.
+- The single steps, when you send the parts yourself: `uploads().create_session(&CreateUploadSession::new(file_name, file_size, VideoMimeType::VideoMp4))`, `uploads().resume_session(session_id)`, `uploads().finalize(session_id, &FinalizeUploadSession::new(parts))`. A session's `presigned_urls` say where each part goes.
 - From a URL instead: `imports().create_from_url(&CreateImport::new(url))`, then poll `imports().get(id)` (its `video_ids` are the new videos); `imports().retry(id)` retries one that failed.
-- An audio track: `audio_tracks().upload(video_id, path, duration_seconds)`.
+- An audio track has no upload helper: `audio_tracks().create_upload(video_id, &CreateAudioTrackUpload::new(..))` returns the Upload Session, you PUT each part to its presigned URL, then `audio_tracks().finalize_upload(video_id, session_id, &FinalizeAudioTrackUpload::new(parts, duration_seconds))`.
 
 ### Waiting for the video
 
@@ -106,39 +108,72 @@ In a server, the `upload.completed` and `video.updated` webhooks avoid the polli
 
 ## Operations
 
-Long work (`reprocess`, `retry_failed`, `replace_source`) returns an `Operation`. `operations().wait(id)` polls at the pace the server asks for (at most `lakeview::DEFAULT_MAX_POLLS`, 600) and returns it once it has succeeded. `track(id)` gives a handle with your own limit.
+Long work (`reprocess`, `retry_failed`, `replace_source`) returns an `Operation`. Read it again with `operations().get(id)` until its status is final; `poll_after_seconds` is how long the API asks you to wait, and is `None` once it has ended.
 
 ```rust,no_run
-use lakeview::Error;
+use lakeview::models::OperationStatus;
+use std::time::Duration;
 
-async fn reprocess(lakeview: &lakeview::Client, video_id: &str) -> Result<(), Error> {
-    let started = lakeview.videos().reprocess(video_id).await?;
-    let tracked = lakeview.operations().track(started.id).max_polls(100);
-    match tracked.wait().await {
-        Ok(operation) => println!("{} {}", operation.id, operation.status),
-        Err(Error::OperationFailed { operation_id, status, error_reason, .. }) => {
-            eprintln!("{operation_id} ended {status}: {error_reason:?}");
-        }
-        Err(Error::OperationTimedOut { last_status, .. }) => {
-            eprintln!("still {last_status}; call wait again later or read it with tracked.refresh()");
-        }
-        Err(error) => return Err(error),
+async fn reprocess(lakeview: &lakeview::Client, video_id: &str) -> Result<(), lakeview::Error> {
+    let mut operation = lakeview.videos().reprocess(video_id).await?;
+    // Bound the loop in real code: a deadline, or a number of reads.
+    while matches!(operation.status, OperationStatus::Queued | OperationStatus::Running) {
+        let seconds = operation.poll_after_seconds.unwrap_or(2).max(1) as u64;
+        tokio::time::sleep(Duration::from_secs(seconds)).await;
+        operation = lakeview.operations().get(&operation.id).await?;
+    }
+    match &operation.status {
+        OperationStatus::Succeeded => println!("{} done", operation.id),
+        status => eprintln!("{} ended {status}: {:?}", operation.id, operation.error),
     }
     Ok(())
 }
 ```
 
-- `TrackedOperation`: `id()`, `max_polls(n)` (0 fails with `Error::InvalidArgument`), `refresh()`, `wait()`.
-- `operations().get(id)` reads it once; `operations().cancel(id)` cancels it.
-- `Operation` fields: `id`, `r#type`, `status`, `status_reason`, `progress`, `result`, `error`, `poll_after_seconds`.
+- `operations().cancel(id)` cancels it.
+- `Operation` fields: `id`, `r#type`, `status`, `status_reason`, `progress`, `result`, `error`, `poll_after_seconds`, `cost`.
+
+## Exports
+
+The SDK lists what to download; you download it. Each object has a `key` (a relative path to store it under) and a presigned `url`.
+
+```rust,no_run
+use lakeview::models::{CreateExportTier, ExportOperationStatus};
+use lakeview::params::CreateExport;
+use std::time::Duration;
+
+async fn export(lakeview: &lakeview::Client, video_id: &str) -> Result<(), lakeview::Error> {
+    // One Video: the list comes back at once.
+    let manifest = lakeview.exports().manifest_for_video(video_id).await?;
+    for object in &manifest.objects {
+        println!("{} {}", object.key, object.url.expose());
+    }
+
+    // Every Video: start the export, then read it until it has ended.
+    let mut export = lakeview.exports().create(&CreateExport::new().tiers(vec![CreateExportTier::Renditions])).await?;
+    while matches!(export.status, ExportOperationStatus::Queued | ExportOperationStatus::Running) {
+        let seconds = export.poll_after_seconds.unwrap_or(2).max(1) as u64;
+        tokio::time::sleep(Duration::from_secs(seconds)).await;
+        export = lakeview.exports().get(&export.id).await?;
+    }
+    if let Some(manifest) = &export.manifest {
+        println!("{} files", manifest.objects.len());
+    }
+    Ok(())
+}
+```
+
+- Send a presigned URL no `Authorization` header. The URLs expire; `exports().get(id)` signs them again on every read.
+- A `key` comes from the API: check that it stays inside your folder before you write to it.
+- `manifest_for_video_with(id, &ExportsManifestForVideoQuery::new().tiers("renditions"))` adds the encoded Renditions.
 
 ## Cost previews (dry runs)
 
-Before work that uses metered quota, ask what it would cost. A preview changes nothing and returns `lakeview::models::OperationCost`.
+Before work that uses metered quota, ask what it would cost. A preview changes nothing and returns `lakeview::models::CostEstimate`.
 
 | Preview | Real call |
 |---|---|
-| `uploads().preview(path, content_type)` | `uploads().start(path)` |
+| `uploads().preview_create_session(&CreateUploadSession::new(..))` | `uploads().start(path)` |
 | `videos().preview_reprocess(id)` | `videos().reprocess(id)` |
 | `videos().preview_retry_failed(id)` | `videos().retry_failed(id)` |
 | `videos().preview_retranscribe(id, &Retranscribe::new())` | `videos().retranscribe(..)` |
@@ -146,11 +181,11 @@ Before work that uses metered quota, ask what it would cost. A preview changes n
 | `videos().preview_request_caption_translations(id, &body)` | `videos().request_caption_translations(..)` |
 
 ```rust,no_run
-use lakeview::models::OperationCostVerdict;
+use lakeview::models::CostEstimateVerdict;
 
 async fn preview(lakeview: &lakeview::Client, video_id: &str) -> Result<bool, lakeview::Error> {
     let cost = lakeview.videos().preview_reprocess(video_id).await?;
-    if cost.verdict == OperationCostVerdict::Denied {
+    if cost.verdict == CostEstimateVerdict::Denied {
         eprintln!("would be refused: {:?}", cost.reason);
         return Ok(false);
     }
@@ -164,7 +199,7 @@ async fn preview(lakeview: &lakeview::Client, video_id: &str) -> Result<bool, la
 }
 ```
 
-`verdict` is `Allowed`, `AllowedWithOverage` or `Denied`; also `would_cross_budget`. A quota or budget `ApiError` carries the same estimate in `cost`.
+`verdict` is `Allowed`, `AllowedWithOverage` or `Denied`; also `would_cross_budget`.
 
 ## Errors
 
@@ -190,26 +225,15 @@ async fn show_title(lakeview: &lakeview::Client, video_id: &str) -> Result<(), E
 }
 ```
 
-- `ApiError` fields: `kind`, `code` (as sent), `status`, `category: Option<ErrorCategory>`, `title`, `detail`, `remediation`, `retryable`, `retry_after_seconds`, `docs_url`, `cost`, `trace_id`, `errors: Vec<ApiErrorEntry>`.
+- `ApiError` fields: `kind`, `code` (as sent), `status`, `category: Option<ErrorCategory>`, `title`, `detail`, `remediation`, `retryable`, `retry_after_seconds`, `docs_url`, `trace_id`, `errors: Vec<ApiErrorEntry>`.
 - `ApiErrorKind` covers each API code (`ResourceNotFound`, `ValidationFailed`, `Unauthenticated`, `Forbidden`, `RateLimited`, `StorageQuotaExceeded`, `OverageBudgetExceeded`, ...) plus `Unknown`; `kind.as_str()` gives the code, `kind.category()` its group.
-- Other variants: `Transport` (no answer), `Storage`, `ListPaging { retryable, .. }`, `MissingField`, `InvalidField`, `OperationFailed`, `OperationTimedOut`, `UnexpectedOperationStatus`, `UnsafeExportKey`, `ExportManifestMissing`, `ExportKeyDropped`, `InvalidArgument` (bad input, nothing sent), `Io`.
-- Helpers: `error.is_retryable()`, `error.as_api()`, `error.trace_id()`.
+- Other variants: `Transport` (no answer), `Storage`, `ListPaging { retryable, .. }`, `MissingField`, `InvalidField`, `InvalidArgument` (bad input, nothing sent), `Io`.
+- Helpers: `error.is_retryable()`, `error.as_api()`, `error.trace_id()` (the id Lakeview gave the request, on an API error: quote it to support).
 
-## Retries, trace ids and idempotency
+## Retries and idempotency
 
 - A request is tried up to 3 times when the API says the error can be retried, or when no answer arrives. Only the last failure is returned. Do not add your own retry loop around a call.
-- Every write carries one idempotency key across its tries, so a retry never applies a change twice. When a retry can come from a new call (a queued job that runs twice), pass your own key: `live_streams().reserve_with_idempotency_key(&body, key)` and `screenings().create_with_idempotency_key(&body, key)`.
-- Every request carries an `X-Trace-Id`. A failed call has it in `error.trace_id()` and in its message: quote it to support. For your own id, make a traced client; it must be a ULID, or it is refused before anything is sent:
-
-```rust,no_run
-async fn traced(lakeview: &lakeview::Client, video_id: &str) -> Result<(), lakeview::Error> {
-    let traced = lakeview.with_trace_id("01JQ8Z5K3V9X2M4N6P8R0T1W3Y")?;
-    if let Err(error) = traced.videos().get(video_id).await {
-        eprintln!("trace id: {:?}", error.trace_id());
-    }
-    Ok(())
-}
-```
+- Every write carries one idempotency key across its tries, so a retry never applies a change twice. The key is the SDK's own; a second call is a second change.
 
 ## Lists and pagination
 
@@ -225,17 +249,14 @@ async fn list_ready(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> 
         let video = video?;
         println!("{} {}", video.id, video.title);
     }
-
-    // One page with the list's totals:
-    let page = lakeview.videos().page(1, &VideosListQuery::new()).await?;
-    println!("{} of {}, page {} of {}", page.items.len(), page.total, page.current_page, page.last_page);
     Ok(())
 }
 ```
 
-- Lists: `videos().list()`/`list_with(..)`, `folders().list()`/`list_with(..)`/`top_level()`/`inside(id)`, `live_streams().list()`, `screenings().list()`, `stats().daily_rows()`/`live_rows()`/`viewers(id)` (and `_with` variants), `webhook_endpoints().dead_letters()`/`delivery_attempts()`.
+- Lists: `videos().list()`/`list_with(..)`, `folders().list()`/`list_with(..)`, `live_events().list()`/`registrations(id)`, `live_streams().list()`, `screenings().list()`, `stats().daily_rows()`/`live_rows()`/`viewers(id)` (and `_with` variants), `webhook_endpoints().dead_letters()`/`delivery_attempts()`.
 - `VideosListQuery` filters: `folder_id`, `include_subfolders`, `tags`, `custom_fields_missing`, `not_matching_fields`, `search`, `status`, `origin`, `custom_fields`.
-- `Page<T>` has `items`, `current_page`, `last_page`, `total` and the whole `meta`.
+- `FoldersListQuery::new().parent_id(id)` lists the Folders directly inside one; `parent_id("null")` lists those in no Folder.
+- A list has no page call and no totals: read it to its end, or stop reading when you have enough.
 
 ## Webhook verification
 
@@ -272,15 +293,15 @@ async fn tasks(lakeview: &lakeview::Client, video_id: &str, screening_id: &str) 
     println!("{} {}", stream.ingest.server_url, stream.ingest.stream_key.expose()); // the key is in this answer only
     lakeview.live_streams().go_live(&stream.id).await?;
 
-    let exported = lakeview.exports().video(video_id, "backup").tiers(["renditions"]).await?;
-    println!("{} files", exported.downloaded_keys.len());
+    println!("{video_id}");
     Ok(())
 }
 ```
 
-- Videos: `get`, `get_with_include(id, &["renditions", "assets"])`, `list`, `page`, `create`, `update`, `delete`, `archive`, `move_to_folder`, `playback`, `renditions`, `replace_source`, `reprocess`, `retry_failed`, `retranscribe`, `transcribe_anyway`, `transcript`, `correct_transcript`, `export_transcript`, `request_caption_translations`, `replace_chapters`, `public_link`/`turn_on_public_link`/`turn_off_public_link`, `watch_links`/`create_watch_link`/`revoke_watch_link`, `tags`/`rename_tag`/`delete_tag`.
-- Folders: `list`, `top_level`, `inside`, `get`, `get_with_include`, `create`, `update`, `move_to`, `delete`, `share_links`, `create_share_link`, `revoke_share_link`.
-- Exports: `exports().video(id, dir)` and `exports().library(dir)` are builders with `tiers`, `max_polls`, `on_progress`; awaited, they download into the folder.
+- Videos: `get`, `list`, `create`, `update`, `delete`, `archive`, `move_to_folder`, `playback`, `renditions`, `replace_source`, `reprocess`, `retry_failed`, `retranscribe`, `transcribe_anyway`, `transcript`, `correct_transcript`, `export_transcript`, `request_caption_translations`, `replace_chapters`, `public_link`/`turn_on_public_link`/`turn_off_public_link`, `watch_links`/`create_watch_link`/`revoke_watch_link`, `tags`/`rename_tag`/`delete_tag`.
+- Folders: `list`, `get`, `create`, `update`, `r#move`, `delete`, `share_links`, `create_share_link`, `revoke_share_link`.
+- Captions: `assets().attach(video_id, &CreateCaption::new("en", lakeview::FilePart { name, bytes }))` and `assets().update(asset_id, &EditCaption::new(file))` send the file as multipart; also `for_video`, `get`, `delete`.
+- Live Events: `live_events()` has `create`, `list`, `get`, `update`, `reschedule`, `cancel`, `registrations`, `create_registration`, `get_registration`, `delete_registration`, `create_guest_link`, `revoke_guest_link`.
 - Also: `screenings()`, `search().query(..)`, `stats()`, `team()` (usage, storage, overage budget, embed origins), `assets()`, `capabilities().list()`, `field_schemas().list()`, `api_tokens()`.
 
 The crate reference lists every call and type: https://docs.rs/lakeview
@@ -301,4 +322,4 @@ For a quick start without a real token, use a test account (above).
 
 - API reference: https://withlakeview.com/docs/api
 - All docs: https://withlakeview.com/docs
-- `capabilities().list()` reports what the current token's team can do, in `data`. Its `meta.plan` says whether the Plan has webinars and the Studio; `meta.test_account` is there for a test account's key.
+- `capabilities().list()` returns one `Capability`: `actions` is what the current token's team can do, `plan` says whether the Plan has webinars and the Studio, and `test_account` is there for a test account's key.

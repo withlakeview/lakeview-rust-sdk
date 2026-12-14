@@ -1,10 +1,11 @@
-//! A run against a real Lakeview: create, upload, read, list, wait, delete.
+//! A run against a real Lakeview: create, upload, read, list, reprocess, delete.
 //!
 //!     LAKEVIEW_BASE_URL=https://lakeview.test/api/v1 cargo run --example real_run -- clip.mp4
 //!
 //! With `LAKEVIEW_API_TOKEN` unset it makes a test account and uses that; the token
 //! is never printed.
 
+use lakeview::models::OperationStatus;
 use lakeview::params::CreateVideo;
 use lakeview::{Client, Error, Flow};
 
@@ -55,10 +56,16 @@ async fn main() -> Result<(), Error> {
     match lakeview.videos().reprocess(&video_id).await {
         Ok(operation) => {
             println!("operation {} ({}) is {}", operation.id, operation.r#type, operation.status);
-            match lakeview.operations().track(&operation.id).max_polls(120).wait().await {
-                Ok(done) => println!("waited: operation {} {}", done.id, done.status),
-                Err(error) => println!("waited: {error}"),
+            let mut operation = operation;
+            for _ in 0..120 {
+                if !matches!(operation.status, OperationStatus::Queued | OperationStatus::Running) {
+                    break;
+                }
+                let seconds = operation.poll_after_seconds.unwrap_or(2).max(1) as u64;
+                tokio::time::sleep(std::time::Duration::from_secs(seconds)).await;
+                operation = lakeview.operations().get(&operation.id).await?;
             }
+            println!("operation {} ended {}", operation.id, operation.status);
         }
         Err(error) => println!("reprocess refused: {error}"),
     }

@@ -7,7 +7,7 @@ paths:
 
 ## Test our rules, not reqwest's
 
-A test covers behaviour the SDK owns: the path and body a call sends, how a model reads the wire, which `ApiErrorKind` an error code maps to, how polling and retries pace themselves. reqwest's own sending, tokio's timers and the compiler's type checks get no test.
+A test covers behaviour the SDK owns: the path and body a call sends, how a model reads the wire, which `ApiErrorKind` an error code maps to, how retries pace themselves. reqwest's own sending, tokio's timers and the compiler's type checks get no test.
 
 ## No network, no real waiting
 

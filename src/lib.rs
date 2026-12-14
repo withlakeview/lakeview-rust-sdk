@@ -4,8 +4,6 @@
 
 mod client;
 mod error;
-mod exports;
-mod extras;
 mod generated {
     pub(crate) mod models;
     pub(crate) mod params;
@@ -13,9 +11,7 @@ mod generated {
 }
 mod http;
 mod list;
-mod operations;
 mod secret;
-mod trace;
 mod uploads;
 pub mod webhooks;
 mod wire;
@@ -35,9 +31,8 @@ pub struct SkillExamples;
 
 pub use client::{Client, ClientBuilder, DEFAULT_BASE_URL};
 pub use error::{ApiError, ApiErrorEntry, ApiErrorKind, Error, ErrorCategory};
-pub use exports::{ExportDownload, ExportObject, ExportOutcome, ExportProgress};
-pub use list::{ListStream, Page};
-pub use operations::{TrackedOperation, DEFAULT_MAX_POLLS};
+pub use http::FilePart;
+pub use list::ListStream;
 pub use secret::{PresignedUrl, Secret};
 pub use uploads::{Upload, UploadProgress, UploadResult};
 
@@ -66,6 +61,6 @@ pub mod resources {
 pub enum Flow {
     /// Go on.
     Continue,
-    /// Stop after the part or file just finished. An upload can be resumed.
+    /// Stop after the part just finished. The upload can be resumed.
     Pause,
 }

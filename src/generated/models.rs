@@ -1,4 +1,4 @@
-// Written by scripts/generate.py from openapi/v1.json and names.json. Do not edit.
+// Written by scripts/generate.py from api.json. Do not edit.
 
 use crate::wire::{self, Doc, FromWire, ToWire, WireError};
 use serde_json::Value;
@@ -199,6 +199,59 @@ impl ToWire for AssetType {
     }
 }
 
+/// The MIME types an Audio Track upload may declare: the audio types the encoder accepts.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum AudioTrackMimeType {
+    /// `audio/aac`
+    AudioAac,
+    /// `audio/mpeg`
+    AudioMpeg,
+    /// `audio/wav`
+    AudioWav,
+    /// `audio/x-wav`
+    AudioXWav,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl AudioTrackMimeType {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::AudioAac => "audio/aac",
+            Self::AudioMpeg => "audio/mpeg",
+            Self::AudioWav => "audio/wav",
+            Self::AudioXWav => "audio/x-wav",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for AudioTrackMimeType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for AudioTrackMimeType {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "audio/aac" => Self::AudioAac,
+            "audio/mpeg" => Self::AudioMpeg,
+            "audio/wav" => Self::AudioWav,
+            "audio/x-wav" => Self::AudioXWav,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for AudioTrackMimeType {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
 /// What a Broadcast shows: a meeting fed in live, the Studio, where the Host and guests go live from the browser, the Host's own encoder (such as OBS) sending to Lakeview, or, for Simulive, a ready Video of the Organization's Lakeview team played at the published time.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
@@ -255,7 +308,7 @@ impl ToWire for BroadcastSource {
 /// An ability that lets an API token perform the action. Where the action accepts any one of several abilities, this is the first one your token holds.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
-pub enum CapabilityAbility {
+pub enum CapabilityActionAbility {
     /// `videos:read`
     VideosRead,
     /// `videos:write`
@@ -294,7 +347,7 @@ pub enum CapabilityAbility {
     Unknown(String),
 }
 
-impl CapabilityAbility {
+impl CapabilityActionAbility {
     /// The value as the API writes it.
     pub fn as_str(&self) -> &str {
         match self {
@@ -320,13 +373,13 @@ impl CapabilityAbility {
     }
 }
 
-impl std::fmt::Display for CapabilityAbility {
+impl std::fmt::Display for CapabilityActionAbility {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
     }
 }
 
-impl FromWire for CapabilityAbility {
+impl FromWire for CapabilityActionAbility {
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "videos:read" => Self::VideosRead,
@@ -351,7 +404,7 @@ impl FromWire for CapabilityAbility {
     }
 }
 
-impl ToWire for CapabilityAbility {
+impl ToWire for CapabilityActionAbility {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
     }
@@ -360,7 +413,7 @@ impl ToWire for CapabilityAbility {
 /// The Plan feature the action needs, or null when every Plan has it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
-pub enum CapabilityFeature {
+pub enum CapabilityActionFeature {
     /// `semantic_search`
     SemanticSearch,
     /// `additional_track_transcription`
@@ -375,7 +428,7 @@ pub enum CapabilityFeature {
     Unknown(String),
 }
 
-impl CapabilityFeature {
+impl CapabilityActionFeature {
     /// The value as the API writes it.
     pub fn as_str(&self) -> &str {
         match self {
@@ -389,13 +442,13 @@ impl CapabilityFeature {
     }
 }
 
-impl std::fmt::Display for CapabilityFeature {
+impl std::fmt::Display for CapabilityActionFeature {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
     }
 }
 
-impl FromWire for CapabilityFeature {
+impl FromWire for CapabilityActionFeature {
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "semantic_search" => Self::SemanticSearch,
@@ -408,7 +461,7 @@ impl FromWire for CapabilityFeature {
     }
 }
 
-impl ToWire for CapabilityFeature {
+impl ToWire for CapabilityActionFeature {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
     }
@@ -458,6 +511,100 @@ impl FromWire for CaptionTranslationStatus {
 }
 
 impl ToWire for CaptionTranslationStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// Whether the work may go ahead: `allowed`, `allowed_with_overage` (it goes ahead and is billed as overage), or `denied`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum CostEstimateVerdict {
+    /// `allowed`
+    Allowed,
+    /// `allowed_with_overage`
+    AllowedWithOverage,
+    /// `denied`
+    Denied,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl CostEstimateVerdict {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Allowed => "allowed",
+            Self::AllowedWithOverage => "allowed_with_overage",
+            Self::Denied => "denied",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for CostEstimateVerdict {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for CostEstimateVerdict {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "allowed" => Self::Allowed,
+            "allowed_with_overage" => Self::AllowedWithOverage,
+            "denied" => Self::Denied,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for CostEstimateVerdict {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `create_export_tier`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum CreateExportTier {
+    /// `renditions`
+    Renditions,
+    /// `assets`
+    Assets,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl CreateExportTier {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Renditions => "renditions",
+            Self::Assets => "assets",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for CreateExportTier {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for CreateExportTier {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "renditions" => Self::Renditions,
+            "assets" => Self::Assets,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for CreateExportTier {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
     }
@@ -653,7 +800,7 @@ impl ToWire for CreatedWatchLinkStatus {
     }
 }
 
-/// One of the values the API names for `export_manifest_export_scope`.
+/// What was exported: `video` for a single Video, `library` for every Video of the Team.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum ExportManifestExportScope {
@@ -693,6 +840,104 @@ impl FromWire for ExportManifestExportScope {
 }
 
 impl ToWire for ExportManifestExportScope {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `export_manifest_export_tier`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ExportManifestExportTier {
+    /// `renditions`
+    Renditions,
+    /// `assets`
+    Assets,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl ExportManifestExportTier {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Renditions => "renditions",
+            Self::Assets => "assets",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for ExportManifestExportTier {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for ExportManifestExportTier {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "renditions" => Self::Renditions,
+            "assets" => Self::Assets,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for ExportManifestExportTier {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What the file is: `source` (the original file), `manual_artifact` (an Asset a person uploaded, such as a caption), `asset` (a generated Asset) or `rendition` (a file of an encoded Rendition). The last two can be rebuilt from the Source and are listed only when asked for in `tiers`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ExportManifestObjectKind {
+    /// `source`
+    Source,
+    /// `manual_artifact`
+    ManualArtifact,
+    /// `asset`
+    Asset,
+    /// `rendition`
+    Rendition,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl ExportManifestObjectKind {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Source => "source",
+            Self::ManualArtifact => "manual_artifact",
+            Self::Asset => "asset",
+            Self::Rendition => "rendition",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for ExportManifestObjectKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for ExportManifestObjectKind {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "source" => Self::Source,
+            "manual_artifact" => Self::ManualArtifact,
+            "asset" => Self::Asset,
+            "rendition" => Self::Rendition,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for ExportManifestObjectKind {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
     }
@@ -823,6 +1068,149 @@ impl FromWire for ExportOperationErrorReason {
 }
 
 impl ToWire for ExportOperationErrorReason {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What was exported: `video` for a single Video, `library` for every Video of the Team.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ExportOperationManifestExportScope {
+    /// `video`
+    Video,
+    /// `library`
+    Library,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl ExportOperationManifestExportScope {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Video => "video",
+            Self::Library => "library",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for ExportOperationManifestExportScope {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for ExportOperationManifestExportScope {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "video" => Self::Video,
+            "library" => Self::Library,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for ExportOperationManifestExportScope {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `export_operation_manifest_export_tier`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ExportOperationManifestExportTier {
+    /// `renditions`
+    Renditions,
+    /// `assets`
+    Assets,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl ExportOperationManifestExportTier {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Renditions => "renditions",
+            Self::Assets => "assets",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for ExportOperationManifestExportTier {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for ExportOperationManifestExportTier {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "renditions" => Self::Renditions,
+            "assets" => Self::Assets,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for ExportOperationManifestExportTier {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What the file is: `source` (the original file), `manual_artifact` (an Asset a person uploaded, such as a caption), `asset` (a generated Asset) or `rendition` (a file of an encoded Rendition). The last two can be rebuilt from the Source and are listed only when asked for in `tiers`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ExportOperationManifestObjectKind {
+    /// `source`
+    Source,
+    /// `manual_artifact`
+    ManualArtifact,
+    /// `asset`
+    Asset,
+    /// `rendition`
+    Rendition,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl ExportOperationManifestObjectKind {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Source => "source",
+            Self::ManualArtifact => "manual_artifact",
+            Self::Asset => "asset",
+            Self::Rendition => "rendition",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for ExportOperationManifestObjectKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for ExportOperationManifestObjectKind {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "source" => Self::Source,
+            "manual_artifact" => Self::ManualArtifact,
+            "asset" => Self::Asset,
+            "rendition" => Self::Rendition,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for ExportOperationManifestObjectKind {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
     }
@@ -2946,6 +3334,53 @@ impl ToWire for ScreeningStatus {
     }
 }
 
+/// `available` when the search ran. `unavailable` when nothing in the search scope
+/// has been indexed yet, so there are no moments; try again once the Videos have
+/// finished processing.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum SearchIndexStatus {
+    /// `available`
+    Available,
+    /// `unavailable`
+    Unavailable,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl SearchIndexStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Available => "available",
+            Self::Unavailable => "unavailable",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for SearchIndexStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for SearchIndexStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "available" => Self::Available,
+            "unavailable" => Self::Unavailable,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for SearchIndexStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
 /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
@@ -3402,6 +3837,63 @@ impl FromWire for VideoCreatedByType {
 }
 
 impl ToWire for VideoCreatedByType {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// The MIME types a video upload may declare. The browser checks a file against the same list before it starts an upload.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum VideoMimeType {
+    /// `video/mp4`
+    VideoMp4,
+    /// `video/webm`
+    VideoWebm,
+    /// `video/quicktime`
+    VideoQuicktime,
+    /// `video/x-matroska`
+    VideoXMatroska,
+    /// `video/mp2t`
+    VideoMp2t,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl VideoMimeType {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::VideoMp4 => "video/mp4",
+            Self::VideoWebm => "video/webm",
+            Self::VideoQuicktime => "video/quicktime",
+            Self::VideoXMatroska => "video/x-matroska",
+            Self::VideoMp2t => "video/mp2t",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for VideoMimeType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for VideoMimeType {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "video/mp4" => Self::VideoMp4,
+            "video/webm" => Self::VideoWebm,
+            "video/quicktime" => Self::VideoQuicktime,
+            "video/x-matroska" => Self::VideoXMatroska,
+            "video/mp2t" => Self::VideoMp2t,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for VideoMimeType {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
     }
@@ -4072,7 +4564,7 @@ pub struct AddedLiveEventRegistration {
     /// The person's own link into the event's room. It lets them in as this person, so send
     /// it to them alone. It is shown only in this response: keep it if you send your own
     /// emails.
-    pub join_url: crate::Secret,
+    pub join_url: String,
 }
 
 impl FromWire for AddedLiveEventRegistration {
@@ -4202,92 +4694,18 @@ impl FromWire for AudioTrack {
     }
 }
 
-/// Capabilities list result.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub struct CapabilitiesListResult {
-    /// `data`
-    pub data: Vec<Capability>,
-    /// `meta`
-    pub meta: CapabilitiesListResultMeta,
-}
-
-impl FromWire for CapabilitiesListResult {
-    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
-        let o = wire::object(v)?;
-        let _ = doc;
-        Ok(Self { data: wire::req(o, "data")?, meta: wire::req(o, "meta")? })
-    }
-}
-
-/// Capabilities list result meta.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub struct CapabilitiesListResultMeta {
-    /// `plan`
-    pub plan: CapabilitiesListResultMetaPlan,
-    /// `test_account`
-    pub test_account: Option<CapabilitiesListResultMetaTestAccount>,
-}
-
-impl FromWire for CapabilitiesListResultMeta {
-    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
-        let o = wire::object(v)?;
-        let _ = doc;
-        Ok(Self { plan: wire::req(o, "plan")?, test_account: wire::opt(o, "test_account")? })
-    }
-}
-
-/// Capabilities list result meta plan.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub struct CapabilitiesListResultMetaPlan {
-    /// `webinars`
-    pub webinars: bool,
-    /// `studio`
-    pub studio: bool,
-}
-
-impl FromWire for CapabilitiesListResultMetaPlan {
-    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
-        let o = wire::object(v)?;
-        let _ = doc;
-        Ok(Self { webinars: wire::req(o, "webinars")?, studio: wire::req(o, "studio")? })
-    }
-}
-
-/// Capabilities list result meta test account.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub struct CapabilitiesListResultMetaTestAccount {
-    /// `expires_at`
-    pub expires_at: String,
-    /// `claim_url`
-    pub claim_url: Option<String>,
-}
-
-impl FromWire for CapabilitiesListResultMetaTestAccount {
-    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
-        let o = wire::object(v)?;
-        let _ = doc;
-        Ok(Self { expires_at: wire::req(o, "expires_at")?, claim_url: wire::opt(o, "claim_url")? })
-    }
-}
-
 /// Capability.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct Capability {
     /// The id.
     pub id: String,
-    /// An ability that lets an API token perform the action. Where the action accepts any one of several abilities, this is the first one your token holds.
-    pub ability: CapabilityAbility,
-    /// The Plan feature the action needs, or null when every Plan has it.
-    pub feature: Option<CapabilityFeature>,
-    /// The usage meters the action counts against, each with its unit. It names the meters only; send the request as a dry run to see what one call would use.
-    pub cost_model: CapabilityCostModel,
-    /// The request that performs the action: the HTTP method in lowercase and the path as this document writes it.
-    pub operation: CapabilityOperation,
+    /// The actions you may perform, one entry each, filtered to your token's abilities and your Plan.
+    pub actions: Vec<CapabilityAction>,
+    /// What your Team's Plan includes.
+    pub plan: CapabilityPlan,
+    /// For a test account's key, when the account is deleted and how a person keeps it. Null for any other key.
+    pub test_account: Option<CapabilityTestAccount>,
 }
 
 impl FromWire for Capability {
@@ -4297,10 +4715,39 @@ impl FromWire for Capability {
         let _ = doc;
         Ok(Self {
             id: wire::req(o, "id")?,
-            ability: wire::req(a, "ability")?,
-            feature: wire::opt(a, "feature")?,
-            cost_model: wire::req(a, "cost_model")?,
-            operation: wire::req(a, "operation")?,
+            actions: wire::req(a, "actions")?,
+            plan: wire::req(a, "plan")?,
+            test_account: wire::opt(a, "test_account")?,
+        })
+    }
+}
+
+/// Capability action.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CapabilityAction {
+    /// The action's name, the same name a resource lists in its `meta.available_actions`.
+    pub name: String,
+    /// An ability that lets an API token perform the action. Where the action accepts any one of several abilities, this is the first one your token holds.
+    pub ability: CapabilityActionAbility,
+    /// The Plan feature the action needs, or null when every Plan has it.
+    pub feature: Option<CapabilityActionFeature>,
+    /// The usage meters the action counts against, each with its unit. It names the meters only; send the request as a dry run to see what one call would use.
+    pub cost_model: CapabilityActionCostModel,
+    /// The request that performs the action: the HTTP method in lowercase and the path as this document writes it.
+    pub operation: CapabilityActionOperation,
+}
+
+impl FromWire for CapabilityAction {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            name: wire::req(o, "name")?,
+            ability: wire::req(o, "ability")?,
+            feature: wire::opt(o, "feature")?,
+            cost_model: wire::req(o, "cost_model")?,
+            operation: wire::req(o, "operation")?,
         })
     }
 }
@@ -4308,12 +4755,12 @@ impl FromWire for Capability {
 /// The usage meters the action counts against, each with its unit. It names the meters only; send the request as a dry run to see what one call would use.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
-pub struct CapabilityCostModel {
+pub struct CapabilityActionCostModel {
     /// One entry per usage meter the action counts against. Empty when it counts against none.
-    pub meters: Vec<CapabilityCostModelMeter>,
+    pub meters: Vec<CapabilityActionCostModelMeter>,
 }
 
-impl FromWire for CapabilityCostModel {
+impl FromWire for CapabilityActionCostModel {
     fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
         let o = wire::object(v)?;
         let _ = doc;
@@ -4321,17 +4768,17 @@ impl FromWire for CapabilityCostModel {
     }
 }
 
-/// Capability cost model meter.
+/// Capability action cost model meter.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
-pub struct CapabilityCostModelMeter {
+pub struct CapabilityActionCostModelMeter {
     /// The name of the usage meter the action counts against.
     pub meter: String,
     /// What the meter counts in, such as `seconds`, `bytes`, or `count` for one each.
     pub unit: String,
 }
 
-impl FromWire for CapabilityCostModelMeter {
+impl FromWire for CapabilityActionCostModelMeter {
     fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
         let o = wire::object(v)?;
         let _ = doc;
@@ -4342,18 +4789,54 @@ impl FromWire for CapabilityCostModelMeter {
 /// The request that performs the action: the HTTP method in lowercase and the path as this document writes it.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
-pub struct CapabilityOperation {
+pub struct CapabilityActionOperation {
     /// The HTTP method, in lowercase.
     pub method: String,
     /// The path as this document writes it, with a placeholder such as `{video}` for each id you fill in.
     pub path: String,
 }
 
-impl FromWire for CapabilityOperation {
+impl FromWire for CapabilityActionOperation {
     fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
         let o = wire::object(v)?;
         let _ = doc;
         Ok(Self { method: wire::req(o, "method")?, path: wire::req(o, "path")? })
+    }
+}
+
+/// What your Team's Plan includes.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CapabilityPlan {
+    /// Whether your Plan has webinars (Live events).
+    pub webinars: bool,
+    /// Whether your Plan has the Studio.
+    pub studio: bool,
+}
+
+impl FromWire for CapabilityPlan {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { webinars: wire::req(o, "webinars")?, studio: wire::req(o, "studio")? })
+    }
+}
+
+/// For a test account's key, when the account is deleted and how a person keeps it. Null for any other key.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CapabilityTestAccount {
+    /// When the test account is deleted, with its Videos.
+    pub expires_at: String,
+    /// The link a person opens to keep the account. Null when the account has no such link.
+    pub claim_url: Option<String>,
+}
+
+impl FromWire for CapabilityTestAccount {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { expires_at: wire::req(o, "expires_at")?, claim_url: wire::opt(o, "claim_url")? })
     }
 }
 
@@ -4431,6 +4914,67 @@ impl FromWire for ChaptersChapter {
     }
 }
 
+/// Cost estimate.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CostEstimate {
+    /// The id.
+    pub id: String,
+    /// Each usage meter the work counts against, with the quantity it uses and that quantity's unit. On a finished Operation the quantity is what was recorded.
+    pub meters: Vec<CostEstimateMeter>,
+    /// Whether the work goes past what the Plan includes and is billed as overage. Also true when the overage budget refuses it, because going over that budget means going into overage.
+    pub would_incur_overage: bool,
+    /// Whether the work is refused because it would go over your overage budget.
+    pub would_cross_budget: bool,
+    /// Whether the work may go ahead: `allowed`, `allowed_with_overage` (it goes ahead and is billed as overage), or `denied`.
+    pub verdict: CostEstimateVerdict,
+    /// Why the work was denied: `storage_quota_exceeded`, `feature_not_on_plan`, `provider_budget_exhausted`, `allowance_exceeded` or `overage_budget_exceeded`. Null unless `verdict` is `denied`.
+    pub reason: Option<String>,
+    /// The quantities in `meters` priced at overage rates, in whole cents, or null when none of the meters has a price yet. It prices the whole quantity, not only the part past the Plan, and is an estimate; the invoice sets the final amount.
+    pub estimated_cost: Option<i64>,
+}
+
+impl FromWire for CostEstimate {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            meters: wire::req(a, "meters")?,
+            would_incur_overage: wire::req(a, "would_incur_overage")?,
+            would_cross_budget: wire::req(a, "would_cross_budget")?,
+            verdict: wire::req(a, "verdict")?,
+            reason: wire::opt(a, "reason")?,
+            estimated_cost: wire::opt(a, "estimated_cost")?,
+        })
+    }
+}
+
+/// Cost estimate meter.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CostEstimateMeter {
+    /// The usage Meter, such as `processing_seconds`, `storage_bytes` or `caption_translations`.
+    pub meter: String,
+    /// How much of the Meter the work uses, counted in `unit`. On a finished Operation it is what was recorded, not an estimate.
+    pub estimated_quantity: i64,
+    /// What `estimated_quantity` counts, which depends on the Meter: `seconds` for `processing_seconds`, `bytes` for `storage_bytes`, and `count` for `caption_translations`.
+    pub unit: String,
+}
+
+impl FromWire for CostEstimateMeter {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            meter: wire::req(o, "meter")?,
+            estimated_quantity: wire::req(o, "estimated_quantity")?,
+            unit: wire::req(o, "unit")?,
+        })
+    }
+}
+
 /// Created folder share link.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
@@ -4457,7 +5001,7 @@ pub struct CreatedFolderShareLink {
     /// The link to send to viewers, on the viewing address. It is shown only in this
     /// response, so copy it now: it carries the secret that opens the link, which Lakeview
     /// does not keep.
-    pub url: crate::Secret,
+    pub url: String,
 }
 
 impl FromWire for CreatedFolderShareLink {
@@ -4527,7 +5071,7 @@ pub struct CreatedWatchLink {
     /// The link to send to viewers, on the viewing address. It is shown only in this
     /// response, so copy it now: it carries the secret that opens the link, which Lakeview
     /// does not keep.
-    pub url: crate::Secret,
+    pub url: String,
 }
 
 impl FromWire for CreatedWatchLink {
@@ -4666,36 +5210,40 @@ impl FromWire for DuplicateContentVideo {
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct ExportManifest {
-    /// `export`
+    /// The id.
+    pub id: String,
+    /// What the export covers and how long its URLs last.
     pub export: ExportManifestExport,
-    /// `counts`
+    /// How many Videos and stored files the export holds.
     pub counts: ExportManifestCounts,
-    /// `videos`
+    /// The Videos in the export, with the title and description to restore them under.
     pub videos: Vec<ExportManifestVideo>,
-    /// `objects`
-    pub objects: Vec<crate::ExportObject>,
+    /// One entry per stored file, each with a presigned download URL.
+    pub objects: Vec<ExportManifestObject>,
 }
 
 impl FromWire for ExportManifest {
     fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
         let o = wire::object(v)?;
+        let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            export: wire::req(o, "export")?,
-            counts: wire::req(o, "counts")?,
-            videos: wire::req(o, "videos")?,
-            objects: wire::req(o, "objects")?,
+            id: wire::req(o, "id")?,
+            export: wire::req(a, "export")?,
+            counts: wire::req(a, "counts")?,
+            videos: wire::req(a, "videos")?,
+            objects: wire::req(a, "objects")?,
         })
     }
 }
 
-/// Export manifest counts.
+/// How many Videos and stored files the export holds.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct ExportManifestCounts {
-    /// `videos`
+    /// How many Videos the export holds.
     pub videos: i64,
-    /// `objects`
+    /// How many stored files the export holds.
     pub objects: i64,
 }
 
@@ -4707,15 +5255,15 @@ impl FromWire for ExportManifestCounts {
     }
 }
 
-/// Export manifest export.
+/// What the export covers and how long its URLs last.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct ExportManifestExport {
-    /// `scope`
+    /// What was exported: `video` for a single Video, `library` for every Video of the Team.
     pub scope: ExportManifestExportScope,
-    /// `tiers`
-    pub tiers: Vec<serde_json::Value>,
-    /// `expires_in_seconds`
+    /// The extra kinds of file you asked for: `renditions`, `assets`, both or neither.
+    pub tiers: Vec<ExportManifestExportTier>,
+    /// How long the download URLs stay valid, in seconds. Fetch the manifest again for fresh URLs.
     pub expires_in_seconds: i64,
 }
 
@@ -4731,15 +5279,48 @@ impl FromWire for ExportManifestExport {
     }
 }
 
+/// Export manifest object.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ExportManifestObject {
+    /// The Video the file belongs to.
+    pub video_id: String,
+    /// What the file is: `source` (the original file), `manual_artifact` (an Asset a person uploaded, such as a caption), `asset` (a generated Asset) or `rendition` (a file of an encoded Rendition). The last two can be rebuilt from the Source and are listed only when asked for in `tiers`.
+    pub kind: ExportManifestObjectKind,
+    /// The Asset's type for an Asset, the resolution label for a Rendition file, and null for the Source.
+    pub r#type: Option<String>,
+    /// The Asset's language, such as `en`, or null when it has none.
+    pub language: Option<String>,
+    /// The file's path in storage. Use it to name the file you download.
+    pub key: String,
+    /// A presigned URL to download the file from. It stops working after `export.expires_in_seconds`.
+    pub url: crate::PresignedUrl,
+}
+
+impl FromWire for ExportManifestObject {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            video_id: wire::req(o, "video_id")?,
+            kind: wire::req(o, "kind")?,
+            r#type: wire::opt(o, "type")?,
+            language: wire::opt(o, "language")?,
+            key: wire::req(o, "key")?,
+            url: wire::req(o, "url")?,
+        })
+    }
+}
+
 /// Export manifest video.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct ExportManifestVideo {
-    /// `id`
+    /// The Video's id.
     pub id: String,
-    /// `title`
+    /// The Video's title.
     pub title: String,
-    /// `description`
+    /// The Video's description, or null if it has none.
     pub description: Option<String>,
 }
 
@@ -4773,10 +5354,11 @@ pub struct ExportOperation {
     /// Why the export failed, in the same shape as an Operation's `error`. Null unless it
     /// has failed.
     pub error: Option<ExportOperationError>,
-    /// Sent in the answer's `meta` by some calls.
+    /// How many seconds to wait before polling again. Null once the export has succeeded or
+    /// failed, when there is nothing more to wait for.
     pub poll_after_seconds: Option<i64>,
-    /// Sent in the answer's `meta` by some calls.
-    pub manifest: Option<ExportManifest>,
+    /// The list of download URLs, once the export has succeeded. Null until then, and on the answer that starts the export. The URLs are signed again on every poll, so poll again to replace an expired one.
+    pub manifest: Option<ExportOperationManifest>,
 }
 
 impl FromWire for ExportOperation {
@@ -4792,8 +5374,8 @@ impl FromWire for ExportOperation {
             status: wire::req(a, "status")?,
             rollup: wire::req(a, "rollup")?,
             error: wire::opt(a, "error")?,
-            poll_after_seconds: wire::meta(doc, "poll_after_seconds")?,
-            manifest: wire::meta(doc, "manifest")?,
+            poll_after_seconds: wire::opt(a, "poll_after_seconds")?,
+            manifest: wire::opt(a, "manifest")?,
         })
     }
 }
@@ -4836,6 +5418,128 @@ impl FromWire for ExportOperationError {
         let o = wire::object(v)?;
         let _ = doc;
         Ok(Self { class: wire::opt(o, "class")?, reason: wire::opt(o, "reason")? })
+    }
+}
+
+/// The list of download URLs, once the export has succeeded. Null until then, and on the answer that starts the export. The URLs are signed again on every poll, so poll again to replace an expired one.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ExportOperationManifest {
+    /// What the export covers and how long its URLs last.
+    pub export: ExportOperationManifestExport,
+    /// How many Videos and stored files the export held when it was built. A Video deleted or taken down since still counts, so these can be higher than the lists.
+    pub counts: ExportOperationManifestCounts,
+    /// The Videos in the export, with the title and description to restore them under.
+    pub videos: Vec<ExportOperationManifestVideo>,
+    /// One entry per stored file, each with a presigned download URL.
+    pub objects: Vec<ExportOperationManifestObject>,
+}
+
+impl FromWire for ExportOperationManifest {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            export: wire::req(o, "export")?,
+            counts: wire::req(o, "counts")?,
+            videos: wire::req(o, "videos")?,
+            objects: wire::req(o, "objects")?,
+        })
+    }
+}
+
+/// How many Videos and stored files the export held when it was built. A Video deleted or taken down since still counts, so these can be higher than the lists.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ExportOperationManifestCounts {
+    /// How many Videos the export holds.
+    pub videos: i64,
+    /// How many stored files the export holds.
+    pub objects: i64,
+}
+
+impl FromWire for ExportOperationManifestCounts {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { videos: wire::req(o, "videos")?, objects: wire::req(o, "objects")? })
+    }
+}
+
+/// What the export covers and how long its URLs last.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ExportOperationManifestExport {
+    /// What was exported: `video` for a single Video, `library` for every Video of the Team.
+    pub scope: ExportOperationManifestExportScope,
+    /// The extra kinds of file you asked for: `renditions`, `assets`, both or neither.
+    pub tiers: Vec<ExportOperationManifestExportTier>,
+    /// How long the download URLs stay valid, in seconds. Fetch the manifest again for fresh URLs.
+    pub expires_in_seconds: i64,
+}
+
+impl FromWire for ExportOperationManifestExport {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            scope: wire::req(o, "scope")?,
+            tiers: wire::req(o, "tiers")?,
+            expires_in_seconds: wire::req(o, "expires_in_seconds")?,
+        })
+    }
+}
+
+/// Export operation manifest object.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ExportOperationManifestObject {
+    /// The Video the file belongs to.
+    pub video_id: String,
+    /// What the file is: `source` (the original file), `manual_artifact` (an Asset a person uploaded, such as a caption), `asset` (a generated Asset) or `rendition` (a file of an encoded Rendition). The last two can be rebuilt from the Source and are listed only when asked for in `tiers`.
+    pub kind: ExportOperationManifestObjectKind,
+    /// The Asset's type for an Asset, the resolution label for a Rendition file, and null for the Source.
+    pub r#type: Option<String>,
+    /// The Asset's language, such as `en`, or null when it has none.
+    pub language: Option<String>,
+    /// The file's path in storage. Use it to name the file you download.
+    pub key: String,
+    /// A presigned URL to download the file from. It stops working after `export.expires_in_seconds`.
+    pub url: crate::PresignedUrl,
+}
+
+impl FromWire for ExportOperationManifestObject {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            video_id: wire::req(o, "video_id")?,
+            kind: wire::req(o, "kind")?,
+            r#type: wire::opt(o, "type")?,
+            language: wire::opt(o, "language")?,
+            key: wire::req(o, "key")?,
+            url: wire::req(o, "url")?,
+        })
+    }
+}
+
+/// Export operation manifest video.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ExportOperationManifestVideo {
+    /// The Video's id.
+    pub id: String,
+    /// The Video's title.
+    pub title: String,
+    /// The Video's description, or null if it has none.
+    pub description: Option<String>,
+}
+
+impl FromWire for ExportOperationManifestVideo {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { id: wire::req(o, "id")?, title: wire::req(o, "title")?, description: wire::opt(o, "description")? })
     }
 }
 
@@ -4955,7 +5659,7 @@ pub struct Folder {
     pub videos: Vec<Video>,
     /// How many Videos are directly in this Folder. Videos in Folders inside it are not counted.
     pub videos_count: Option<i64>,
-    /// Sent in the answer's `meta` by some calls.
+    /// How many Folders are directly in this Folder. Sent only in the Folder read.
     pub subfolders_count: Option<i64>,
 }
 
@@ -4977,7 +5681,7 @@ impl FromWire for Folder {
             subfolders: wire::related_many(o, "subfolders", doc)?,
             videos: wire::related_many(o, "videos", doc)?,
             videos_count: wire::opt(m, "videos_count")?,
-            subfolders_count: wire::meta(doc, "subfolders_count")?,
+            subfolders_count: wire::opt(m, "subfolders_count")?,
         })
     }
 }
@@ -5167,7 +5871,8 @@ pub struct ImportOperation {
     /// none there, such as a 403 or a 404), `too_large`, `empty`, `interrupted`,
     /// `storage_full`, `reconnect_required` and `unexpected`.
     pub failures: Vec<ImportOperationFailure>,
-    /// Sent in the answer's `meta` by some calls.
+    /// How many seconds to wait before polling again. Null once the import has succeeded or
+    /// failed, when there is nothing more to wait for.
     pub poll_after_seconds: Option<i64>,
 }
 
@@ -5185,7 +5890,7 @@ impl FromWire for ImportOperation {
             rollup: wire::req(a, "rollup")?,
             video_ids: wire::req(a, "video_ids")?,
             failures: wire::req(a, "failures")?,
-            poll_after_seconds: wire::meta(doc, "poll_after_seconds")?,
+            poll_after_seconds: wire::opt(a, "poll_after_seconds")?,
         })
     }
 }
@@ -5294,7 +5999,9 @@ pub struct LiveEvent {
     /// `video` event, the Video it played once it has ended. Null before then, and again
     /// once the replay is deleted.
     pub replay_video_id: Option<String>,
-    /// Sent in the answer's `meta` by some calls.
+    /// Where your encoder sends: the server address and the stream key. Set only on the
+    /// answer that creates an `encoder` event, and shown once: store the stream key then.
+    /// Null on every other answer.
     pub ingest: Option<LiveEventIngest>,
 }
 
@@ -5315,18 +6022,21 @@ impl FromWire for LiveEvent {
             page_url: wire::opt(a, "page_url")?,
             live_stream_id: wire::opt(a, "live_stream_id")?,
             replay_video_id: wire::opt(a, "replay_video_id")?,
-            ingest: wire::meta(doc, "ingest")?,
+            ingest: wire::opt(a, "ingest")?,
         })
     }
 }
 
-/// Live event ingest.
+/// Where your encoder sends: the server address and the stream key. Set only on the
+/// answer that creates an `encoder` event, and shown once: store the stream key then.
+/// Null on every other answer.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct LiveEventIngest {
-    /// `server_url`
+    /// The RTMP server address to enter in your encoder.
     pub server_url: String,
-    /// `stream_key`
+    /// The secret key your encoder sends with the feed. Anyone with the key can
+    /// broadcast to the event.
     pub stream_key: crate::Secret,
 }
 
@@ -5391,7 +6101,7 @@ pub struct LiveHostPreviewGrant {
     /// The id.
     pub id: String,
     /// A Playback Token for the stream with `preview: true`. POST it as `{"token": "\<grant>"}` to `pass_url` from a browser page on one of the stream's allowed sites. It works once only.
-    pub grant: crate::Secret,
+    pub grant: String,
     /// When the grant stops working, in Unix seconds: 120 seconds after it was made. Ask for a new grant for each swap.
     pub exp: i64,
     /// The viewing domain's URL that swaps the grant for a live pass.
@@ -5440,11 +6150,11 @@ pub struct LivePlayback {
     /// stream is live. When a `realtime` stream is at its limit of people watching, it is
     /// the stream's normal-latency HLS instead (about 15 seconds behind), with `whep_url`
     /// null. Ask again at the next renewal: a viewer gets low latency once a place frees.
-    pub master_url: Option<crate::Secret>,
+    pub master_url: Option<String>,
     /// The WebRTC (WHEP) playback URL for a live `realtime` stream. Play this first and
     /// fall back to `master_url`. Null for a `realtime` viewer past the limit, who plays
     /// the normal-latency HLS in `master_url`. Always null for a `normal` stream.
-    pub whep_url: Option<crate::PresignedUrl>,
+    pub whep_url: Option<String>,
     /// Where to listen for the live transcript of a meeting stream: the public
     /// `channel` and `event` names, and the `connection` details of the Pusher-compatible
     /// socket server. Set only while a meeting stream is live and its feed is connected,
@@ -6003,11 +6713,17 @@ pub struct Operation {
     /// How far the work has got, overall and for each stage.
     pub progress: OperationProgress,
     /// What the work produced, or null until the Operation has succeeded.
-    pub result: Option<serde_json::Map<String, serde_json::Value>>,
+    pub result: Option<OperationResult>,
     /// Why the Operation failed, or null unless it has.
     pub error: Option<OperationError>,
     /// How many seconds to wait before polling again, or null once the Operation has finished and there is nothing more to poll for.
     pub poll_after_seconds: Option<i64>,
+    /// True when the Operation succeeded with some stages incomplete; they are listed in `result.stages.incomplete`. False in every other case, also while the work is still running.
+    pub partial: bool,
+    /// What the work used, read back from the usage ledger, or null until the Operation has finished. Its `verdict` is always `allowed`, and `meters` is empty when no usage was recorded.
+    pub cost: Option<OperationCost>,
+    /// Only in the answer to a replace-source call: how many captions a person wrote or uploaded were kept by the replace. The new Source may not match their timings, so they may need a review. Null in every other answer, also when the same Operation is polled later.
+    pub preserved_caption_count: Option<i64>,
 }
 
 impl FromWire for Operation {
@@ -6024,6 +6740,9 @@ impl FromWire for Operation {
             result: wire::opt(a, "result")?,
             error: wire::opt(a, "error")?,
             poll_after_seconds: wire::opt(a, "poll_after_seconds")?,
+            partial: wire::req(a, "partial")?,
+            cost: wire::opt(a, "cost")?,
+            preserved_caption_count: wire::opt(a, "preserved_caption_count")?,
         })
     }
 }
@@ -6139,6 +6858,51 @@ impl FromWire for OperationProgressStagesValue {
     }
 }
 
+/// What the work produced, or null until the Operation has succeeded.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct OperationResult {
+    /// Whether some stages did not complete. They are listed in `stages.incomplete`.
+    pub partial: bool,
+    /// The stages the work ran, split into those that completed and those that did not.
+    pub stages: OperationResultStages,
+    /// How many Renditions the Video has now, counting any from earlier processing, not only the ones this work made.
+    pub renditions: i64,
+    /// How many Assets the Video has now, such as posters, storyboards, captions and transcripts, counting any from earlier work. It also counts internal working files and Assets still being made, so it can be more than the Video's Asset list shows.
+    pub assets: i64,
+}
+
+impl FromWire for OperationResult {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            partial: wire::req(o, "partial")?,
+            stages: wire::req(o, "stages")?,
+            renditions: wire::req(o, "renditions")?,
+            assets: wire::req(o, "assets")?,
+        })
+    }
+}
+
+/// The stages the work ran, split into those that completed and those that did not.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct OperationResultStages {
+    /// The names of the stages that completed.
+    pub completed: Vec<String>,
+    /// The names of the stages that did not complete, for example because they failed.
+    pub incomplete: Vec<String>,
+}
+
+impl FromWire for OperationResultStages {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { completed: wire::req(o, "completed")?, incomplete: wire::req(o, "incomplete")? })
+    }
+}
+
 /// Playback.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
@@ -6148,13 +6912,13 @@ pub struct Playback {
     /// Whether the Video can play now. While it is false, the playlist URL is null.
     pub playable: bool,
     /// The HLS playlist to give your player. Null while the Video can't play.
-    pub playlist_url: Option<crate::Secret>,
+    pub playlist_url: Option<String>,
     /// A WebVTT file of preview thumbnails for the seek bar, or null if the Video has none.
-    pub storyboard_url: Option<crate::Secret>,
+    pub storyboard_url: Option<String>,
     /// The Video's chapters as WebVTT, or null if it has none.
-    pub chapters_url: Option<crate::Secret>,
+    pub chapters_url: Option<String>,
     /// The same chapters as JSON, or null if the Video has none.
-    pub chapters_json_url: Option<crate::Secret>,
+    pub chapters_json_url: Option<String>,
     /// One WebVTT Caption file per language.
     pub captions: Vec<PlaybackCaption>,
     /// The Video's Audio Tracks. The one with `is_default` plays first.
@@ -6488,63 +7252,65 @@ impl FromWire for ScreeningPlayback {
     }
 }
 
-/// Search results.
+/// Search.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
-pub struct SearchResults {
-    /// `data`
-    pub data: Vec<SearchResultsData>,
-    /// `count`
-    pub count: i64,
-    /// `overage`
-    pub overage: Option<bool>,
-    /// `index_status`
-    pub index_status: String,
-    /// `request_id`
-    pub request_id: String,
+pub struct Search {
+    /// The id.
+    pub id: String,
+    /// `available` when the search ran. `unavailable` when nothing in the search scope
+    /// has been indexed yet, so there are no moments; try again once the Videos have
+    /// finished processing.
+    pub index_status: SearchIndexStatus,
+    /// Whether this search went past your Plan's semantic search Allowance and is billed
+    /// as overage. Always false when `index_status` is `unavailable`.
+    pub overage: bool,
+    /// The matching moments, best match first. Empty when nothing matches or
+    /// `index_status` is `unavailable`.
+    pub moments: Vec<SearchMoment>,
 }
 
-impl FromWire for SearchResults {
+impl FromWire for Search {
     fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
         let o = wire::object(v)?;
+        let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            data: wire::req(o, "data")?,
-            count: wire::req(o, "count")?,
-            overage: wire::opt(o, "overage")?,
-            index_status: wire::req(o, "index_status")?,
-            request_id: wire::req(o, "request_id")?,
+            id: wire::req(o, "id")?,
+            index_status: wire::req(a, "index_status")?,
+            overage: wire::req(a, "overage")?,
+            moments: wire::req(a, "moments")?,
         })
     }
 }
 
-/// Search results data.
+/// Search moment.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
-pub struct SearchResultsData {
-    /// `video_id`
+pub struct SearchMoment {
+    /// The Video the moment is in.
     pub video_id: String,
-    /// `video_title`
+    /// That Video's title.
     pub video_title: String,
-    /// `audio_track_id`
+    /// The Audio Track whose transcript matched, or null when the match is not tied to one track.
     pub audio_track_id: Option<String>,
-    /// `track_label`
+    /// That Audio Track's label, or null if it has none.
     pub track_label: Option<String>,
-    /// `language`
+    /// The language of the matched text, such as `en`, or null if it is unknown.
     pub language: Option<String>,
-    /// `start_seconds`
+    /// Where the moment starts in the Video, in seconds.
     pub start_seconds: f64,
-    /// `end_seconds`
+    /// Where the moment ends in the Video, in seconds.
     pub end_seconds: f64,
-    /// `text`
+    /// The transcript text of the moment.
     pub text: String,
-    /// `score`
+    /// How well the moment matches, from 0 to 1. Higher is better.
     pub score: f64,
-    /// `deep_link`
+    /// A link that opens the Video in the dashboard at the moment's start.
     pub deep_link: String,
 }
 
-impl FromWire for SearchResultsData {
+impl FromWire for SearchMoment {
     fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
         let o = wire::object(v)?;
         let _ = doc;
@@ -6607,7 +7373,7 @@ pub struct StudioGuestLink {
     /// The id.
     pub id: String,
     /// The address to send the guest. It opens in a browser with no account and lets the guest join backstage.
-    pub url: crate::Secret,
+    pub url: String,
     /// When the link stops working: a day after the event's start, or a day after the link was made when that is later. Moving the event moves this too.
     pub expires_at: Option<String>,
 }
@@ -6934,11 +7700,11 @@ pub struct TestAccount {
     /// Give this link to the person you work for. Opening it before `expires_at` and
     /// signing up or in keeps the account as a Team on the Free plan, Videos and token
     /// included.
-    pub claim_url: crate::Secret,
+    pub claim_url: String,
     /// The MCP server's address. The token works there too.
     pub mcp_url: String,
     /// A ready command that adds the MCP server to Claude Code with this token.
-    pub claude_mcp_add: crate::Secret,
+    pub claude_mcp_add: String,
 }
 
 impl FromWire for TestAccount {
@@ -7084,14 +7850,18 @@ pub struct UploadSession {
     pub purpose: UploadSessionPurpose,
     /// The existing Video an `audio_track` upload adds to. Null for a `video` upload.
     pub target_video_id: Option<String>,
+    /// Where to send each part that is not stored yet: `PUT` the part's bytes to its `url`
+    /// and keep the `ETag` header of the answer for the finalize call. Set only on the
+    /// answers that start or resume an upload; null everywhere else, including webhooks.
+    pub presigned_urls: Option<Vec<UploadSessionPresignedUrl>>,
+    /// The parts storage already holds, each with its `etag`. Empty on a new upload; a
+    /// resume lists what was sent before the upload was interrupted. Set only on the
+    /// answers that start or resume an upload; null everywhere else, including webhooks.
+    pub completed_parts: Option<Vec<UploadSessionCompletedPart>>,
     /// When the Upload Session was started.
     pub created_at: String,
     /// When the Upload Session last changed.
     pub updated_at: String,
-    /// Sent in the answer's `meta` by some calls.
-    pub presigned_urls: Option<Vec<UploadSessionPresignedUrl>>,
-    /// Sent in the answer's `meta` by some calls.
-    pub completed_parts: Option<Vec<UploadSessionCompletedPart>>,
 }
 
 impl FromWire for UploadSession {
@@ -7112,10 +7882,10 @@ impl FromWire for UploadSession {
             video_id: wire::opt(a, "video_id")?,
             purpose: wire::req(a, "purpose")?,
             target_video_id: wire::opt(a, "target_video_id")?,
+            presigned_urls: wire::opt(a, "presigned_urls")?,
+            completed_parts: wire::opt(a, "completed_parts")?,
             created_at: wire::req(a, "created_at")?,
             updated_at: wire::req(a, "updated_at")?,
-            presigned_urls: wire::meta(doc, "presigned_urls")?,
-            completed_parts: wire::meta(doc, "completed_parts")?,
         })
     }
 }
@@ -7124,9 +7894,9 @@ impl FromWire for UploadSession {
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct UploadSessionCompletedPart {
-    /// `part_number`
+    /// The number of a part storage already holds.
     pub part_number: i64,
-    /// `etag`
+    /// The `ETag` storage gave that part. Send it back in the finalize call.
     pub etag: String,
 }
 
@@ -7161,9 +7931,9 @@ impl FromWire for UploadSessionCreatedBy {
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct UploadSessionPresignedUrl {
-    /// `part_number`
+    /// Which part of the file to send to this URL, starting at 1.
     pub part_number: i64,
-    /// `url`
+    /// The presigned URL to `PUT` the part's bytes to.
     pub url: crate::PresignedUrl,
 }
 
@@ -7266,7 +8036,7 @@ pub struct Video {
     pub latest_processing_job: Option<Box<ProcessingJob>>,
     /// The Folder the Video is filed in.
     pub folder: Option<Box<Folder>>,
-    /// The actions you can run on this Video in its current state, each named by the `id` of a capability from `GET /v1/capabilities`. The list checks the Video and your role in the Team. It does not check your token's abilities or the Plan's features; the capabilities list does that.
+    /// The actions you can run on this Video in its current state, each named by the `name` of an action from `GET /v1/capabilities`. The list checks the Video and your role in the Team. It does not check your token's abilities or the Plan's features; the capabilities list does that.
     pub available_actions: Vec<String>,
 }
 
@@ -7761,7 +8531,7 @@ pub(crate) const MODELS: &[ModelRow] = &[
     ("AudioTrackResource", &["id", "key", "label", "language", "is_primary", "is_playable"], |v| {
         AudioTrack::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
     }),
-    ("CapabilityResource", &["id", "ability", "feature", "cost_model", "operation"], |v| {
+    ("CapabilityResource", &["id", "actions", "plan", "test_account"], |v| {
         Capability::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
     }),
     ("CaptionTranslationResource", &["id", "language", "status", "detail"], |v| {
@@ -7770,6 +8540,11 @@ pub(crate) const MODELS: &[ModelRow] = &[
     ("ChaptersResource", &["id", "chapters"], |v| {
         Chapters::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
     }),
+    (
+        "CostEstimateResource",
+        &["id", "meters", "would_incur_overage", "would_cross_budget", "verdict", "reason", "estimated_cost"],
+        |v| CostEstimate::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
     (
         "CreatedFolderShareLinkResource",
         &["id", "team_id", "created_by", "label", "status", "expires_at", "last_accessed_at", "created_at", "url"],
@@ -7812,19 +8587,12 @@ pub(crate) const MODELS: &[ModelRow] = &[
     ("DuplicateContentResource", &["id", "duplicate", "video"], |v| {
         DuplicateContent::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
     }),
+    ("ExportManifestResource", &["id", "export", "counts", "videos", "objects"], |v| {
+        ExportManifest::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
     (
         "ExportOperationResource",
-        &[
-            "id",
-            "team_id",
-            "created_by",
-            "type",
-            "status",
-            "rollup",
-            "error",
-            "meta.poll_after_seconds",
-            "meta.manifest",
-        ],
+        &["id", "team_id", "created_by", "type", "status", "rollup", "error", "poll_after_seconds", "manifest"],
         |v| ExportOperation::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
     ),
     ("FieldSchemaResource", &["id", "team_id", "name", "is_default", "fields"], |v| {
@@ -7873,17 +8641,7 @@ pub(crate) const MODELS: &[ModelRow] = &[
     ),
     (
         "ImportOperationResource",
-        &[
-            "id",
-            "team_id",
-            "created_by",
-            "type",
-            "status",
-            "rollup",
-            "video_ids",
-            "failures",
-            "meta.poll_after_seconds",
-        ],
+        &["id", "team_id", "created_by", "type", "status", "rollup", "video_ids", "failures", "poll_after_seconds"],
         |v| ImportOperation::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
     ),
     (
@@ -7900,7 +8658,7 @@ pub(crate) const MODELS: &[ModelRow] = &[
             "page_url",
             "live_stream_id",
             "replay_video_id",
-            "meta.ingest",
+            "ingest",
         ],
         |v| LiveEvent::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
     ),
@@ -8015,7 +8773,19 @@ pub(crate) const MODELS: &[ModelRow] = &[
     ),
     (
         "OperationResource",
-        &["id", "type", "status", "status_reason", "progress", "result", "error", "poll_after_seconds"],
+        &[
+            "id",
+            "type",
+            "status",
+            "status_reason",
+            "progress",
+            "result",
+            "error",
+            "poll_after_seconds",
+            "partial",
+            "cost",
+            "preserved_caption_count",
+        ],
         |v| Operation::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
     ),
     (
@@ -8060,6 +8830,9 @@ pub(crate) const MODELS: &[ModelRow] = &[
     ("ScreeningPlaybackResource", &["id", "screening_id", "pass_url"], |v| {
         ScreeningPlayback::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
     }),
+    ("SearchResource", &["id", "index_status", "overage", "moments"], |v| {
+        Search::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
+    }),
     ("StorageSyncStatusResource", &["id", "level_bytes", "ledger_bytes", "drift_bytes", "in_sync", "synced_at"], |v| {
         StorageSyncStatus::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
     }),
@@ -8102,10 +8875,10 @@ pub(crate) const MODELS: &[ModelRow] = &[
             "video_id",
             "purpose",
             "target_video_id",
+            "presigned_urls",
+            "completed_parts",
             "created_at",
             "updated_at",
-            "meta.presigned_urls",
-            "meta.completed_parts",
         ],
         |v| UploadSession::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
     ),

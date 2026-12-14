@@ -5,7 +5,7 @@ mod checks;
 mod conformance;
 mod spec;
 
-use crate::http::{Body, BoxFuture, HttpRequest, HttpResponse, NoAnswer, Sleeper, Target, Transport};
+use crate::http::{BoxFuture, HttpRequest, HttpResponse, NoAnswer, Sleeper, Target, Transport};
 use crate::Client;
 use serde_json::Value;
 use std::collections::VecDeque;
@@ -30,36 +30,17 @@ impl Sent {
     pub(crate) fn header(&self, name: &str) -> Option<&str> {
         self.headers.iter().find(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, value)| value.as_str())
     }
-
-    pub(crate) fn is_api(&self) -> bool {
-        self.target == Target::Api
-    }
-
-    pub(crate) fn trace_id(&self) -> &str {
-        self.header("X-Trace-Id").unwrap_or_default()
-    }
-}
-
-/// One piece of a faked body.
-pub(crate) enum Piece {
-    Bytes(Vec<u8>),
-    /// The connection drops here.
-    Drop,
-    /// No further byte arrives, and the connection stays open.
-    Hang,
-    /// Runs when the SDK asks for the next piece, to look at the disk mid-download.
-    Look(Box<dyn FnOnce() + Send>),
 }
 
 /// The answer the fake transport gives to one request.
 pub(crate) enum Answer {
-    Reply { status: u16, headers: Vec<(String, String)>, body: Vec<Piece> },
+    Reply { status: u16, headers: Vec<(String, String)>, body: Vec<u8> },
     NoAnswer,
 }
 
 impl Answer {
     pub(crate) fn text(status: u16, body: &str) -> Self {
-        Self::Reply { status, headers: Vec::new(), body: vec![Piece::Bytes(body.as_bytes().to_vec())] }
+        Self::Reply { status, headers: Vec::new(), body: body.as_bytes().to_vec() }
     }
 
     pub(crate) fn json(status: u16, body: Value) -> Self {
@@ -73,14 +54,6 @@ impl Answer {
     pub(crate) fn header(mut self, name: &str, value: &str) -> Self {
         if let Self::Reply { headers, .. } = &mut self {
             headers.push((name.to_ascii_lowercase(), value.to_owned()));
-        }
-        self
-    }
-
-    /// Replaces the body with these pieces.
-    pub(crate) fn pieces(mut self, pieces: Vec<Piece>) -> Self {
-        if let Self::Reply { body, .. } = &mut self {
-            *body = pieces;
         }
         self
     }
@@ -145,24 +118,6 @@ impl Fake {
     }
 }
 
-struct FakeBody(VecDeque<Piece>);
-
-impl Body for FakeBody {
-    fn chunk(&mut self) -> BoxFuture<'_, Result<Option<Vec<u8>>, NoAnswer>> {
-        Box::pin(async move {
-            loop {
-                match self.0.pop_front() {
-                    Some(Piece::Bytes(bytes)) => return Ok(Some(bytes)),
-                    Some(Piece::Drop) => return Err(NoAnswer("the connection dropped".to_owned())),
-                    Some(Piece::Hang) => std::future::pending::<()>().await,
-                    Some(Piece::Look(look)) => look(),
-                    None => return Ok(None),
-                }
-            }
-        })
-    }
-}
-
 impl Transport for Fake {
     fn send(&self, request: HttpRequest) -> BoxFuture<'_, Result<HttpResponse, NoAnswer>> {
         let sent = Sent {
@@ -178,9 +133,7 @@ impl Transport for Fake {
         let answer = script.answers.pop_front().unwrap_or(Answer::NoAnswer);
         Box::pin(async move {
             match answer {
-                Answer::Reply { status, headers, body } => {
-                    Ok(HttpResponse { status, headers, body: Box::new(FakeBody(body.into())) })
-                }
+                Answer::Reply { status, headers, body } => Ok(HttpResponse { status, headers, body }),
                 Answer::NoAnswer => Err(NoAnswer("connection refused".to_owned())),
             }
         })

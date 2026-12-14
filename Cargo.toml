@@ -3,7 +3,7 @@ name = "lakeview"
 version = "0.2.0"
 edition = "2021"
 rust-version = "1.85"
-description = "Rust SDK for the Lakeview video API: uploads, playback, live streams, exports and webhooks."
+description = "Rust SDK for the Lakeview video API: uploads, playback, live streams and webhooks."
 license = "MIT"
 repository = "https://github.com/withlakeview/lakeview-rust-sdk"
 homepage = "https://withlakeview.com"
@@ -19,7 +19,7 @@ include = ["/src/**/*.rs", "!/src/tests/**", "/README.md", "/CHANGELOG.md", "/LI
 [dependencies]
 # The HTTP client. rustls, so no OpenSSL is needed; system-proxy keeps proxy settings working.
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "http2", "system-proxy"] }
-# Timers for retry waits and polling, and file reads and writes for uploads and exports.
+# Timers for retry waits, and file reads for uploads.
 tokio = { version = "1.40", features = ["fs", "io-util", "time"] }
 # Reads and writes the API's JSON.
 serde_json = "1"
@@ -30,7 +30,7 @@ futures-core = "0.3"
 # HMAC-SHA256 for webhook signatures.
 hmac = "0.12"
 sha2 = "0.10"
-# Random bytes for idempotency keys and wait jitter.
+# Random bytes for idempotency keys, wait jitter and multipart boundaries.
 getrandom = "0.3"
 
 [dev-dependencies]
