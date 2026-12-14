@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Writes src/generated/ from openapi/v1.json and names.json.
+"""Writes src/generated/ from api.json.
 
     scripts/generate.py           # write the files
     scripts/generate.py --check   # exit 1 when a file on disk differs
 
-Every model, params struct and plain operation method is written here, so a new
-field or operation in the spec arrives by running this again. The operations in
-HAND are written by hand in src/ (uploads, exports, waiting, multipart forms);
-they are still listed in OPERATIONS so the coverage test sees them.
+api.json is the API spec as the hub repo, lakeview-sdks, read it: every schema
+and operation, with what the spec means already worked out. This script only
+chooses the Rust for it. Every model, params struct and plain operation method
+is written here, so a new field or operation in the spec arrives by running
+this again. The operations in HAND are written by hand in src/ (uploads,
+exports, waiting, multipart forms); they are still listed in OPERATIONS so the
+coverage test sees them.
 """
 import json
 import re
@@ -16,9 +19,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SPEC = json.loads((ROOT / "openapi/v1.json").read_text())
-NAMES = json.loads((ROOT / "names.json").read_text())
-SCHEMAS = SPEC["components"]["schemas"]
+API = json.loads((ROOT / "api.json").read_text())
+SCHEMAS = {row["name"]: row for row in API["schemas"]}
+# The schema that reads each JSON:API type: what a relationship of that type holds.
+RESOURCE_SCHEMAS = {row["type"]: row["schema"] for row in API["resource_types"]}
 
 # Operations whose method is written by hand, with the file that holds it.
 HAND = {
@@ -62,9 +66,8 @@ SECRET_FIELDS = {
     ("AddedLiveEventRegistration", "join_url"), ("StudioGuestLink", "url"),
 }
 # Fields that hold a presigned URL: `Debug` must not print its query string. A field
-# whose example in the spec carries a signature is one too.
+# that api.json marks `presigned` is one too.
 PRESIGNED_OWNERS = re.compile(r"^UploadSessionPresignedUrl$")
-SIGNATURE = "X-Amz-Signature"
 # The live playback address that carries the viewer's token in its query string.
 PRESIGNED_FIELDS = {("LivePlayback", "whep_url")}
 
@@ -82,6 +85,9 @@ KEYWORDS = {
     "for", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "override", "pub", "ref", "return",
     "static", "struct", "trait", "true", "try", "type", "unsafe", "use", "where", "while", "yield", "box", "macro",
 }
+
+# The type of an array's items when api.json leaves them out.
+ANY = {"kind": "any"}
 
 
 def snake(name):
@@ -126,94 +132,57 @@ def doc(text, indent=""):
     return "".join(f"{indent}/// {line.strip()}".rstrip() + "\n" for line in para.split("\n"))
 
 
-def nullable(schema):
-    kind = schema.get("type")
-    if isinstance(kind, list) and "null" in kind:
-        return True
-    return any(option.get("type") == "null" for option in schema.get("anyOf", []))
-
-
-def without_null(schema):
-    if "anyOf" in schema:
-        rest = [option for option in schema["anyOf"] if option.get("type") != "null"]
-        if len(rest) == 1:
-            merged = dict(rest[0])
-            return merged
-        return {}
-    kind = schema.get("type")
-    if isinstance(kind, list):
-        rest = [k for k in kind if k != "null"]
-        merged = dict(schema)
-        merged["type"] = rest[0] if len(rest) == 1 else None
-        if merged["type"] is None:
-            return {}
-        return merged
-    return schema
-
-
 class Gen:
     def __init__(self):
-        self.structs = {}  # name -> dict(fields, modes, doc, schema_name)
+        self.structs = {}  # name -> dict(schema, modes, schema_name, fields, doc, meta)
         self.enums = {}  # name -> dict(values, doc)
         self.pending = []
-        self.type_of_const = {}
-        for name, schema in SCHEMAS.items():
-            const = schema.get("properties", {}).get("type", {}).get("const")
-            if const and "attributes" in schema.get("properties", {}):
-                # Two schemas can share a JSON:API type; the plain one is what `included` carries.
-                if const not in self.type_of_const or len(name) < len(self.type_of_const[const]):
-                    self.type_of_const[const] = name
 
     # --- types -------------------------------------------------------------
 
-    def ty(self, schema, ctx, mode):
-        """The Rust type for a schema. `ctx` names a struct or enum made for it."""
-        schema = without_null(schema)
-        if "$ref" in schema:
-            return self.named(schema["$ref"].split("/")[-1], mode)
-        kind = schema.get("type")
-        if kind == "string":
-            if "enum" in schema and schema["enum"] != ["true"]:
-                return self.enum(ctx, schema)
+    def ty(self, kind, ctx, mode):
+        """The Rust type for a type of api.json. `ctx` names a struct or enum made for it."""
+        name = kind["kind"]
+        if name == "ref":
+            return self.named(kind["schema"], mode)
+        if name == "string":
+            if "enum" in kind and kind["enum"] != ["true"]:
+                return self.enum(ctx, kind)
             return "String"
-        if kind == "integer":
+        if name == "integer":
             return "i64"
-        if kind == "number":
+        if name == "number":
             return "f64"
-        if kind == "boolean":
+        if name == "boolean":
             return "bool"
-        if kind == "array":
-            return f"Vec<{self.ty(schema.get('items', {}), singular(ctx) if not ctx.endswith('Item') else ctx, mode)}>"
-        if kind == "object":
-            if schema.get("properties"):
-                return self.struct(ctx, schema, mode)
-            extra = schema.get("additionalProperties")
-            if isinstance(extra, dict) and extra:
-                return f"std::collections::BTreeMap<String, {self.ty(extra, ctx + 'Value', mode)}>"
+        if name == "array":
+            return f"Vec<{self.ty(kind.get('items', ANY), singular(ctx) if not ctx.endswith('Item') else ctx, mode)}>"
+        if name == "object":
+            return self.struct(ctx, kind, mode)
+        if name == "map":
+            if "values" in kind:
+                return f"std::collections::BTreeMap<String, {self.ty(kind['values'], ctx + 'Value', mode)}>"
             return "serde_json::Map<String, serde_json::Value>"
         return "serde_json::Value"
 
     def named(self, schema_name, mode):
         schema = SCHEMAS[schema_name]
         name = model_name(schema_name)
-        if "enum" in schema:
+        if schema["kind"] == "string":
             return self.enum(name, schema)
         return self.struct(name, schema, mode, schema_name)
 
-    def enum(self, name, schema):
-        values = [v for v in schema["enum"] if v is not None]
+    def enum(self, name, kind):
         known = self.enums.get(name)
-        if known and known["values"] != values:
+        if known and known["values"] != kind["enum"]:
             raise SystemExit(f"two enums want the name {name}")
-        self.enums[name] = {"values": values, "doc": schema.get("description", "")}
+        self.enums[name] = {"values": kind["enum"], "doc": kind.get("description", "")}
         return name
 
     def struct(self, name, schema, mode, schema_name=None, extra_meta=None):
         known = self.structs.get(name)
         if known:
-            if known["schema"] is not schema and json.dumps(known["schema"], sort_keys=True) != json.dumps(
-                schema, sort_keys=True
-            ):
+            if known["schema"] is not schema and known["schema"]["fields"] != schema["fields"]:
                 raise SystemExit(f"two structs want the name {name}")
             if mode not in known["modes"]:
                 known["modes"].add(mode)
@@ -226,18 +195,19 @@ class Gen:
         self.pending.append(name)
         return name
 
-    def field_type(self, owner, key, schema, mode):
-        if (owner, key) in SECRET_FIELDS or (SECRET.search(key) and without_null(schema).get("type") == "string"):
+    def field_type(self, owner, field, mode):
+        key = field["name"]
+        if (owner, key) in SECRET_FIELDS or (SECRET.search(key) and field["kind"] == "string"):
             return "crate::Secret"
         if (owner, key) in FIELD_TYPES:
             return FIELD_TYPES[(owner, key)]
         if (key == "url" and PRESIGNED_OWNERS.match(owner)) or (owner, key) in PRESIGNED_FIELDS:
             return "crate::PresignedUrl"
-        if is_folder_id(key, schema):
+        if is_folder_id(key, field):
             return "String"
-        if without_null(schema).get("type") == "string" and SIGNATURE in json.dumps(schema.get("examples", [])):
+        if field.get("presigned"):
             return "crate::PresignedUrl"
-        return self.ty(schema, owner + pascal(key), mode)
+        return self.ty(field, owner + pascal(key), mode)
 
     def resolve(self):
         """Works out the fields of every struct, and the structs those need."""
@@ -251,48 +221,39 @@ class Gen:
 
     def fields_of(self, name, entry, mode):
         schema = entry["schema"]
-        fields = []
-        props = schema.get("properties", {})
-        is_resource = mode == "read" and "attributes" in props and "id" in props
-        if is_resource:
-            fields.append(dict(key="id", where="resource", type="String", required=True, doc="The id."))
-            attributes = props["attributes"]
-            fields += self.object_fields(name, attributes, mode, "attributes")
-            taken = {f["key"] for f in fields}
-            for rel, rel_schema in props.get("relationships", {}).get("properties", {}).items():
-                data = rel_schema["properties"]["data"]
-                many = data.get("type") == "array"
-                target = (data["items"] if many else data)["properties"]["type"]["const"]
-                target_name = self.named(self.type_of_const[target], "read")
-                key = rel if rel not in taken else rel + "_related"
-                fields.append(dict(
-                    key=key, wire=rel, where="related_many" if many else "related_one",
-                    type=f"Vec<{target_name}>" if many else f"Option<Box<{target_name}>>", required=True,
-                    doc=rel_schema.get("description") or "Filled from the answer's `included` resources, when the API sends them.",
-                ))
-                taken.add(key)
-            for key, meta_schema in entry["meta"].items():
-                if key in taken:
-                    continue
-                override = META_TYPES.get((name, key))
-                kind = override or self.ty(meta_schema, name + pascal(key), mode)
-                fields.append(dict(
-                    key=key, where="meta", type=f"Option<{kind}>", required=False,
-                    doc=meta_schema.get("description") or "Sent in the answer's `meta` by some calls.",
-                ))
-        else:
-            fields = self.object_fields(name, schema, mode, "object")
+        if mode != "read" or "resource" not in schema:
+            entry["fields"] = self.object_fields(name, schema, mode, "object")
+            return
+        fields = [dict(key="id", where="resource", type="String", required=True, doc="The id.")]
+        attributes = next(field for field in schema["fields"] if field["name"] == "attributes")
+        fields += self.object_fields(name, attributes, mode, "attributes")
+        taken = {f["key"] for f in fields}
+        for rel in schema["resource"]["relationships"]:
+            target = self.named(RESOURCE_SCHEMAS[rel["type"]], "read")
+            key = rel["name"] if rel["name"] not in taken else rel["name"] + "_related"
+            fields.append(dict(
+                key=key, wire=rel["name"], where="related_many" if rel["many"] else "related_one",
+                type=f"Vec<{target}>" if rel["many"] else f"Option<Box<{target}>>", required=True,
+                doc=rel.get("description") or "Filled from the answer's `included` resources, when the API sends them.",
+            ))
+            taken.add(key)
+        for key, meta in entry["meta"].items():
+            if key in taken:
+                continue
+            kind = META_TYPES.get((name, key)) or self.ty(meta, name + pascal(key), mode)
+            fields.append(dict(
+                key=key, where="meta", type=f"Option<{kind}>", required=False,
+                doc=meta.get("description") or "Sent in the answer's `meta` by some calls.",
+            ))
         entry["fields"] = fields
 
     def object_fields(self, owner, schema, mode, where):
-        required = set(schema.get("required", []))
         fields = []
-        for key, prop in schema.get("properties", {}).items():
-            if where == "object" and key == "type" and "const" in prop:
+        for field in schema["fields"]:
+            key, must, null = field["name"], field["required"], field.get("nullable", False)
+            if where == "object" and key == "type" and "const" in field:
                 continue
-            must = key in required
-            kind = self.field_type(owner, key, prop, mode)
-            null = nullable(prop)
+            kind = self.field_type(owner, field, mode)
             if mode == "read":
                 rust = kind if must and not null else f"Option<{kind}>"
             else:
@@ -302,7 +263,7 @@ class Gen:
                 if not must:
                     rust = f"Option<{rust}>"
             fields.append(dict(key=key, where=where, type=rust, base=kind, required=must, null=null,
-                               folder_id=is_folder_id(key, prop), doc=prop.get("description", "")))
+                               folder_id=is_folder_id(key, field), doc=field.get("description", "")))
         return fields
 
     # --- rendering ---------------------------------------------------------
@@ -425,48 +386,10 @@ class Gen:
 
     # --- operations --------------------------------------------------------
 
-    def operations(self):
-        ops = {}
-        for path, item in SPEC["paths"].items():
-            for http, op in item.items():
-                if http in ("get", "post", "put", "patch", "delete"):
-                    ops[op["operationId"]] = (http.upper(), path, op)
-        return ops
-
-    def success(self, op):
-        """(kind, type, doc-meta schemas, has a dry run) from the 2xx answers."""
-        kind, model, meta, dry = "empty", None, {}, False
-        for status, answer in op["responses"].items():
-            if not status.startswith("2"):
-                continue
-            # An answer with `anyOf` comes in several shapes; a `meta` key only
-            # some of them carry is read as optional, as every `meta` key is.
-            shapes = [shape for body in answer.get("content", {}).values()
-                      for shape in body["schema"].get("anyOf", [body["schema"]])]
-            for shape in shapes:
-                props = shape.get("properties", {})
-                meta_props = props.get("meta", {}).get("properties", {})
-                if "dry_run" in meta_props:
-                    dry = True
-                    continue
-                data = props.get("data", {})
-                if "$ref" in data:
-                    kind, model = "one", data["$ref"].split("/")[-1]
-                    meta = {**meta, **meta_props}
-                elif data.get("type") == "array" and "$ref" in data.get("items", {}):
-                    model = data["items"]["$ref"].split("/")[-1]
-                    kind = "pages" if "last_page" in meta_props else "cursor" if "next_cursor" in meta_props else "many"
-                else:
-                    raise SystemExit(f"{op['operationId']}: an answer shape the generator does not know")
-        return kind, model, meta, dry
-
     def query_struct(self, name, params):
         fields = []
         for p in params:
-            wire_name, schema = p["name"], p.get("schema", {})
-            if wire_name in ("page", "cursor"):
-                continue
-            key = re.sub(r"^filter\[(.*)\]$", r"\1", wire_name)
+            key = re.sub(r"^filter\[(.*)\]$", r"\1", p["name"])
             form = "plain"
             if key.endswith("[]"):
                 key, form = key[:-2], "repeat"
@@ -474,15 +397,16 @@ class Gen:
             elif "<key>" in key:
                 key, form = key.split(".")[0], "keyed"
                 kind = "std::collections::BTreeMap<String, String>"
-            elif schema.get("enum") == ["true"]:
+            elif p.get("enum") == ["true"]:
                 kind, form = "bool", "flag"
-            elif is_folder_id(key, schema):
+            elif is_folder_id(key, p):
                 kind = "String"
             else:
-                kind = self.ty(schema, name + pascal(key), "write")
-            must = bool(p.get("required"))
-            fields.append(dict(key=key, wire=wire_name, form=form, required=must, base=kind,
-                               type=kind if must else f"Option<{kind}>", doc=p.get("description", "")))
+                # The description says what the filter does. It goes on the field, and an
+                # enum made for the filter's words keeps the plain line every such enum has.
+                kind = self.ty({**p, "description": ""}, name + pascal(key), "write")
+            fields.append(dict(key=key, wire=p["name"], form=form, required=p["required"], base=kind,
+                               type=kind if p["required"] else f"Option<{kind}>", doc=p.get("description", "")))
         return fields
 
     def render_query(self, name, fields, summary):
@@ -515,38 +439,28 @@ class Gen:
         return "".join(lines)
 
     def render_resources(self):
-        ops = self.operations()
-        missing = sorted(set(ops) - {row["operation_id"] for row in NAMES})
-        if missing:
-            raise SystemExit(f"names.json has no row for: {', '.join(missing)}")
         resources = {}
         params_out = [HEADER, "#[allow(unused_imports)]\nuse super::models::*;\n#[allow(unused_imports)]\nuse crate::wire::{self, FolderIdToWire, ToWire};\nuse serde_json::Value;\n\n"]
         registry = []
-        for row in sorted(NAMES, key=lambda r: (r["resource"], r["operation_id"])):
-            op_id = row["operation_id"]
-            http, path, op = ops[op_id]
-            methods = resources.setdefault(row["resource"], [])
-            registry.append((op_id, http, path.removeprefix("/v1"), f"{row['resource']}.{row['method']}", row["also"]))
-            if op_id in DOC_MODELS:
-                body = next(iter(op["responses"]["200"]["content"].values()))["schema"]
-                schema = body["anyOf"][0] if "anyOf" in body else body
-                if "anyOf" in body:
-                    # Fields only the first shape has are read as optional.
-                    schema = dict(schema, required=[k for k in schema["required"] if k in body["anyOf"][1]["required"]])
-                self.struct(DOC_MODELS[op_id], schema, "read", schema_name=None)
-            kind, model, meta, dry = self.success(op) if op_id not in DOC_MODELS else ("doc", DOC_MODELS[op_id], {}, False)
-            if model and kind != "doc":
-                schema = SCHEMAS[model]
-                usable_meta = {k: v for k, v in meta.items() if op_id not in HAND or k != "cost"}
-                name = model_name(model)
-                if name in self.structs:
-                    self.structs[name]["meta"].update(usable_meta)
-                    self.pending.append(name)
+        for op in sorted(API["operations"], key=lambda row: (row["resource"], row["operation_id"])):
+            op_id = op["operation_id"]
+            methods = resources.setdefault(op["resource"], [])
+            registry.append((op_id, op["http_method"], op["path"], f"{op['resource']}.{op['method']}", op["also"]))
+            answer = op.get("answer", {})
+            form, result = answer.get("form"), None
+            if form == "whole":
+                result = self.struct(DOC_MODELS[op_id], answer, "read")
+            elif answer:
+                result = model_name(answer["model"])
+                meta = {key: kind for key, kind in meta_of(answer).items() if op_id not in HAND or key != "cost"}
+                if result in self.structs:
+                    self.structs[result]["meta"].update(meta)
+                    self.pending.append(result)
                 else:
-                    self.struct(name, schema, "read", model, usable_meta)
+                    self.struct(result, SCHEMAS[answer["model"]], "read", answer["model"], meta)
             if op_id in HAND:
                 continue
-            methods.append(self.render_method(row, http, path.removeprefix("/v1"), op, kind, model, dry, params_out))
+            methods.append(self.render_method(op, form, result, params_out))
         out = [HEADER, "use crate::http::ApiRequest;\nuse crate::list::{self, ListStream};\nuse crate::wire::{enc, ToWire};\nuse crate::{Client, Error};\n#[allow(unused_imports)]\nuse super::models::*;\n#[allow(unused_imports)]\nuse super::params::*;\n\n"]
         out.append("impl Client {\n")
         for resource in sorted(resources):
@@ -563,52 +477,45 @@ class Gen:
         out.append("];\n")
         return "".join(out), params_out
 
-    def render_method(self, row, http, path, op, kind, model, dry, params_out):
+    def render_method(self, op, form, result, params_out):
         # `move` is a Rust keyword.
-        method = {"move": "move_to"}.get(row["method"], snake(row["method"]))
+        method = {"move": "move_to"}.get(op["method"], snake(op["method"]))
         args, path_args = [], []
-        for name in re.findall(r"\{(\w+)\}", path):
+        for name in op["path_params"]:
             arg = snake(name) if snake(name).endswith("_id") else snake(name) + "_id"
             args.append(f"{arg}: &str")
             path_args.append(f"enc({arg})")
-        fmt = re.sub(r"\{\w+\}", "{}", path)
+        fmt = re.sub(r"\{\w+\}", "{}", op["path"])
         path_expr = f"format!({json.dumps(fmt)}, {', '.join(path_args)})" if path_args else f"{json.dumps(fmt)}.to_owned()"
         steps = []
-        query = [p for p in op.get("parameters", []) if p.get("in") == "query"]
         optional_query = None
-        if query:
-            name = pascal(row["resource"]) + (pascal(row["method"]) if row["method"] != "query" else "") + "Query"
-            fields = self.query_struct(name, query)
-            if fields and all(f["required"] for f in fields) and len(fields) <= 2:
-                for f in fields:
-                    args.append(f"{ident(f['key'])}: {'&str' if f['base'] == 'String' else '&' + f['base']}")
-                    steps.append(f".query(vec![({json.dumps(f['wire'])}.to_owned(), {ident(f['key'])}.to_string())])")
-            elif fields:
-                params_out.append(self.render_query(name, fields, op.get("summary", row["method"])))
-                args.append(f"query: &{name}")
-                steps.append(".query(query.to_query())")
-                optional_query = name if not any(f["required"] for f in fields) else None
-        body = op.get("requestBody", {}).get("content", {}).get("application/json", {}).get("schema")
-        if body:
-            if "$ref" in body:
-                kind_name = self.named(body["$ref"].split("/")[-1], "write")
-            else:
-                kind_name = self.struct(pascal(row["resource"]) + pascal(row["method"]), body, "write")
-            args.append(f"body: &{kind_name}")
+        name = pascal(op["resource"]) + (pascal(op["method"]) if op["method"] != "query" else "") + "Query"
+        fields = self.query_struct(name, op["query"])
+        if fields and all(f["required"] for f in fields) and len(fields) <= 2:
+            for f in fields:
+                args.append(f"{ident(f['key'])}: {'&str' if f['base'] == 'String' else '&' + f['base']}")
+                steps.append(f".query(vec![({json.dumps(f['wire'])}.to_owned(), {ident(f['key'])}.to_string())])")
+        elif fields:
+            params_out.append(self.render_query(name, fields, op["summary"]))
+            args.append(f"query: &{name}")
+            steps.append(".query(query.to_query())")
+            optional_query = name if not any(f["required"] for f in fields) else None
+        body = op.get("body")
+        if body and body["content_type"] == "application/json":
+            args.append(f"body: &{self.ty(body, pascal(op['resource']) + pascal(op['method']), 'write')}")
             steps.append(".json(body.to_wire())")
-        result = model_name(model) if model else None
-        returns = {"one": result, "doc": result, "many": f"Vec<{result}>", "empty": "()"}.get(kind)
-        summary = doc(op.get("summary", ""), "    ") + ("    ///\n" + doc(op.get("description", ""), "    ") if op.get("description") else "")
-        request = f"ApiRequest::new({json.dumps(http)}, {path_expr})" + "".join(steps)
+        returns = {"one": result, "whole": result, "list": f"Vec<{result}>", None: "()"}.get(form)
+        summary = doc(op["summary"], "    ") + ("    ///\n" + doc(op["description"], "    ") if op["description"] else "")
+        request = f"ApiRequest::new({json.dumps(op['http_method'])}, {path_expr})" + "".join(steps)
         arg_list = "".join(", " + a for a in args)
         out = []
 
         def emit(name, arg_list, request, lead=""):
-            if kind in ("pages", "cursor"):
-                out.append(f"{summary}{lead}    pub fn {name}(&self{arg_list}) -> ListStream<{result}> {{\n        list::{kind}(self.client.clone(), {request})\n    }}\n")
+            if form in ("pages", "cursor"):
+                out.append(f"{summary}{lead}    pub fn {name}(&self{arg_list}) -> ListStream<{result}> {{\n        list::{form}(self.client.clone(), {request})\n    }}\n")
             else:
-                tail = {"one": ".one()", "doc": ".whole()", "many": ".many()", "empty": ".map(|_| ())"}[kind]
-                call = f"self.client.send({request}).await?{tail}" if kind != "empty" else f"self.client.send({request}).await{tail}"
+                tail = {"one": ".one()", "whole": ".whole()", "list": ".many()", None: ".map(|_| ())"}[form]
+                call = f"self.client.send({request}).await?{tail}" if form else f"self.client.send({request}).await{tail}"
                 out.append(f"{summary}{lead}    pub async fn {name}(&self{arg_list}) -> Result<{returns}, Error> {{\n        {call}\n    }}\n")
 
         if optional_query:
@@ -617,12 +524,12 @@ class Gen:
             emit(method + "_with", arg_list, request, "    ///\n    /// Takes filters.\n")
         else:
             emit(method, arg_list, request)
-        if row["operation_id"] in OWN_IDEMPOTENCY_KEY:
+        if op["operation_id"] in OWN_IDEMPOTENCY_KEY:
             lead = ("    ///\n    /// Sends your own idempotency key in place of a fresh one. A second call with the same key\n"
                     "    /// and the same body changes nothing more and gets the first call's answer.\n")
             emit(method + "_with_idempotency_key", arg_list + ", idempotency_key: &str",
                  request + ".idempotency_key(idempotency_key)", lead)
-        if dry:
+        if op["dry_run"]:
             out.append(f"    /// What `{method}` would cost, without doing it.\n    pub async fn preview_{method}(&self{arg_list}) -> Result<OperationCost, Error> {{\n        self.client.send({request}.dry_run()).await?.cost()\n    }}\n")
         return "\n".join(out)
 
@@ -632,8 +539,15 @@ def wire_path(field):
     return prefix + field.get("wire", field["key"])
 
 
-def is_folder_id(key, schema):
-    return key in FOLDER_IDS and without_null(schema).get("type") == "integer"
+def meta_of(answer):
+    """The `meta` keys of an answer that is one record, each with its type."""
+    if answer["form"] != "one":
+        return {}
+    return {kind["name"]: kind for field in answer["fields"] if field["name"] == "meta" for kind in field.get("fields", [])}
+
+
+def is_folder_id(key, kind):
+    return key in FOLDER_IDS and kind["kind"] == "integer"
 
 
 def arg_type(rust):
@@ -644,6 +558,7 @@ def arg_value(name, rust):
     return f"{name}.into()" if rust == "String" else name
 
 
+# Names the two files api.json is written from: they are what a reader changes upstream.
 HEADER = "// Written by scripts/generate.py from openapi/v1.json and names.json. Do not edit.\n\n"
 
 
@@ -673,7 +588,7 @@ def main():
             target.write_text(text)
     if stale:
         raise SystemExit("generate: out of date, run scripts/generate.py: " + ", ".join(stale))
-    print(f"generate: {len(gen.structs)} structs, {len(gen.enums)} enums, {len(NAMES)} operations"
+    print(f"generate: {len(gen.structs)} structs, {len(gen.enums)} enums, {len(API['operations'])} operations"
           + (" (in step)" if check else ""))
 
 
