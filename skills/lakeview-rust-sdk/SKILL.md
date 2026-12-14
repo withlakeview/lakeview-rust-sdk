@@ -301,4 +301,4 @@ For a quick start without a real token, use a test account (above).
 
 - API reference: https://withlakeview.com/docs/api
 - All docs: https://withlakeview.com/docs
-- `capabilities().list()` reports what the current token's team can do.
+- `capabilities().list()` reports what the current token's team can do, in `data`. Its `meta.plan` says whether the Plan has webinars and the Studio; `meta.test_account` is there for a test account's key.

@@ -116,18 +116,14 @@ pub(crate) fn text(v: &Value) -> Result<&str, WireError> {
     v.as_str().ok_or_else(WireError::wrong_type)
 }
 
-// The API writes ids as strings in some places and as numbers in others, and a whole
-// number sometimes as `4.0`. These reads take either form, as the PHP SDK's casts do.
-
 impl FromWire for String {
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
-        match v {
-            Value::String(s) => Ok(s.clone()),
-            Value::Number(n) => Ok(n.to_string()),
-            _ => Err(WireError::wrong_type()),
-        }
+        text(v).map(str::to_owned)
     }
 }
+
+// The API writes a whole number sometimes as `4.0` and a number sometimes as text.
+// These reads take either form, as the PHP SDK's casts do.
 
 impl FromWire for i64 {
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
@@ -166,12 +162,7 @@ impl FromWire for Value {
 
 impl FromWire for Obj {
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
-        match v {
-            Value::Object(o) => Ok(o.clone()),
-            // PHP writes an empty object as `[]`.
-            Value::Array(items) if items.is_empty() => Ok(Obj::new()),
-            _ => Err(WireError::wrong_type()),
-        }
+        object(v).cloned()
     }
 }
 
@@ -193,11 +184,7 @@ impl<T: FromWire> FromWire for Vec<T> {
 
 impl<T: FromWire> FromWire for BTreeMap<String, T> {
     fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
-        match v {
-            Value::Object(o) => o.iter().map(|(k, item)| Ok((k.clone(), T::from_wire(item, doc)?))).collect(),
-            Value::Array(items) if items.is_empty() => Ok(BTreeMap::new()),
-            _ => Err(WireError::wrong_type()),
-        }
+        object(v)?.iter().map(|(k, item)| Ok((k.clone(), T::from_wire(item, doc)?))).collect()
     }
 }
 
@@ -252,29 +239,6 @@ impl<T: ToWire> ToWire for Vec<T> {
 impl<T: ToWire> ToWire for BTreeMap<String, T> {
     fn to_wire(&self) -> Value {
         Value::Object(self.iter().map(|(k, v)| (k.clone(), v.to_wire())).collect())
-    }
-}
-
-/// A Folder id in a request body. The API's rule there is a whole number, so an id made
-/// of digits is sent as one. Any other text is sent as it is, and the API's answer
-/// names the field at fault.
-pub(crate) trait FolderIdToWire {
-    fn folder_id_to_wire(&self) -> Value;
-}
-
-impl FolderIdToWire for String {
-    fn folder_id_to_wire(&self) -> Value {
-        let digits = !self.is_empty() && self.bytes().all(|byte| byte.is_ascii_digit());
-        match self.parse::<u64>() {
-            Ok(number) if digits => Value::from(number),
-            _ => Value::String(self.clone()),
-        }
-    }
-}
-
-impl FolderIdToWire for Option<String> {
-    fn folder_id_to_wire(&self) -> Value {
-        self.as_ref().map_or(Value::Null, FolderIdToWire::folder_id_to_wire)
     }
 }
 

@@ -4202,6 +4202,78 @@ impl FromWire for AudioTrack {
     }
 }
 
+/// Capabilities list result.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CapabilitiesListResult {
+    /// `data`
+    pub data: Vec<Capability>,
+    /// `meta`
+    pub meta: CapabilitiesListResultMeta,
+}
+
+impl FromWire for CapabilitiesListResult {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { data: wire::req(o, "data")?, meta: wire::req(o, "meta")? })
+    }
+}
+
+/// Capabilities list result meta.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CapabilitiesListResultMeta {
+    /// `plan`
+    pub plan: CapabilitiesListResultMetaPlan,
+    /// `test_account`
+    pub test_account: Option<CapabilitiesListResultMetaTestAccount>,
+}
+
+impl FromWire for CapabilitiesListResultMeta {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { plan: wire::req(o, "plan")?, test_account: wire::opt(o, "test_account")? })
+    }
+}
+
+/// Capabilities list result meta plan.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CapabilitiesListResultMetaPlan {
+    /// `webinars`
+    pub webinars: bool,
+    /// `studio`
+    pub studio: bool,
+}
+
+impl FromWire for CapabilitiesListResultMetaPlan {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { webinars: wire::req(o, "webinars")?, studio: wire::req(o, "studio")? })
+    }
+}
+
+/// Capabilities list result meta test account.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CapabilitiesListResultMetaTestAccount {
+    /// `expires_at`
+    pub expires_at: String,
+    /// `claim_url`
+    pub claim_url: Option<String>,
+}
+
+impl FromWire for CapabilitiesListResultMetaTestAccount {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { expires_at: wire::req(o, "expires_at")?, claim_url: wire::opt(o, "claim_url")? })
+    }
+}
+
 /// Capability.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
@@ -4366,7 +4438,7 @@ pub struct CreatedFolderShareLink {
     /// The id.
     pub id: String,
     /// The Team this belongs to.
-    pub team_id: i64,
+    pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
     pub created_by: Option<CreatedFolderShareLinkCreatedBy>,
@@ -4415,7 +4487,7 @@ pub struct CreatedFolderShareLinkCreatedBy {
     /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
     pub r#type: CreatedFolderShareLinkCreatedByType,
     /// The ID of that person or API Token.
-    pub id: i64,
+    pub id: String,
 }
 
 impl FromWire for CreatedFolderShareLinkCreatedBy {
@@ -4433,7 +4505,7 @@ pub struct CreatedWatchLink {
     /// The id.
     pub id: String,
     /// The Team this belongs to.
-    pub team_id: i64,
+    pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
     pub created_by: Option<CreatedWatchLinkCreatedBy>,
@@ -4486,7 +4558,7 @@ pub struct CreatedWatchLinkCreatedBy {
     /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
     pub r#type: CreatedWatchLinkCreatedByType,
     /// The ID of that person or API Token.
-    pub id: i64,
+    pub id: String,
 }
 
 impl FromWire for CreatedWatchLinkCreatedBy {
@@ -4686,7 +4758,7 @@ pub struct ExportOperation {
     /// The id.
     pub id: String,
     /// The Team this belongs to.
-    pub team_id: i64,
+    pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
     pub created_by: Option<ExportOperationCreatedBy>,
@@ -4734,7 +4806,7 @@ pub struct ExportOperationCreatedBy {
     /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
     pub r#type: ExportOperationCreatedByType,
     /// The ID of that person or API Token.
-    pub id: i64,
+    pub id: String,
 }
 
 impl FromWire for ExportOperationCreatedBy {
@@ -4795,7 +4867,7 @@ pub struct FieldSchema {
     /// The id.
     pub id: String,
     /// The id of the Team the field schema belongs to.
-    pub team_id: i64,
+    pub team_id: String,
     /// The field schema's name.
     pub name: String,
     /// Whether this is your Team's default field schema, the one a new Video or Live
@@ -4863,7 +4935,7 @@ pub struct Folder {
     /// The id.
     pub id: String,
     /// The Team this belongs to.
-    pub team_id: i64,
+    pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
     pub created_by: Option<FolderCreatedBy>,
@@ -4917,7 +4989,7 @@ pub struct FolderCreatedBy {
     /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
     pub r#type: FolderCreatedByType,
     /// The ID of that person or API Token.
-    pub id: i64,
+    pub id: String,
 }
 
 impl FromWire for FolderCreatedBy {
@@ -4935,7 +5007,7 @@ pub struct FolderShareLink {
     /// The id.
     pub id: String,
     /// The Team this belongs to.
-    pub team_id: i64,
+    pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
     pub created_by: Option<FolderShareLinkCreatedBy>,
@@ -4979,7 +5051,7 @@ pub struct FolderShareLinkCreatedBy {
     /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
     pub r#type: FolderShareLinkCreatedByType,
     /// The ID of that person or API Token.
-    pub id: i64,
+    pub id: String,
 }
 
 impl FromWire for FolderShareLinkCreatedBy {
@@ -4997,7 +5069,7 @@ pub struct HlsLink {
     /// The id.
     pub id: String,
     /// The Team this belongs to.
-    pub team_id: i64,
+    pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
     pub created_by: Option<HlsLinkCreatedBy>,
@@ -5054,7 +5126,7 @@ pub struct HlsLinkCreatedBy {
     /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
     pub r#type: HlsLinkCreatedByType,
     /// The ID of that person or API Token.
-    pub id: i64,
+    pub id: String,
 }
 
 impl FromWire for HlsLinkCreatedBy {
@@ -5072,7 +5144,7 @@ pub struct ImportOperation {
     /// The id.
     pub id: String,
     /// The Team this belongs to.
-    pub team_id: i64,
+    pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
     pub created_by: Option<ImportOperationCreatedBy>,
@@ -5125,7 +5197,7 @@ pub struct ImportOperationCreatedBy {
     /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
     pub r#type: ImportOperationCreatedByType,
     /// The ID of that person or API Token.
-    pub id: i64,
+    pub id: String,
 }
 
 impl FromWire for ImportOperationCreatedBy {
@@ -5506,7 +5578,7 @@ pub struct LiveStream {
     /// The id.
     pub id: String,
     /// The Team this belongs to.
-    pub team_id: i64,
+    pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
     pub created_by: Option<LiveStreamCreatedBy>,
@@ -5517,7 +5589,7 @@ pub struct LiveStream {
     pub custom_fields: serde_json::Map<String, serde_json::Value>,
     /// The id of the field schema the custom fields follow, or null when your Team has no
     /// field schemas. `GET /v1/field-schemas` lists the schemas.
-    pub field_schema_id: Option<i64>,
+    pub field_schema_id: Option<String>,
     /// The keys of the custom fields whose value does not fit the field schema: a required
     /// field with no value, or a value kept from before the schema changed. Empty when
     /// every field fits.
@@ -5684,7 +5756,7 @@ pub struct LiveStreamCreatedBy {
     /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
     pub r#type: LiveStreamCreatedByType,
     /// The ID of that person or API Token.
-    pub id: i64,
+    pub id: String,
 }
 
 impl FromWire for LiveStreamCreatedBy {
@@ -5702,7 +5774,7 @@ pub struct LiveStreamCredential {
     /// The id.
     pub id: String,
     /// The Team this belongs to.
-    pub team_id: i64,
+    pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
     pub created_by: Option<LiveStreamCredentialCreatedBy>,
@@ -5713,7 +5785,7 @@ pub struct LiveStreamCredential {
     pub custom_fields: serde_json::Map<String, serde_json::Value>,
     /// The id of the field schema the custom fields follow, or null when your Team has no
     /// field schemas. `GET /v1/field-schemas` lists the schemas.
-    pub field_schema_id: Option<i64>,
+    pub field_schema_id: Option<String>,
     /// The keys of the custom fields whose value does not fit the field schema: a required
     /// field with no value, or a value kept from before the schema changed. Empty when
     /// every field fits.
@@ -5884,7 +5956,7 @@ pub struct LiveStreamCredentialCreatedBy {
     /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
     pub r#type: LiveStreamCredentialCreatedByType,
     /// The ID of that person or API Token.
-    pub id: i64,
+    pub id: String,
 }
 
 impl FromWire for LiveStreamCredentialCreatedBy {
@@ -6036,8 +6108,8 @@ impl FromWire for OperationError {
 pub struct OperationProgress {
     /// The overall progress from 0 to 100: the average of the stage percentages, rounded. 0 until the stages are known.
     pub percentage: i64,
-    /// Each stage of the work by name, such as `rendition_720p` or `poster`, with its status and percentage. An empty list until the stages are known.
-    pub stages: serde_json::Value,
+    /// Each stage of the work by name, such as `rendition_720p` or `poster`, with its status and percentage. An empty object until the stages are known.
+    pub stages: std::collections::BTreeMap<String, OperationProgressStagesValue>,
 }
 
 impl FromWire for OperationProgress {
@@ -6045,6 +6117,24 @@ impl FromWire for OperationProgress {
         let o = wire::object(v)?;
         let _ = doc;
         Ok(Self { percentage: wire::req(o, "percentage")?, stages: wire::req(o, "stages")? })
+    }
+}
+
+/// Operation progress stages value.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct OperationProgressStagesValue {
+    /// Where the stage stands: `queued`, `running`, `completed` or `failed`.
+    pub status: String,
+    /// How far the stage has got, from 0 to 100. When the worker sends no live figure, for example after the work has finished, it is 100 for a completed stage and 0 for any other.
+    pub percentage: i64,
+}
+
+impl FromWire for OperationProgressStagesValue {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { status: wire::req(o, "status")?, percentage: wire::req(o, "percentage")? })
     }
 }
 
@@ -6160,7 +6250,7 @@ pub struct ProcessingJob {
     /// `completed` or `failed`. A transcode's stages are its Renditions (such as
     /// `rendition_1080p`), `poster`, `thumbnail` and `storyboard`. An audio job has one stage
     /// for its track.
-    pub stages: serde_json::Value,
+    pub stages: std::collections::BTreeMap<String, String>,
 }
 
 impl FromWire for ProcessingJob {
@@ -6184,7 +6274,7 @@ pub struct PublicLink {
     /// The id.
     pub id: String,
     /// The Team this belongs to.
-    pub team_id: i64,
+    pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
     pub created_by: Option<PublicLinkCreatedBy>,
@@ -6221,7 +6311,7 @@ pub struct PublicLinkCreatedBy {
     /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
     pub r#type: PublicLinkCreatedByType,
     /// The ID of that person or API Token.
-    pub id: i64,
+    pub id: String,
 }
 
 impl FromWire for PublicLinkCreatedBy {
@@ -6537,7 +6627,7 @@ pub struct Tag {
     /// The id.
     pub id: String,
     /// The Team this belongs to.
-    pub team_id: i64,
+    pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
     pub created_by: Option<TagCreatedBy>,
@@ -6568,7 +6658,7 @@ pub struct TagCreatedBy {
     /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
     pub r#type: TagCreatedByType,
     /// The ID of that person or API Token.
-    pub id: i64,
+    pub id: String,
 }
 
 impl FromWire for TagCreatedBy {
@@ -6933,7 +7023,7 @@ impl FromWire for TranscriptExport {
 #[non_exhaustive]
 pub struct TranscriptSegment {
     /// `id`
-    pub id: i64,
+    pub id: String,
     /// `start`
     pub start: f64,
     /// `end`
@@ -6968,7 +7058,7 @@ pub struct UploadSession {
     /// The id.
     pub id: String,
     /// The Team this belongs to.
-    pub team_id: i64,
+    pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
     pub created_by: Option<UploadSessionCreatedBy>,
@@ -7055,7 +7145,7 @@ pub struct UploadSessionCreatedBy {
     /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
     pub r#type: UploadSessionCreatedByType,
     /// The ID of that person or API Token.
-    pub id: i64,
+    pub id: String,
 }
 
 impl FromWire for UploadSessionCreatedBy {
@@ -7091,7 +7181,7 @@ pub struct Video {
     /// The id.
     pub id: String,
     /// The Team this belongs to.
-    pub team_id: i64,
+    pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
     pub created_by: Option<VideoCreatedBy>,
@@ -7108,7 +7198,7 @@ pub struct Video {
     pub custom_fields: serde_json::Map<String, serde_json::Value>,
     /// The id of the field schema the custom fields follow, or null when your Team has no
     /// field schemas. `GET /v1/field-schemas` lists the schemas.
-    pub field_schema_id: Option<i64>,
+    pub field_schema_id: Option<String>,
     /// The keys of the custom fields whose value does not fit the field schema: a required
     /// field with no value, or a value kept from before the schema changed. Empty when
     /// every field fits.
@@ -7159,8 +7249,8 @@ pub struct Video {
     /// Stage statuses keyed by name, from the latest transcode and all jobs that follow it.
     /// If there is no transcode, includes all jobs. Renditions-only re-encodes are excluded.
     /// If several jobs report the same stage, the newest one wins. Returns null when no
-    /// jobs qualify and an empty array when the jobs have no stages.
-    pub processing_stages: Option<serde_json::Value>,
+    /// jobs qualify and an empty object when the jobs have no stages.
+    pub processing_stages: Option<std::collections::BTreeMap<String, String>>,
     /// When the Video was created.
     pub created_at: String,
     /// When the Video was last changed.
@@ -7227,7 +7317,7 @@ pub struct VideoCreatedBy {
     /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
     pub r#type: VideoCreatedByType,
     /// The ID of that person or API Token.
-    pub id: i64,
+    pub id: String,
 }
 
 impl FromWire for VideoCreatedBy {
@@ -7417,7 +7507,7 @@ pub struct WatchLink {
     /// The id.
     pub id: String,
     /// The Team this belongs to.
-    pub team_id: i64,
+    pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
     pub created_by: Option<WatchLinkCreatedBy>,
@@ -7465,7 +7555,7 @@ pub struct WatchLinkCreatedBy {
     /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
     pub r#type: WatchLinkCreatedByType,
     /// The ID of that person or API Token.
-    pub id: i64,
+    pub id: String,
 }
 
 impl FromWire for WatchLinkCreatedBy {

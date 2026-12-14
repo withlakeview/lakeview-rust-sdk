@@ -71,11 +71,6 @@ PRESIGNED_OWNERS = re.compile(r"^UploadSessionPresignedUrl$")
 # The live playback address that carries the viewer's token in its query string.
 PRESIGNED_FIELDS = {("LivePlayback", "whep_url")}
 
-# A Folder's id. The API writes it as a string where it names the Folder itself and as
-# a whole number where another record points at it. Here it is a `String` everywhere,
-# so an id read from one answer goes into the next call as it is.
-FOLDER_IDS = {"folder_id", "parent_id"}
-
 # Writes that take the caller's own idempotency key, as the PHP SDK offers. Each sends
 # exactly one request, so one key can never be used for two different writes.
 OWN_IDEMPOTENCY_KEY = {"v1.live-streams.store", "v1.screenings.store"}
@@ -203,8 +198,6 @@ class Gen:
             return FIELD_TYPES[(owner, key)]
         if (key == "url" and PRESIGNED_OWNERS.match(owner)) or (owner, key) in PRESIGNED_FIELDS:
             return "crate::PresignedUrl"
-        if is_folder_id(key, field):
-            return "String"
         if field.get("presigned"):
             return "crate::PresignedUrl"
         return self.ty(field, owner + pascal(key), mode)
@@ -263,7 +256,7 @@ class Gen:
                 if not must:
                     rust = f"Option<{rust}>"
             fields.append(dict(key=key, where=where, type=rust, base=kind, required=must, null=null,
-                               folder_id=is_folder_id(key, field), doc=field.get("description", "")))
+                               doc=field.get("description", "")))
         return fields
 
     # --- rendering ---------------------------------------------------------
@@ -375,12 +368,10 @@ class Gen:
         lines.append(f"impl ToWire for {name} {{\n    fn to_wire(&self) -> Value {{\n        let mut o = serde_json::Map::new();\n")
         for f in fields:
             key, wire_key = ident(f["key"]), json.dumps(f["key"])
-            # The API's rule for a Folder id in a body is a whole number.
-            to_wire = "folder_id_to_wire" if f.get("folder_id") else "to_wire"
             if f["required"]:
-                lines.append(f"        o.insert({wire_key}.to_owned(), self.{key}.{to_wire}());\n")
+                lines.append(f"        o.insert({wire_key}.to_owned(), self.{key}.to_wire());\n")
             else:
-                lines.append(f"        if let Some(value) = &self.{key} {{\n            o.insert({wire_key}.to_owned(), value.{to_wire}());\n        }}\n")
+                lines.append(f"        if let Some(value) = &self.{key} {{\n            o.insert({wire_key}.to_owned(), value.to_wire());\n        }}\n")
         lines.append("        Value::Object(o)\n    }\n}\n\n")
         return "".join(lines)
 
@@ -399,8 +390,6 @@ class Gen:
                 kind = "std::collections::BTreeMap<String, String>"
             elif p.get("enum") == ["true"]:
                 kind, form = "bool", "flag"
-            elif is_folder_id(key, p):
-                kind = "String"
             else:
                 # The description says what the filter does. It goes on the field, and an
                 # enum made for the filter's words keeps the plain line every such enum has.
@@ -440,7 +429,7 @@ class Gen:
 
     def render_resources(self):
         resources = {}
-        params_out = [HEADER, "#[allow(unused_imports)]\nuse super::models::*;\n#[allow(unused_imports)]\nuse crate::wire::{self, FolderIdToWire, ToWire};\nuse serde_json::Value;\n\n"]
+        params_out = [HEADER, "#[allow(unused_imports)]\nuse super::models::*;\n#[allow(unused_imports)]\nuse crate::wire::{self, ToWire};\nuse serde_json::Value;\n\n"]
         registry = []
         for op in sorted(API["operations"], key=lambda row: (row["resource"], row["operation_id"])):
             op_id = op["operation_id"]
@@ -450,6 +439,11 @@ class Gen:
             form, result = answer.get("form"), None
             if form == "whole":
                 result = self.struct(DOC_MODELS[op_id], answer, "read")
+            elif list_meta(answer):
+                # The list comes with facts of its own, so the answer is read whole:
+                # the records in `data`, the facts in `meta`.
+                form = "whole"
+                result = self.struct(pascal(op["resource"]) + pascal(op["method"]) + "Result", answer, "read")
             elif answer:
                 result = model_name(answer["model"])
                 meta = {key: kind for key, kind in meta_of(answer).items() if op_id not in HAND or key != "cost"}
@@ -539,15 +533,19 @@ def wire_path(field):
     return prefix + field.get("wire", field["key"])
 
 
+def list_meta(answer):
+    """The `meta` keys a list sends beside its records. A `cost` is read by the preview call."""
+    if answer.get("form") != "list":
+        return []
+    return [kind["name"] for field in answer["fields"] if field["name"] == "meta"
+            for kind in field.get("fields", []) if kind["name"] != "cost"]
+
+
 def meta_of(answer):
     """The `meta` keys of an answer that is one record, each with its type."""
     if answer["form"] != "one":
         return {}
     return {kind["name"]: kind for field in answer["fields"] if field["name"] == "meta" for kind in field.get("fields", [])}
-
-
-def is_folder_id(key, kind):
-    return key in FOLDER_IDS and kind["kind"] == "integer"
 
 
 def arg_type(rust):

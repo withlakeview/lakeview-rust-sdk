@@ -204,8 +204,8 @@ impl Capabilities<'_> {
     /// has webinars (Live events) and the Studio. For a test account's key,
     /// `meta.test_account` gives `expires_at`, when the account is deleted, and `claim_url`, the
     /// link a person opens to keep it.
-    pub async fn list(&self) -> Result<Vec<Capability>, Error> {
-        self.client.send(ApiRequest::new("GET", "/capabilities".to_owned())).await?.many()
+    pub async fn list(&self) -> Result<CapabilitiesListResult, Error> {
+        self.client.send(ApiRequest::new("GET", "/capabilities".to_owned())).await?.whole()
     }
 }
 
