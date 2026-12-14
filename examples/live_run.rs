@@ -35,7 +35,7 @@ async fn main() -> Result<(), Error> {
 
     let person = AddLiveEventRegistration::new("Ada", "Lovelace", "ada@example.com").notify(false);
     let added = events.create_registration(&event.id, &person).await?;
-    println!("registered {}, join link given: {}", added.id, !added.join_url.expose().is_empty());
+    println!("registered {}, join link given: {}", added.id, !added.join_url.is_empty());
 
     let read = events.get_registration(&event.id, &added.id).await?;
     println!("read {}: {:?} attended {}", read.id, read.email, read.attended);

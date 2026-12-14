@@ -4,21 +4,46 @@ All notable changes to this crate are listed here. The format follows [Keep a Ch
 
 ## [0.3.0] - Unreleased
 
+The SDK is plain: every call, model and parameter type is generated from the API's description, and it sends one request per call. It does not poll, wait or download. You read a status and loop yourself.
+
 ### Added
 
+- `operations().get()`, `exports().create()` and `exports().get()`, to read an Operation or an export until it has ended. `poll_after_seconds` on each says how long the API asks you to wait.
+- `exports().manifest_for_video_with()`, which takes the `tiers` to add.
+- The single steps of an upload: `uploads().create_session()`, `uploads().resume_session()` and `uploads().finalize()`, and for an audio track `audio_tracks().create_upload()` and `audio_tracks().finalize_upload()`. `uploads().start()` and `uploads().resume()` still send a Video file whole, with progress and pause.
+- `FilePart`, a file's name and bytes, for a call that sends a file in a form.
 - `Video::available_actions`: the actions the Video can take now, each named by the `id` of a capability. It is read from the Video's own `meta`, which the API always sends; an answer without it is a decode error.
-- A Folder from `folders().list()` has its `videos_count`. It is read from the Folder's own `meta`, which the Folder list and `folders().get()` send; it is `None` on a Folder from a write or an include.
+- A Folder has its `videos_count` and `subfolders_count`, read from the Folder's own `meta`. Each is `None` where the API leaves it out.
 
 ### Changed
 
-- Breaking: `capabilities().list()` returns a `CapabilitiesListResult` in place of a `Vec<Capability>`. The capabilities are in `data`; `meta.plan` says whether the Plan has webinars and the Studio, and `meta.test_account` is there for a test account's key, with when the account is deleted and the link that keeps it.
-- Breaking: every id is a `String`, as the API now writes it: `team_id`, the `id` of `created_by`, `field_schema_id` (also where it is sent) and a transcript segment's `id` were `i64`.
+- Breaking: `capabilities().list()` returns one `Capability` in place of a `Vec<Capability>`. What the Team can do is in `actions`, each a `CapabilityAction`; `plan` says whether the Plan has webinars and the Studio, and `test_account` is there for a test account's key.
+- Breaking: every id is a `String`, as the API writes it: `team_id`, the `id` of `created_by`, `field_schema_id` (also where it is sent) and a transcript segment's `id` were `i64`.
 - Breaking: an Operation's `progress.stages` is a map of stage name to its `status` and `percentage`, and a processing job's `stages` and a Video's `processing_stages` are maps of stage name to status, each in place of a `serde_json::Value`.
-- A Folder id is sent as the text it is. An id made of digits used to be sent as a number.
+- Breaking: a cost preview (`videos().preview_reprocess()` and the other `preview_` calls) returns a `CostEstimate` in place of an `OperationCost`, with the same fields and an `id`. Its verdict is a `CostEstimateVerdict`.
+- Breaking: `folders().move_to()` is `folders().r#move()`.
+- Breaking: an Operation's `result` is an `OperationResult` in place of a `serde_json::Map`, an export manifest's `tiers` are `ExportManifestExportTier` in place of `serde_json::Value`, its `objects` are `ExportManifestObject`, and an export Operation's `manifest` is an `ExportOperationManifest` with its own types.
+- Breaking: the types `CapabilityAbility`, `CapabilityCostModel`, `CapabilityCostModelMeter`, `CapabilityFeature`, `CapabilityOperation` and `SearchResultsData` are gone; the API's description no longer has them.
+- Breaking: `assets().attach()` takes a `CreateCaption` and `assets().update()` an `EditCaption`, each built from a `FilePart`, in place of the bytes and the file name as arguments.
+- Breaking: `search().query()` returns a `Search`; the type was named `SearchResults`.
+- Breaking: only a token, a stream key and a signing secret are a `Secret`, and only a presigned URL is a `PresignedUrl`. These are a plain `String`, so drop `.expose()` and keep them out of your logs yourself: a registration's `join_url`, a Studio guest link's `url`, a new watch link's and a new Folder share link's `url`, a host preview `grant`, the addresses of `Playback` and `LivePlayback`, and a test account's `claim_url` and `claude_mcp_add`. `Debug` output of these models shows them, and `claude_mcp_add` holds the account's token.
+- Breaking: the SDK sends no `X-Trace-Id`. `Error::trace_id()` and `ApiError::trace_id` are the id Lakeview gave the request, on an API error only. `Error::Transport` has no `trace_id`.
+- A Folder id is sent as the text it is. An id made of digits was sent as a number before.
 
 ### Removed
 
-- Reading a number where the API says text, and `[]` where it says a map. The API sends neither any more, so each is now an `Error::InvalidField`.
+- Breaking: `operations().wait()`, `operations().track()`, `TrackedOperation` and `DEFAULT_MAX_POLLS`. Read the Operation with `operations().get()` until its `status` is no longer `queued` or `running`, and check the status yourself: `Error::OperationFailed`, `Error::OperationTimedOut` and `Error::UnexpectedOperationStatus` are gone with them.
+- Breaking: the export downloader: `exports().video()`, `exports().library()`, `ExportDownload`, `ExportObject`, `ExportOutcome`, `ExportProgress`, and `Error::UnsafeExportKey`, `Error::ExportManifestMissing` and `Error::ExportKeyDropped`. Take the list from `exports().manifest_for_video()`, or from `exports().create()` and then `exports().get()`, and download each object's `url` with your own HTTP client. Check that an object's `key` stays inside your folder before you write to it.
+- Breaking: `Client::with_trace_id()`.
+- Breaking: `videos().page()` and `Page`. Read `videos().list()` or `list_with()`; a list has no totals.
+- Breaking: `videos().get_with_include()` and `folders().get_with_include()`. `get()` fills a related field when the answer includes the record.
+- Breaking: `folders().top_level()` and `folders().inside()`. Call `folders().list_with(&FoldersListQuery::new().parent_id("null"))`, or `parent_id(id)` for the Folders inside one.
+- Breaking: `screenings().revoke_hls_link()`. An HLS link is a watch link: call `videos().revoke_watch_link()` with its id.
+- Breaking: `uploads().preview()`. Call `uploads().preview_create_session()` with the file's name, size and type.
+- Breaking: `audio_tracks().upload()`. Call `audio_tracks().create_upload()`, PUT each part to its presigned URL, then `audio_tracks().finalize_upload()` with the ETags.
+- Breaking: `live_streams().reserve_with_idempotency_key()` and `screenings().create_with_idempotency_key()`. Each call sends a key of its own across its tries; call `reserve()` or `create()`.
+- Breaking: `ApiError::cost`. Ask for the cost with a `preview_` call before the real one.
+- Reading a number where the API says text, and `[]` where it says a map. The API sends neither, so each is an `Error::InvalidField`.
 
 ## [0.2.0] - 2026-12-13
 

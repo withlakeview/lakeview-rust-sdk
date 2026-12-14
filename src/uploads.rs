@@ -1,8 +1,8 @@
-//! Uploading a file in parts: Videos and extra audio tracks.
+//! Uploading a Video file in parts.
 
-use crate::generated::models::{AudioTrack, OperationCost, UploadSession, Video};
-use crate::generated::resources::{AudioTracks, Uploads};
-use crate::http::{ApiRequest, BoxFuture, StorageJob};
+use crate::generated::models::{UploadSession, Video};
+use crate::generated::resources::Uploads;
+use crate::http::{ApiRequest, BoxFuture};
 use crate::wire::enc;
 use crate::{Client, Error, Flow};
 use serde_json::{json, Map, Value};
@@ -105,12 +105,12 @@ impl<'a> Upload<'a> {
     }
 
     async fn run(mut self) -> Result<UploadResult, Error> {
-        let client = &self.client.traced();
+        let client = self.client;
         let size = file_size(&self.file).await?;
         let session: UploadSession = match &self.resume {
             Some(id) => client.send(ApiRequest::new("POST", format!("/uploads/{}/resume", enc(id)))).await?.one()?,
             None => {
-                let body = create_body(&self.file, size, self.content_type.as_deref(), VIDEO_TYPES)?;
+                let body = create_body(&self.file, size, self.content_type.as_deref())?;
                 client.send(ApiRequest::new("POST", "/uploads".to_owned()).json(body)).await?.one()?
             }
         };
@@ -174,34 +174,6 @@ impl<'a> Uploads<'a> {
     pub fn resume(&self, upload_session_id: impl Into<String>, file: impl AsRef<Path>) -> Upload<'a> {
         Upload { resume: Some(upload_session_id.into()), ..self.start(file) }
     }
-
-    /// What uploading this file would cost, without starting an upload.
-    pub async fn preview(&self, file: impl AsRef<Path>, content_type: Option<&str>) -> Result<OperationCost, Error> {
-        let size = file_size(file.as_ref()).await?;
-        let body = create_body(file.as_ref(), size, content_type, VIDEO_TYPES)?;
-        self.client.send(ApiRequest::new("POST", "/uploads".to_owned()).json(body).dry_run()).await?.cost()
-    }
-}
-
-impl AudioTracks<'_> {
-    /// Uploads an audio file as an extra audio track of a Video. `duration_seconds`
-    /// is the audio's length as you know it.
-    pub async fn upload(
-        &self,
-        video_id: &str,
-        file: impl AsRef<Path>,
-        duration_seconds: i64,
-    ) -> Result<AudioTrack, Error> {
-        let file = file.as_ref();
-        let client = &self.client.traced();
-        let size = file_size(file).await?;
-        let base = format!("/videos/{}/audio-track-uploads", enc(video_id));
-        let body = create_body(file, size, None, AUDIO_TYPES)?;
-        let session: UploadSession = client.send(ApiRequest::new("POST", base.clone()).json(body)).await?.one()?;
-        let parts = send_parts(client, file, size, &session, None).await?.unwrap_or_default();
-        let body = json!({ "parts": parts, "declared_duration_seconds": duration_seconds });
-        client.send(ApiRequest::new("POST", format!("{base}/{}/finalize", enc(&session.id))).json(body)).await?.one()
-    }
 }
 
 const VIDEO_TYPES: &[(&str, &str)] = &[
@@ -212,8 +184,6 @@ const VIDEO_TYPES: &[(&str, &str)] = &[
     ("mkv", "video/x-matroska"),
     ("ts", "video/mp2t"),
 ];
-
-const AUDIO_TYPES: &[(&str, &str)] = &[("aac", "audio/aac"), ("mp3", "audio/mpeg"), ("wav", "audio/wav")];
 
 fn invalid(message: String) -> Error {
     Error::InvalidArgument(message)
@@ -229,14 +199,14 @@ async fn file_size(file: &Path) -> Result<u64, Error> {
     }
 }
 
-fn create_body(file: &Path, size: u64, content_type: Option<&str>, known: &[(&str, &str)]) -> Result<Value, Error> {
+fn create_body(file: &Path, size: u64, content_type: Option<&str>) -> Result<Value, Error> {
     let name = file.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
     let content_type = match content_type {
         Some(given) => given.to_owned(),
         None => {
             let ending =
                 file.extension().map(|ending| ending.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
-            let found = known.iter().find(|(known, _)| *known == ending);
+            let found = VIDEO_TYPES.iter().find(|(known, _)| *known == ending);
             found
                 .map(|(_, kind)| (*kind).to_owned())
                 .ok_or_else(|| invalid(format!("no content type is known for the ending of {name}; pass one")))?
@@ -277,9 +247,8 @@ async fn send_parts(
         let mut bytes = vec![0u8; length_of(number) as usize];
         source.seek(std::io::SeekFrom::Start((number.saturating_sub(1)) * part_size)).await?;
         source.read_exact(&mut bytes).await?;
-        let done = client.connection.storage(part.url.expose(), StorageJob::Put(&bytes)).await?;
         // Kept exactly as storage sent it, quotes included: the API compares it as is.
-        etags.insert(number, done.etag.unwrap_or_default());
+        etags.insert(number, client.connection.put_part(part.url.expose(), &bytes).await?);
         uploaded += bytes.len() as u64;
         let progress = UploadProgress {
             bytes_uploaded: uploaded,

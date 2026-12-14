@@ -115,15 +115,25 @@ fn is_type_tag(key: &str, property: &Value) -> bool {
     key == "type" && property.get("const").is_some()
 }
 
+/// The schema of a resource's `attributes`, which the spec writes in place or names by `$ref`.
+fn attributes_of<'a>(schema: &'a Value, schemas: &'a Map<String, Value>) -> &'a Value {
+    let attributes = &schema["properties"]["attributes"];
+    match attributes.get("$ref").and_then(Value::as_str) {
+        Some(reference) => &schemas[reference.rsplit('/').next().unwrap_or_default()],
+        None => attributes,
+    }
+}
+
 /// The wire names a model must read for its schema, as MODELS writes them.
-fn wire_names(schema: &Value) -> BTreeSet<String> {
+fn wire_names(schema: &Value, schemas: &Map<String, Value>) -> BTreeSet<String> {
     if !is_resource(schema) {
         let fields = properties(schema).filter(|(key, property)| !is_type_tag(key, property));
         return fields.map(|(key, _)| key.clone()).collect();
     }
     let mut names = BTreeSet::from(["id".to_owned()]);
-    names.extend(properties(&schema["properties"]["attributes"]).map(|(key, _)| key.clone()));
+    names.extend(properties(attributes_of(schema, schemas)).map(|(key, _)| key.clone()));
     names.extend(properties(&schema["properties"]["relationships"]).map(|(key, _)| format!("relationships.{key}")));
+    names.extend(properties(&schema["properties"]["meta"]).map(|(key, _)| format!("meta.{key}")));
     names
 }
 
@@ -140,9 +150,8 @@ fn every_operation_of_the_spec_and_of_names_json_is_in_the_sdk() {
             }
         }
     }
-    let plain = |(id, method, path, _, _): &(&str, &str, &str, &str, &[&str])| {
-        ((*id).to_owned(), (*method).to_owned(), (*path).to_owned())
-    };
+    let plain =
+        |(id, method, path, _): &(&str, &str, &str, &str)| ((*id).to_owned(), (*method).to_owned(), (*path).to_owned());
     let in_sdk: BTreeSet<_> = OPERATIONS.iter().map(plain).collect();
     assert_eq!(in_sdk.len(), OPERATIONS.len(), "OPERATIONS lists an operation twice");
     let ahead: Vec<_> = in_spec.difference(&in_sdk).collect();
@@ -150,25 +159,19 @@ fn every_operation_of_the_spec_and_of_names_json_is_in_the_sdk() {
     assert!(ahead.is_empty(), "in openapi/v1.json but not in the SDK; run scripts/generate.py: {ahead:?}");
     assert!(behind.is_empty(), "in the SDK but not in openapi/v1.json; run scripts/generate.py: {behind:?}");
 
-    let row = |id: &str, method: &str, path: &str, name: String, also: Vec<String>| {
-        (id.to_owned(), method.to_owned(), path.to_owned(), name, also)
-    };
+    let row =
+        |id: &str, method: &str, path: &str, name: String| (id.to_owned(), method.to_owned(), path.to_owned(), name);
     let names = read("names.json");
     let rows = names.as_array().expect("names.json is a list").iter();
     let in_names: BTreeSet<_> = rows
         .map(|entry| {
             let text = |key: &str| entry[key].as_str().unwrap_or_else(|| panic!("a names.json row has no `{key}`"));
-            let also = entry["also"].as_array().expect("`also` is a list").iter().filter_map(Value::as_str);
             let name = format!("{}.{}", text("resource"), text("method"));
-            row(text("operation_id"), text("http_method"), text("path"), name, also.map(str::to_owned).collect())
+            row(text("operation_id"), text("http_method"), text("path"), name)
         })
         .collect();
-    let in_sdk: BTreeSet<_> = OPERATIONS
-        .iter()
-        .map(|(id, method, path, name, also)| {
-            row(id, method, path, (*name).to_owned(), also.iter().map(|name| (*name).to_owned()).collect())
-        })
-        .collect();
+    let in_sdk: BTreeSet<_> =
+        OPERATIONS.iter().map(|(id, method, path, name)| row(id, method, path, (*name).to_owned())).collect();
     let ahead: Vec<_> = in_names.difference(&in_sdk).collect();
     let behind: Vec<_> = in_sdk.difference(&in_names).collect();
     assert!(ahead.is_empty(), "in names.json but not in the SDK; run scripts/generate.py: {ahead:?}");
@@ -176,8 +179,9 @@ fn every_operation_of_the_spec_and_of_names_json_is_in_the_sdk() {
 }
 
 /// The name without its case and its `_`: `dailyRows` and `daily_rows` are the same.
+/// A name that is a Rust keyword is written `r#move`, and is the same as `move`.
 fn folded(name: &str) -> String {
-    name.chars().filter(|c| *c != '_').flat_map(char::to_lowercase).collect()
+    name.trim_start_matches("r#").chars().filter(|c| *c != '_').flat_map(char::to_lowercase).collect()
 }
 
 /// Every `pub fn` of every `impl Resource<'_>` block in these sources, by resource.
@@ -204,24 +208,15 @@ fn methods_in(sources: &[&str]) -> BTreeMap<String, BTreeSet<String>> {
     methods
 }
 
-/// names.json has the PHP SDK's names; the only one Rust cannot use is the keyword `move`.
+/// names.json has the PHP SDK's names. Each is a method of its resource in the generated code.
 #[test]
 fn every_named_method_is_written() {
-    let methods = methods_in(&[
-        include_str!("../generated/resources.rs"),
-        include_str!("../uploads.rs"),
-        include_str!("../exports.rs"),
-        include_str!("../operations.rs"),
-        include_str!("../extras.rs"),
-    ]);
+    let methods = methods_in(&[include_str!("../generated/resources.rs")]);
     let mut missing = Vec::new();
-    for (id, _, _, name, also) in OPERATIONS {
-        for name in std::iter::once(name).chain(also.iter()) {
-            let (resource, method) = name.split_once('.').expect("a name is resource.method");
-            let method = if method == "move" { "move_to" } else { method };
-            if !methods.get(&folded(resource)).is_some_and(|written| written.contains(&folded(method))) {
-                missing.push(format!("{name} ({id})"));
-            }
+    for (id, _, _, name) in OPERATIONS {
+        let (resource, method) = name.split_once('.').expect("a name is resource.method");
+        if !methods.get(&folded(resource)).is_some_and(|written| written.contains(&folded(method))) {
+            missing.push(format!("{name} ({id})"));
         }
     }
     assert!(missing.is_empty(), "named in names.json but not written: {missing:?}");
@@ -233,10 +228,8 @@ fn every_property_of_every_schema_is_read() {
     let mut differences = Vec::new();
     for (name, read, _) in MODELS {
         let schema = schemas(&spec).get(*name).unwrap_or_else(|| panic!("MODELS names {name}, which the spec has not"));
-        // What a model reads from the document's `meta` belongs to an operation, not to the schema.
-        let read = read.iter().filter(|key| !key.starts_with("meta."));
-        let read: BTreeSet<String> = read.map(|key| (*key).to_owned()).collect();
-        let wanted = wire_names(schema);
+        let read: BTreeSet<String> = read.iter().map(|key| (*key).to_owned()).collect();
+        let wanted = wire_names(schema, schemas(&spec));
         for key in wanted.difference(&read) {
             differences.push(format!("{name}: the spec has `{key}`, the model does not read it"));
         }
@@ -295,10 +288,10 @@ fn a_required_field_left_out_or_null_is_a_missing_field_naming_it() {
     for (name, _, decode) in MODELS {
         let schema = &schemas[*name];
         let whole = sample(schema, schemas, Fill::ByType);
-        // A resource's fields are its `id` and its attributes; a plain object's are its properties.
+        // A resource's fields are its `id`, its attributes and its own meta; a plain object's are its properties.
         let resource = is_resource(schema);
         let (owner, inside) =
-            if resource { (&schema["properties"]["attributes"], Some("attributes")) } else { (schema, None) };
+            if resource { (attributes_of(schema, schemas), Some("attributes")) } else { (schema, None) };
         let always_sent = |key: &&str| {
             let property = &owner["properties"][*key];
             !nullable(property) && (resource || !is_type_tag(key, property))
@@ -307,6 +300,12 @@ fn a_required_field_left_out_or_null_is_a_missing_field_naming_it() {
             required(owner).into_iter().filter(always_sent).map(|key| (key, inside)).collect();
         if resource {
             fields.push(("id", None));
+            // The meta a resource carries itself, when the spec says it is always there.
+            let meta = &schema["properties"]["meta"];
+            if required(schema).contains(&"meta") {
+                let always = required(meta).into_iter().filter(|key| !nullable(&meta["properties"][*key]));
+                fields.extend(always.map(|key| (key, Some("meta"))));
+            }
         }
         for (key, inside) in fields {
             for null in [false, true] {

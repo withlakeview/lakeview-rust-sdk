@@ -32,13 +32,10 @@ pub const DEFAULT_BASE_URL: &str = "https://withlakeview.com/api/v1";
 /// # Time limits
 ///
 /// The client allows 3 seconds to connect to the API and 8 seconds for its answer.
-/// The upload of one part may take 300 seconds. An export download has no limit on
-/// the whole transfer: it fails, and is tried again, when no byte arrives for 60
-/// seconds.
+/// The upload of one part may take 300 seconds.
 #[derive(Clone)]
 pub struct Client {
     pub(crate) connection: Arc<Connection>,
-    trace_id: Option<String>,
 }
 
 impl fmt::Debug for Client {
@@ -67,37 +64,7 @@ impl Client {
     }
 
     pub(crate) async fn send(&self, request: ApiRequest) -> Result<ApiResponse, Error> {
-        self.connection.send(request, self.trace_id.as_deref()).await
-    }
-
-    /// A client whose requests all carry this `X-Trace-Id`, so one action can be
-    /// followed across your logs and Lakeview's. The id must be a ULID. Lakeview would
-    /// replace any other id with its own, and your logs would name a request that never
-    /// arrived, so any other id is refused as [`Error::InvalidArgument`].
-    ///
-    /// A blank id is the same as none: each call gets a fresh ULID. Either way the id
-    /// of a failed request is in [`Error::trace_id`].
-    ///
-    /// ```no_run
-    /// # async fn run(lakeview: lakeview::Client) -> Result<(), lakeview::Error> {
-    /// let video = lakeview.with_trace_id("01JQ8Z5K3V9X2M4N6P8R0T1W3Y")?.videos().get("vid-1").await?;
-    /// # Ok(())
-    /// # }
-    /// ```
-    pub fn with_trace_id(&self, trace_id: impl AsRef<str>) -> Result<Self, Error> {
-        let trace_id = trace_id.as_ref().trim();
-        if !trace_id.is_empty() && !crate::trace::is_ulid(trace_id) {
-            return Err(Error::InvalidArgument("the trace id is not a ULID".to_owned()));
-        }
-        let trace_id = Some(trace_id.to_owned()).filter(|id| !id.is_empty());
-        Ok(Self { connection: self.connection.clone(), trace_id })
-    }
-
-    /// This client with a trace id fixed, for a call that sends several requests:
-    /// the caller's id, or else one fresh id for the whole call.
-    pub(crate) fn traced(&self) -> Self {
-        let trace_id = self.trace_id.clone().unwrap_or_else(crate::trace::ulid);
-        Self { connection: self.connection.clone(), trace_id: Some(trace_id) }
+        self.connection.send(request).await
     }
 
     /// A client over a transport and a sleep the tests control.
@@ -106,15 +73,8 @@ impl Client {
         Self::assemble(base_url.to_owned(), Secret::new(token), transport, sleeper)
     }
 
-    /// A client over the real transport, with a short limit on a download's silence.
-    #[cfg(test)]
-    pub(crate) fn stalling_after(base_url: &str, token: &str, stall: std::time::Duration) -> Self {
-        let transport = ReqwestTransport::stalling_after(stall).expect("the HTTP client can start");
-        Self::assemble(base_url.to_owned(), Secret::new(token), Box::new(transport), Box::new(TokioSleeper))
-    }
-
     fn assemble(base_url: String, token: Secret, transport: Box<dyn Transport>, sleeper: Box<dyn Sleeper>) -> Self {
-        Self { connection: Arc::new(Connection { base_url, token, transport, sleeper }), trace_id: None }
+        Self { connection: Arc::new(Connection { base_url, token, transport, sleeper }) }
     }
 }
 

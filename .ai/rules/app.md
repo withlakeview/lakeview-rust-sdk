@@ -9,7 +9,7 @@ These rules are for the hand-written code. `src/generated/` follows them by chan
 
 ## One rule, one place
 
-A wire rule, a mapping or a default is written once, and every other site calls it. An error code maps to its `ApiErrorKind` in one table; a poll bound, a backoff or a clamp is one constant.
+A wire rule, a mapping or a default is written once, and every other site calls it. An error code maps to its `ApiErrorKind` in one table; a backoff or a clamp is one constant.
 
 ## Code earns its place
 
@@ -29,7 +29,7 @@ A reader understands each line on one read. Name intent instead of arithmetic tr
 
 ## Siblings do it one way
 
-Resources for different endpoints do the same job the same way: a call builds an `ApiRequest`, sends it through `Client::send` and decodes the answer through `FromWire`. A call that takes optional settings is a builder that is awaited, as `Upload` and `ExportDownload` are.
+Resources for different endpoints do the same job the same way: a call builds an `ApiRequest`, sends it through `Client::send` and decodes the answer through `FromWire`. A call that takes optional settings is a builder that is awaited, as `Upload` is.
 
 ## Handle the states that can happen
 

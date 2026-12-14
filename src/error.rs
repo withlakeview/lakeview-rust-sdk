@@ -1,7 +1,5 @@
 //! Everything a call can fail with.
 
-use crate::generated::models::OperationCost;
-use crate::wire::{Doc, FromWire};
 use serde_json::Value;
 use std::fmt;
 
@@ -60,91 +58,30 @@ pub enum Error {
     },
 
     /// No answer arrived from the API on any try.
-    #[error("no answer from the API: {message}{}", .trace_id.as_ref().map(|id| format!(" (trace id {id})")).unwrap_or_default())]
+    #[error("no answer from the API: {message}")]
     #[non_exhaustive]
     Transport {
         /// What the HTTP client reported, without the request's URL or headers.
         message: String,
-        /// The `X-Trace-Id` the request was sent with.
-        trace_id: Option<String>,
-    },
-
-    /// A waited Operation or Export ended `failed` or `cancelled`.
-    #[error("{operation_type} {operation_id} ended {status}{}", .error_reason.as_ref().map(|r| format!(": {r}")).unwrap_or_default())]
-    #[non_exhaustive]
-    OperationFailed {
-        /// The Operation's id.
-        operation_id: String,
-        /// The Operation's `type`, such as `media.transcode`.
-        operation_type: String,
-        /// `failed` or `cancelled`.
-        status: String,
-        /// The `class` of the Operation's error, when it has one.
-        error_class: Option<String>,
-        /// The `reason` of the Operation's error, when it has one.
-        error_reason: Option<String>,
-    },
-
-    /// A waited Operation or Export was not final after the allowed number of polls.
-    #[error("operation {operation_id} was still {last_status} after {max_polls} polls")]
-    #[non_exhaustive]
-    OperationTimedOut {
-        /// The Operation's id.
-        operation_id: String,
-        /// The status at the last poll.
-        last_status: String,
-        /// How many polls were allowed.
-        max_polls: u32,
-    },
-
-    /// An Operation has a status this version of the SDK does not know.
-    #[error("operation {operation_id} has the unknown status `{status}`")]
-    #[non_exhaustive]
-    UnexpectedOperationStatus {
-        /// The Operation's id.
-        operation_id: String,
-        /// The status as the API sent it.
-        status: String,
     },
 
     /// A request to a presigned storage URL failed for good.
     #[error("storage request to {url} failed{}", .status.map(|s| format!(" with HTTP {s}")).unwrap_or_else(|| ": no complete answer".to_owned()))]
     #[non_exhaustive]
     Storage {
-        /// The HTTP status, or `None` when no answer arrived or a download stopped
-        /// before its end.
+        /// The HTTP status, or `None` when no answer arrived.
         status: Option<u16>,
         /// The URL without its query string, which is the credential.
         url: String,
     },
 
-    /// An export manifest has a key that would write outside the destination folder.
-    #[error("the export key `{key}` would write outside the destination folder")]
-    #[non_exhaustive]
-    UnsafeExportKey {
-        /// The key as the manifest has it.
-        key: String,
-    },
-
-    /// An Export succeeded without a manifest.
-    #[error("the export succeeded without a manifest")]
-    ExportManifestMissing,
-
-    /// A download URL expired, and the manifest read again no longer lists the object.
-    #[error("the export manifest no longer lists `{key}`")]
-    #[non_exhaustive]
-    ExportKeyDropped {
-        /// The key that is gone.
-        key: String,
-    },
-
     /// The caller's input cannot work: a missing or empty file, a file ending with no
     /// known content type, a file of another size than its Upload Session, an id that is
-    /// empty, `.` or `..`, a trace id that is no ULID, a limit of no polls.
+    /// empty, `.` or `..`.
     #[error("{0}")]
     InvalidArgument(String),
 
-    /// Reading or writing a local file failed.
+    /// Reading a local file failed.
     #[error("file error: {0}")]
     Io(#[from] std::io::Error),
 }
@@ -168,11 +105,10 @@ impl Error {
         }
     }
 
-    /// The trace id of the failed request, when the error came from an API request.
+    /// The trace id Lakeview gave the failed request, when the error is an API error.
     pub fn trace_id(&self) -> Option<&str> {
         match self {
             Self::Api(api) => api.trace_id.as_deref(),
-            Self::Transport { trace_id, .. } => trace_id.as_deref(),
             _ => None,
         }
     }
@@ -202,10 +138,7 @@ pub struct ApiError {
     pub retry_after_seconds: Option<u32>,
     /// The documentation page for this code.
     pub docs_url: Option<String>,
-    /// The cost estimate, on an error from a quota or a budget.
-    pub cost: Option<OperationCost>,
-    /// The request's trace id: the answer's `X-Trace-Id` header, or else the id the
-    /// request was sent with. Quote it to Lakeview support to have the request found.
+    /// The answer's `X-Trace-Id` header. Quote it to Lakeview support to have the request found.
     pub trace_id: Option<String>,
     /// Every error of the answer; a failed validation has one for each field.
     pub errors: Vec<ApiErrorEntry>,
@@ -396,10 +329,6 @@ impl ApiError {
                 .unwrap_or(status == 429 || status >= 500),
             retry_after_seconds,
             docs_url: text(first.and_then(|e| e.get("links")).and_then(|l| l.get("about"))),
-            cost: body
-                .get("meta")
-                .and_then(|m| m.get("cost"))
-                .and_then(|cost| OperationCost::from_wire(cost, &Doc::none()).ok()),
             errors: entries
                 .iter()
                 .map(|e| ApiErrorEntry {
@@ -415,8 +344,8 @@ impl ApiError {
         }
     }
 
-    pub(crate) fn traced(mut self, trace_id: &str) -> Self {
-        self.trace_id = Some(trace_id.to_owned());
+    pub(crate) fn traced(mut self, trace_id: Option<&str>) -> Self {
+        self.trace_id = trace_id.map(str::to_owned);
         self
     }
 }

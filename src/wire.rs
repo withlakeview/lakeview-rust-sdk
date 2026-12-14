@@ -32,16 +32,15 @@ impl WireError {
     }
 }
 
-/// What a resource may read beside itself: the document's `included` resources and
-/// its `meta`. Resources inside another one get [`Doc::none`].
+/// What a resource may read beside itself: the document's `included` resources.
+/// Resources inside another one get [`Doc::none`].
 pub(crate) struct Doc<'a> {
     pub included: &'a [Value],
-    pub meta: Option<&'a Obj>,
 }
 
 impl Doc<'_> {
     pub(crate) fn none() -> Self {
-        Self { included: &[], meta: None }
+        Self { included: &[] }
     }
 }
 
@@ -85,11 +84,6 @@ pub(crate) fn opt<T: FromWire>(o: &Obj, key: &str) -> Result<Option<T>, WireErro
         None | Some(Value::Null) => Ok(None),
         Some(v) => T::from_wire(v, &Doc::none()).map(Some).map_err(|e| e.within(key)),
     }
-}
-
-/// A key of the document's `meta`.
-pub(crate) fn meta<T: FromWire>(doc: &Doc<'_>, key: &str) -> Result<Option<T>, WireError> {
-    doc.meta.map_or(Ok(None), |meta| opt(meta, key))
 }
 
 fn related<'a>(resource: &'a Obj, name: &str) -> Option<&'a Value> {

@@ -8,9 +8,7 @@ api.json is the API spec as the hub repo, lakeview-sdks, read it: every schema
 and operation, with what the spec means already worked out. This script only
 chooses the Rust for it. Every model, params struct and plain operation method
 is written here, so a new field or operation in the spec arrives by running
-this again. The operations in HAND are written by hand in src/ (uploads,
-exports, waiting, multipart forms); they are still listed in OPERATIONS so the
-coverage test sees them.
+this again. No operation and no field is named in this script.
 """
 import json
 import re
@@ -24,57 +22,8 @@ SCHEMAS = {row["name"]: row for row in API["schemas"]}
 # The schema that reads each JSON:API type: what a relationship of that type holds.
 RESOURCE_SCHEMAS = {row["type"]: row["schema"] for row in API["resource_types"]}
 
-# Operations whose method is written by hand, with the file that holds it.
-HAND = {
-    "v1.uploads.store": "uploads.rs",
-    "v1.uploads.finalize": "uploads.rs",
-    "v1.uploads.resume": "uploads.rs",
-    "v1.videos.audio-track-uploads.store": "uploads.rs",
-    "v1.videos.audio-track-uploads.finalize": "uploads.rs",
-    "v1.exports.store": "exports.rs",
-    "v1.exports.show": "exports.rs",
-    "v1.operations.show": "operations.rs",
-    "v1.videos.assets.store": "extras.rs",
-    "v1.assets.update": "extras.rs",
-}
-
-# Models made from a whole response document that has no `data` resource.
-DOC_MODELS = {"v1.videos.export": "ExportManifest", "v1.search": "SearchResults"}
-
-# Document `meta` keys that are read with a type made elsewhere.
-META_TYPES = {("ExportOperation", "manifest"): "ExportManifest"}
-
-# Fields the spec leaves untyped, read with a type written by hand.
-FIELD_TYPES = {
-    ("ExportManifest", "objects"): "Vec<crate::ExportObject>",
-    # The spec describes the result of processing a Video, but each type of Operation has
-    # its own, so it is read as it comes (the PHP SDK does the same).
-    ("Operation", "result"): "serde_json::Map<String, serde_json::Value>",
-}
-
 # Fields that hold a credential: `Debug` must not print them.
 SECRET = re.compile(r"(^|_)(secret|stream_key|token|api_key|plain_text_token|password|signing_secret)$")
-# `claude_mcp_add` is a command line with the token in it, and `claim_url` hands over the account.
-SECRET_FIELDS = {
-    ("TestAccount", "claude_mcp_add"), ("TestAccount", "claim_url"),
-    # Playback addresses with the viewer's token in their path: whoever has one can watch.
-    ("LivePlayback", "master_url"), ("Playback", "playlist_url"), ("Playback", "storyboard_url"),
-    ("Playback", "chapters_url"), ("Playback", "chapters_json_url"),
-    # A link shown only when it is made, with the secret that opens it, and the pass a host's player trades in.
-    ("CreatedWatchLink", "url"), ("CreatedFolderShareLink", "url"), ("LiveHostPreviewGrant", "grant"),
-    # A link that lets its holder into a Live Event as that person, or backstage in its Studio.
-    ("AddedLiveEventRegistration", "join_url"), ("StudioGuestLink", "url"),
-}
-# Fields that hold a presigned URL: `Debug` must not print its query string. A field
-# that api.json marks `presigned` is one too.
-PRESIGNED_OWNERS = re.compile(r"^UploadSessionPresignedUrl$")
-# The live playback address that carries the viewer's token in its query string.
-PRESIGNED_FIELDS = {("LivePlayback", "whep_url")}
-
-# Writes that take the caller's own idempotency key, as the PHP SDK offers. Each sends
-# exactly one request, so one key can never be used for two different writes.
-OWN_IDEMPOTENCY_KEY = {"v1.live-streams.store", "v1.screenings.store"}
-
 KEYWORDS = {
     "as", "async", "await", "break", "const", "continue", "dyn", "else", "enum", "extern", "false", "final", "fn",
     "for", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "override", "pub", "ref", "return",
@@ -141,6 +90,8 @@ class Gen:
         if name == "ref":
             return self.named(kind["schema"], mode)
         if name == "string":
+            if kind.get("format") == "binary":
+                return "crate::FilePart"
             if "enum" in kind and kind["enum"] != ["true"]:
                 return self.enum(ctx, kind)
             return "String"
@@ -174,7 +125,7 @@ class Gen:
         self.enums[name] = {"values": kind["enum"], "doc": kind.get("description", "")}
         return name
 
-    def struct(self, name, schema, mode, schema_name=None, extra_meta=None):
+    def struct(self, name, schema, mode, schema_name=None):
         known = self.structs.get(name)
         if known:
             if known["schema"] is not schema and known["schema"]["fields"] != schema["fields"]:
@@ -185,19 +136,15 @@ class Gen:
             return name
         self.structs[name] = {
             "schema": schema, "modes": {mode}, "schema_name": schema_name, "fields": None,
-            "doc": schema.get("description", ""), "meta": extra_meta or {},
+            "doc": schema.get("description", ""),
         }
         self.pending.append(name)
         return name
 
     def field_type(self, owner, field, mode):
         key = field["name"]
-        if (owner, key) in SECRET_FIELDS or (SECRET.search(key) and field["kind"] == "string"):
+        if SECRET.search(key) and field["kind"] == "string":
             return "crate::Secret"
-        if (owner, key) in FIELD_TYPES:
-            return FIELD_TYPES[(owner, key)]
-        if (key == "url" and PRESIGNED_OWNERS.match(owner)) or (owner, key) in PRESIGNED_FIELDS:
-            return "crate::PresignedUrl"
         if field.get("presigned"):
             return "crate::PresignedUrl"
         return self.ty(field, owner + pascal(key), mode)
@@ -219,6 +166,8 @@ class Gen:
             return
         fields = [dict(key="id", where="resource", type="String", required=True, doc="The id.")]
         attributes = next(field for field in schema["fields"] if field["name"] == "attributes")
+        if attributes["kind"] == "ref":
+            attributes = SCHEMAS[attributes["schema"]]
         fields += self.object_fields(name, attributes, mode, "attributes")
         taken = {f["key"] for f in fields}
         for rel in schema["resource"]["relationships"]:
@@ -244,14 +193,6 @@ class Gen:
                 doc=field.get("description", ""),
             ))
             taken.add(key)
-        for key, meta in entry["meta"].items():
-            if key in taken:
-                continue
-            kind = META_TYPES.get((name, key)) or self.ty(meta, name + pascal(key), mode)
-            fields.append(dict(
-                key=key, where="meta", type=f"Option<{kind}>", required=False,
-                doc=meta.get("description") or "Sent in the answer's `meta` by some calls.",
-            ))
         entry["fields"] = fields
 
     def object_fields(self, owner, schema, mode, where):
@@ -344,15 +285,24 @@ class Gen:
                     expr = f"wire::related_many(o, {wire_key}, doc)?"
                 elif f["where"] == "related_one":
                     expr = f"wire::related_one(o, {wire_key}, doc)?"
-                elif f["where"] == "meta":
-                    expr = f"wire::meta(doc, {wire_key})?"
                 else:
                     source = {"attributes": "a", "own_meta": "m"}.get(f["where"], "o")
                     call = "req" if not f["type"].startswith("Option<") else "opt"
                     expr = f"wire::{call}({source}, {wire_key})?"
                 lines.append(f"            {key}: {expr},\n")
             lines.append("        })\n    }\n}\n\n")
-        if write:
+        if write and entry.get("form"):
+            lines.append(self.render_params_impl(name, fields).split("impl ToWire")[0])
+            lines.append(f"impl {name} {{\n    pub(crate) fn to_form(&self) -> crate::http::Form {{\n        let mut form = crate::http::Form::new();\n")
+            for f in fields:
+                key, wire_key = ident(f["key"]), json.dumps(f["key"])
+                call = "file" if f["base"] == "crate::FilePart" else "text"
+                if f["required"]:
+                    lines.append(f"        form.{call}({wire_key}, &self.{key});\n")
+                else:
+                    lines.append(f"        if let Some(value) = &self.{key} {{\n            form.{call}({wire_key}, value);\n        }}\n")
+            lines.append("        form\n    }\n}\n\n")
+        elif write:
             lines.append(self.render_params_impl(name, fields))
         return "".join(lines)
 
@@ -450,28 +400,13 @@ class Gen:
         for op in sorted(API["operations"], key=lambda row: (row["resource"], row["operation_id"])):
             op_id = op["operation_id"]
             methods = resources.setdefault(op["resource"], [])
-            registry.append((op_id, op["http_method"], op["path"], f"{op['resource']}.{op['method']}", op["also"]))
+            registry.append((op_id, op["http_method"], op["path"], f"{op['resource']}.{op['method']}"))
             answer = op.get("answer", {})
-            form, result = answer.get("form"), None
-            if form == "whole":
-                result = self.struct(DOC_MODELS[op_id], answer, "read")
-            elif list_meta(answer):
-                # The list comes with facts of its own, so the answer is read whole:
-                # the records in `data`, the facts in `meta`.
-                form = "whole"
-                result = self.struct(pascal(op["resource"]) + pascal(op["method"]) + "Result", answer, "read")
-            elif answer:
-                result = model_name(answer["model"])
-                meta = {key: kind for key, kind in meta_of(answer).items() if op_id not in HAND or key != "cost"}
-                if result in self.structs:
-                    self.structs[result]["meta"].update(meta)
-                    self.pending.append(result)
-                else:
-                    self.struct(result, SCHEMAS[answer["model"]], "read", answer["model"], meta)
-            if op_id in HAND:
-                continue
+            form = answer.get("form")
+            # A model can have the name of a group of calls (`Search`), so it is named with its module.
+            result = "models::" + self.named(answer["model"], "read") if answer else None
             methods.append(self.render_method(op, form, result, params_out))
-        out = [HEADER, "use crate::http::ApiRequest;\nuse crate::list::{self, ListStream};\nuse crate::wire::{enc, ToWire};\nuse crate::{Client, Error};\n#[allow(unused_imports)]\nuse super::models::*;\n#[allow(unused_imports)]\nuse super::params::*;\n\n"]
+        out = [HEADER, "use crate::http::ApiRequest;\nuse crate::list::{self, ListStream};\nuse crate::wire::{enc, ToWire};\nuse crate::{Client, Error};\n#[allow(unused_imports)]\nuse super::models::{self, *};\n#[allow(unused_imports)]\nuse super::params::*;\n\n"]
         out.append("impl Client {\n")
         for resource in sorted(resources):
             out.append(f"    /// The `{resource}` calls.\n    pub fn {snake(resource)}(&self) -> {pascal(resource)}<'_> {{\n        {pascal(resource)} {{ client: self }}\n    }}\n\n")
@@ -480,16 +415,15 @@ class Gen:
             out.append(f"/// The `{resource}` calls, from [`Client::{snake(resource)}`].\n#[derive(Debug, Clone, Copy)]\npub struct {pascal(resource)}<'a> {{\n    pub(crate) client: &'a Client,\n}}\n\n")
             if resources[resource]:
                 out.append(f"impl {pascal(resource)}<'_> {{\n" + "\n".join(resources[resource]) + "}\n\n")
-        out.append("/// Every operation of the spec: its id, HTTP method, path, the `resource.method` that\n/// sends it, and the other methods that send it too.\n#[cfg(test)]\n"
-                   "pub(crate) const OPERATIONS: &[(&str, &str, &str, &str, &[&str])] = &[\n")
-        for op_id, http, path, method, also in registry:
-            out.append(f"    ({json.dumps(op_id)}, {json.dumps(http)}, {json.dumps(path)}, {json.dumps(method)}, &{json.dumps(also)}),\n")
+        out.append("/// Every operation of the spec: its id, HTTP method, path, and the `resource.method` that sends it.\n#[cfg(test)]\n"
+                   "pub(crate) const OPERATIONS: &[(&str, &str, &str, &str)] = &[\n")
+        for op_id, http, path, method in registry:
+            out.append(f"    ({json.dumps(op_id)}, {json.dumps(http)}, {json.dumps(path)}, {json.dumps(method)}),\n")
         out.append("];\n")
         return "".join(out), params_out
 
     def render_method(self, op, form, result, params_out):
-        # `move` is a Rust keyword.
-        method = {"move": "move_to"}.get(op["method"], snake(op["method"]))
+        method = ident(op["method"])
         args, path_args = [], []
         for name in op["path_params"]:
             arg = snake(name) if snake(name).endswith("_id") else snake(name) + "_id"
@@ -499,7 +433,9 @@ class Gen:
         path_expr = f"format!({json.dumps(fmt)}, {', '.join(path_args)})" if path_args else f"{json.dumps(fmt)}.to_owned()"
         steps = []
         optional_query = None
-        name = pascal(op["resource"]) + (pascal(op["method"]) if op["method"] != "query" else "") + "Query"
+        name = pascal(op["resource"]) + pascal(op["method"])
+        if not name.endswith("Query"):
+            name += "Query"
         fields = self.query_struct(name, op["query"])
         if fields and all(f["required"] for f in fields) and len(fields) <= 2:
             for f in fields:
@@ -514,7 +450,12 @@ class Gen:
         if body and body["content_type"] == "application/json":
             args.append(f"body: &{self.ty(body, pascal(op['resource']) + pascal(op['method']), 'write')}")
             steps.append(".json(body.to_wire())")
-        returns = {"one": result, "whole": result, "list": f"Vec<{result}>", None: "()"}.get(form)
+        elif body:
+            form_body = self.ty(body, pascal(op["resource"]) + pascal(op["method"]), "write")
+            self.structs[form_body]["form"] = True
+            args.append(f"body: &{form_body}")
+            steps.append(".multipart(body.to_form())")
+        returns = {"one": result, "list": f"Vec<{result}>", None: "()"}.get(form)
         summary = doc(op["summary"], "    ") + ("    ///\n" + doc(op["description"], "    ") if op["description"] else "")
         request = f"ApiRequest::new({json.dumps(op['http_method'])}, {path_expr})" + "".join(steps)
         arg_list = "".join(", " + a for a in args)
@@ -524,7 +465,7 @@ class Gen:
             if form in ("pages", "cursor"):
                 out.append(f"{summary}{lead}    pub fn {name}(&self{arg_list}) -> ListStream<{result}> {{\n        list::{form}(self.client.clone(), {request})\n    }}\n")
             else:
-                tail = {"one": ".one()", "whole": ".whole()", "list": ".many()", None: ".map(|_| ())"}[form]
+                tail = {"one": ".one()", "list": ".many()", None: ".map(|_| ())"}[form]
                 call = f"self.client.send({request}).await?{tail}" if form else f"self.client.send({request}).await{tail}"
                 out.append(f"{summary}{lead}    pub async fn {name}(&self{arg_list}) -> Result<{returns}, Error> {{\n        {call}\n    }}\n")
 
@@ -534,34 +475,15 @@ class Gen:
             emit(method + "_with", arg_list, request, "    ///\n    /// Takes filters.\n")
         else:
             emit(method, arg_list, request)
-        if op["operation_id"] in OWN_IDEMPOTENCY_KEY:
-            lead = ("    ///\n    /// Sends your own idempotency key in place of a fresh one. A second call with the same key\n"
-                    "    /// and the same body changes nothing more and gets the first call's answer.\n")
-            emit(method + "_with_idempotency_key", arg_list + ", idempotency_key: &str",
-                 request + ".idempotency_key(idempotency_key)", lead)
         if op["dry_run"]:
-            out.append(f"    /// What `{method}` would cost, without doing it.\n    pub async fn preview_{method}(&self{arg_list}) -> Result<OperationCost, Error> {{\n        self.client.send({request}.dry_run()).await?.cost()\n    }}\n")
+            cost = "models::" + self.named(op["dry_run_answer"]["model"], "read")
+            out.append(f"    /// What `{method}` would cost, without doing it.\n    pub async fn preview_{snake(op['method'])}(&self{arg_list}) -> Result<{cost}, Error> {{\n        self.client.send({request}.dry_run()).await?.one()\n    }}\n")
         return "\n".join(out)
 
 
 def wire_path(field):
-    prefix = {"related_many": "relationships.", "related_one": "relationships.", "meta": "meta.", "own_meta": "meta."}.get(field["where"], "")
+    prefix = {"related_many": "relationships.", "related_one": "relationships.", "own_meta": "meta."}.get(field["where"], "")
     return prefix + field.get("wire", field["key"])
-
-
-def list_meta(answer):
-    """The `meta` keys a list sends beside its records. A `cost` is read by the preview call."""
-    if answer.get("form") != "list":
-        return []
-    return [kind["name"] for field in answer["fields"] if field["name"] == "meta"
-            for kind in field.get("fields", []) if kind["name"] != "cost"]
-
-
-def meta_of(answer):
-    """The `meta` keys of an answer that is one record, each with its type."""
-    if answer["form"] != "one":
-        return {}
-    return {kind["name"]: kind for field in answer["fields"] if field["name"] == "meta" for kind in field.get("fields", [])}
 
 
 def arg_type(rust):
@@ -572,13 +494,12 @@ def arg_value(name, rust):
     return f"{name}.into()" if rust == "String" else name
 
 
-# Names the two files api.json is written from: they are what a reader changes upstream.
-HEADER = "// Written by scripts/generate.py from openapi/v1.json and names.json. Do not edit.\n\n"
+# Names the file the code is written from: it is what a reader changes upstream.
+HEADER = "// Written by scripts/generate.py from api.json. Do not edit.\n\n"
 
 
 def main():
     gen = Gen()
-    gen.struct("OperationCost", SCHEMAS["OperationCost"], "read", "OperationCost")
     resources, params_out = gen.render_resources()
     gen.resolve()
     models = gen.render_models()

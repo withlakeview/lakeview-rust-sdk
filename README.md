@@ -1,6 +1,6 @@
 # Lakeview Rust SDK
 
-The Rust client for the [Lakeview](https://withlakeview.com) video API. Upload videos, manage your library, run live streams, download exports and receive webhooks, with every call and answer typed.
+The Rust client for the [Lakeview](https://withlakeview.com) video API. Upload videos, manage your library, run live streams, export your files and receive webhooks, with every call and answer typed.
 
 ## Install
 
@@ -53,14 +53,14 @@ Ask for a test account. The call needs no token, so an empty one will do: in the
 ```rust,no_run
 async fn test_account_client() -> Result<lakeview::Client, lakeview::Error> {
     let account = lakeview::Client::new("")?.test_accounts().create().await?;
-    println!("Keep this account: {}", account.claim_url.expose());
+    println!("Keep this account: {}", account.claim_url);
     lakeview::Client::new(account.token.expose())
 }
 ```
 
 A test account lasts 12 hours. Its videos carry a TEST mark and play only in embeds on localhost. Open the claim link to keep the account as a free team; otherwise it is deleted with its videos.
 
-Tokens, stream keys and links that act as a credential come back as a `Secret`. Printing one with `{:?}` hides the value, and `.expose()` returns it.
+Tokens, stream keys and signing secrets come back as a `Secret`. Printing one with `{:?}` hides the value, and `.expose()` returns it. A presigned URL is a `PresignedUrl`, which hides its query string the same way.
 
 ## Common tasks
 
@@ -141,7 +141,7 @@ async fn go_live(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> {
 
 ### Run a webinar
 
-A Live Event is a webinar with its own page, where people sign up with a form. Create it, add people yourself if they signed up elsewhere, and see afterwards who watched. A join link and a guest link are `Secret`s, like a stream key.
+A Live Event is a webinar with its own page, where people sign up with a form. Create it, add people yourself if they signed up elsewhere, and see afterwards who watched. A join link and a guest link let their holder in, so keep them out of your logs.
 
 ```rust,no_run
 use lakeview::models::BroadcastSource;
@@ -162,7 +162,7 @@ async fn run_a_webinar(lakeview: &lakeview::Client) -> Result<(), lakeview::Erro
     // Lakeview emails it to them unless you call `.notify(false)`.
     let person = AddLiveEventRegistration::new("Ada", "Lovelace", "ada@example.com");
     let registration = events.create_registration(&event.id, &person).await?;
-    println!("{}", registration.join_url.expose());
+    println!("{}", registration.join_url);
 
     // After the event, each registration says who attended and for how long.
     let mut people = events.registrations(&event.id);
@@ -176,14 +176,37 @@ async fn run_a_webinar(lakeview: &lakeview::Client) -> Result<(), lakeview::Erro
 
 `update`, `reschedule` and `cancel` change a scheduled event. A `studio` event takes guest speakers backstage through `create_guest_link`, and `revoke_guest_link` turns the link off. The `live_event.*` and `registration.created` webhooks tell you when an event is scheduled, starts, ends, is cancelled or has its replay ready, and when someone signs up.
 
-### Download an export
+### Wait for an operation
 
-`exports().video()` downloads a video's source file into a folder, and with `tiers` its encoded renditions too. `exports().library()` does the same for every video you have.
+Long work, such as `videos().reprocess()`, returns an `Operation`. Read it again with `operations().get()` until its status is final. `poll_after_seconds` is how long the API asks you to wait.
 
 ```rust,no_run
-async fn download_export(lakeview: &lakeview::Client, video_id: &str) -> Result<(), lakeview::Error> {
-    let exported = lakeview.exports().video(video_id, "backup").tiers(["renditions"]).await?;
-    println!("{} files", exported.downloaded_keys.len());
+use lakeview::models::OperationStatus;
+use std::time::Duration;
+
+async fn reprocess(lakeview: &lakeview::Client, video_id: &str) -> Result<(), lakeview::Error> {
+    let mut operation = lakeview.videos().reprocess(video_id).await?;
+    while matches!(operation.status, OperationStatus::Queued | OperationStatus::Running) {
+        let seconds = operation.poll_after_seconds.unwrap_or(2).max(1) as u64;
+        tokio::time::sleep(Duration::from_secs(seconds)).await;
+        operation = lakeview.operations().get(&operation.id).await?;
+    }
+    println!("{} {}", operation.id, operation.status);
+    Ok(())
+}
+```
+
+### Export your files
+
+`exports().manifest_for_video()` lists a video's stored files, each with a presigned download URL. Download them with the HTTP client you already use. `exports().create()` starts an export of every video you have; read it with `exports().get()` until it has succeeded, and its `manifest` holds the same list.
+
+```rust,no_run
+async fn list_export(lakeview: &lakeview::Client, video_id: &str) -> Result<(), lakeview::Error> {
+    let manifest = lakeview.exports().manifest_for_video(video_id).await?;
+    for object in &manifest.objects {
+        // `expose()` is the whole URL. Send it no Authorization header.
+        println!("{} {}", object.key, object.url.expose());
+    }
     Ok(())
 }
 ```
@@ -208,7 +231,7 @@ A delivery sent twice passes both times, so ignore an event you have already han
 
 ### Everything else
 
-Folders, search, screenings, imports, stats, captions and waiting on an operation work the same way. Each is a method of the client, and the [crate reference](https://docs.rs/lakeview) lists every call.
+Folders, search, screenings, imports, stats, captions and cost previews work the same way. Each is a method of the client, and the [crate reference](https://docs.rs/lakeview) lists every call.
 
 ## Good to know
 
@@ -218,12 +241,11 @@ A request is tried up to 3 times when the API says the error can be retried, or 
 
 ### Trace ids
 
-Every API request carries an `X-Trace-Id` header. A failed call has the id in `error.trace_id()` and in its message: quote it when you write to support. To follow a call through your own logs, make a client with your own id; it must be a ULID. Any other id is refused before a request is sent, because Lakeview would replace it with an id of its own.
+Lakeview gives every request a trace id. A failed call has it in `error.trace_id()` and in its message: quote it when you write to support.
 
 ```rust,no_run
 async fn show_trace_id(lakeview: &lakeview::Client, video_id: &str) -> Result<(), lakeview::Error> {
-    let traced = lakeview.with_trace_id("01JQ8Z5K3V9X2M4N6P8R0T1W3Y")?;
-    if let Err(error) = traced.videos().get(video_id).await {
+    if let Err(error) = lakeview.videos().get(video_id).await {
         eprintln!("trace id: {:?}", error.trace_id());
     }
     Ok(())
@@ -249,7 +271,6 @@ async fn rename_screening(lakeview: &lakeview::Client, screening_id: &str) -> Re
 | Option | Purpose |
 |---|---|
 | `Client::builder(token).base_url(url).build()` | The API address, version included. Defaults to `https://withlakeview.com/api/v1`. |
-| `client.with_trace_id(id)?` | A client whose calls all carry your trace id, a ULID. |
 
 A `Client` is cheap to clone, and the clones share one connection pool. An API request may take 8 seconds for its answer.
 

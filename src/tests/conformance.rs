@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 /// How many cases the hub has. A copy with more or fewer is a runner that is out of step.
-const TOTAL: usize = 206;
+const TOTAL: usize = 168;
 
 /// Cases this runner believes are wrong, each with the reason. They are still played
 /// and still fail: only the hub can settle them.
@@ -22,13 +22,7 @@ fn kind_of(error: &Error) -> &'static str {
         Error::InvalidField { .. } => "invalid_field",
         Error::ListPaging { .. } => "list_paging",
         Error::Transport { .. } => "transport",
-        Error::OperationFailed { .. } => "operation_failed",
-        Error::OperationTimedOut { .. } => "operation_timed_out",
-        Error::UnexpectedOperationStatus { .. } => "unexpected_operation_status",
         Error::Storage { .. } => "storage",
-        Error::UnsafeExportKey { .. } => "unsafe_export_key",
-        Error::ExportManifestMissing => "export_manifest_missing",
-        Error::ExportKeyDropped { .. } => "export_key_dropped",
         Error::InvalidArgument(_) => "invalid_argument",
         Error::Io(_) => "io",
     }
@@ -81,27 +75,8 @@ fn error_values(error: &Error) -> Value {
         Error::MissingField { field, status } | Error::InvalidField { field, status } => {
             json!({ "field": field, "status": status })
         }
-        Error::OperationFailed { operation_id, operation_type, status, error_class, error_reason } => json!({
-            "operation_id": operation_id,
-            "operation_type": operation_type,
-            "status": status,
-            "error_class": error_class,
-            "error_reason": error_reason,
-        }),
-        Error::OperationTimedOut { operation_id, last_status, max_polls } => {
-            json!({ "operation_id": operation_id, "last_status": last_status, "max_polls": max_polls })
-        }
-        Error::UnexpectedOperationStatus { operation_id, status } => {
-            json!({ "operation_id": operation_id, "status": status })
-        }
         Error::Storage { status, .. } => json!({ "status": status }),
-        Error::ListPaging { .. }
-        | Error::Transport { .. }
-        | Error::UnsafeExportKey { .. }
-        | Error::ExportManifestMissing
-        | Error::ExportKeyDropped { .. }
-        | Error::InvalidArgument(_)
-        | Error::Io(_) => json!({}),
+        Error::ListPaging { .. } | Error::Transport { .. } | Error::InvalidArgument(_) | Error::Io(_) => json!({}),
     };
     values["kind"] = json!(kind_of(error));
     values["retryable"] = json!(error.is_retryable());
@@ -158,8 +133,7 @@ pub(super) fn answer(response: &Value) -> Answer {
         (None, Some(text)) => text.as_str().expect("`text` is a string").to_owned(),
         (None, None) => String::new(),
     };
-    // A real server says how long its body is.
-    let mut answer = Answer::text(status, &body).header("content-length", &body.len().to_string());
+    let mut answer = Answer::text(status, &body);
     for (name, value) in response.get("headers").and_then(Value::as_object).into_iter().flatten() {
         answer = answer.header(name, text(value, "response header"));
     }
@@ -276,10 +250,7 @@ async fn make_call(
     let args = &call["args"];
     let arg = |name: &str| text(&args[name], name);
     let pause_after = args.get("pause_after").and_then(Value::as_u64);
-    let max_polls = args.get("max_polls").and_then(Value::as_u64).map(|polls| polls as u32);
-    let tiers: Vec<&str> =
-        args.get("tiers").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect();
-    // One callback for uploads and exports: it writes the event down and asks to pause at event `pause_after`.
+    // The callback writes the event down and asks to pause at event `pause_after`.
     let mut seen = progress.map(|events| {
         move |event: Value| {
             events.push(event);
@@ -303,17 +274,9 @@ async fn make_call(
                 person = person.notify(notify.as_bool().expect("notify is a boolean"));
             }
             let registration = client.live_events().create_registration(arg("live_event_id"), &person).await?;
-            Ok(json!({ "id": registration.id, "join_url": registration.join_url.expose() }))
+            Ok(json!({ "id": registration.id, "join_url": registration.join_url }))
         }
         "stats.dailyRows" => Ok(ids(&client.stats().daily_rows().all().await?, |row| &row.id)),
-        "operations.wait" => {
-            let operations = client.operations();
-            let operation = match max_polls {
-                Some(max_polls) => operations.track(arg("operation_id")).max_polls(max_polls).wait().await?,
-                None => operations.wait(arg("operation_id")).await?,
-            };
-            Ok(json!({ "id": operation.id, "status": operation.status.as_str() }))
-        }
         "uploads.start" | "uploads.resume" => {
             let file = folder.join("in").join(arg("file"));
             let mut upload = match args.get("upload_session_id") {
@@ -342,30 +305,6 @@ async fn make_call(
             }
             let result = upload.await?;
             Ok(json!({ "complete": result.complete, "session_id": result.session_id, "video_id": result.video_id() }))
-        }
-        "exports.video" | "exports.library" => {
-            let out = folder.join("out");
-            let mut export = match args.get("video_id") {
-                Some(video_id) => client.exports().video(text(video_id, "video_id"), out),
-                None => client.exports().library(out),
-            };
-            if args.get("tiers").is_some() {
-                export = export.tiers(tiers);
-            }
-            if let Some(max_polls) = max_polls {
-                export = export.max_polls(max_polls);
-            }
-            if let Some(seen) = seen.as_mut() {
-                export = export.on_progress(|progress| {
-                    seen(json!({
-                        "objects_completed": progress.objects_completed,
-                        "total_objects": progress.total_objects,
-                        "bytes_downloaded": progress.bytes_downloaded,
-                    }))
-                });
-            }
-            let outcome = export.await?;
-            Ok(json!({ "downloaded_keys": outcome.downloaded_keys, "paused": outcome.paused }))
         }
         other => panic!("the Calls table has no `{other}`"),
     }
@@ -402,9 +341,8 @@ pub(super) struct Played {
 /// `client` makes the client from the fake, so a test can set more on it.
 pub(super) async fn play(case: &Value, client: impl FnOnce(&Fake) -> Client) -> Played {
     let folder = tempfile::tempdir().expect("a temporary folder");
-    let (inbox, out) = (folder.path().join("in"), folder.path().join("out"));
+    let inbox = folder.path().join("in");
     std::fs::create_dir(&inbox).expect("in/ can be made");
-    std::fs::create_dir(&out).expect("out/ can be made");
     for (name, content) in files_of(case.get("files")) {
         std::fs::write(inbox.join(name), content).expect("a file of the case can be written");
     }
@@ -421,7 +359,7 @@ pub(super) async fn play(case: &Value, client: impl FnOnce(&Fake) -> Client) -> 
 async fn play_call(case: &Value) -> Vec<String> {
     let mut differences = Vec::new();
     let Played { fake, folder, outcome, progress } = play(case, Fake::client).await;
-    let (inbox, out) = (folder.path().join("in"), folder.path().join("out"));
+    let inbox = folder.path().join("in");
     let given = files_of(case.get("files"));
     let exchanges = case["exchanges"].as_array().expect("a call case has exchanges");
     let expect = &case["expect"];
@@ -452,13 +390,6 @@ async fn play_call(case: &Value) -> Vec<String> {
             differences.push(format!("progress is {found}, not {wanted}"));
         }
     }
-    if let Some(wanted) = expect.get("files") {
-        let mut found = BTreeMap::new();
-        files_under(&out, "", &mut found);
-        if found != files_of(Some(wanted)) {
-            differences.push(format!("out/ holds {found:?}, not {wanted}"));
-        }
-    }
     let mut left = BTreeMap::new();
     files_under(&inbox, "", &mut left);
     if left != given {
@@ -469,8 +400,8 @@ async fn play_call(case: &Value) -> Vec<String> {
         .map(|entry| entry.expect("the folder can be read").file_name().to_string_lossy().into_owned())
         .collect();
     names.sort();
-    if names != ["in", "out"] {
-        differences.push(format!("the folder holds {names:?}, not only in/ and out/"));
+    if names != ["in"] {
+        differences.push(format!("the folder holds {names:?}, not only in/"));
     }
     differences
 }

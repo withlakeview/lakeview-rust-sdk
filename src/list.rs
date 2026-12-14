@@ -113,26 +113,16 @@ fn missing(field: &str, status: u16) -> Error {
 
 /// A page-numbered list.
 pub(crate) fn pages<T: FromWire + Send + 'static>(client: Client, request: ApiRequest) -> ListStream<T> {
-    let client = client.traced();
     ListStream::starting_with(Next(Box::new(move || {
         Box::pin(async move { Ok((read_pages(&client, &request).await?, None)) })
     })))
 }
 
-/// One page of a page-numbered list.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub struct Page<T> {
-    /// The items of this page.
-    pub items: Vec<T>,
-    /// This page's number, from 1.
-    pub current_page: u32,
-    /// The number of the last page.
-    pub last_page: u32,
-    /// How many items the whole list has.
-    pub total: u64,
-    /// The page's whole `meta`, for the keys only some lists send.
-    pub meta: serde_json::Map<String, Value>,
+/// One page of a page-numbered list, its items not yet decoded.
+struct Page {
+    items: Vec<Value>,
+    last_page: u32,
+    total: u64,
 }
 
 fn page_request(request: &ApiRequest, page: u32) -> ApiRequest {
@@ -141,24 +131,14 @@ fn page_request(request: &ApiRequest, page: u32) -> ApiRequest {
     ApiRequest::new(request.method, request.path.clone()).query(query)
 }
 
-pub(crate) async fn read_page<T: FromWire>(client: &Client, request: &ApiRequest, page: u32) -> Result<Page<T>, Error> {
-    let (raw, answer) = raw_page(client, request, page).await?;
-    let items = raw.items.iter().map(|item| answer.item(item)).collect::<Result<_, _>>()?;
-    Ok(Page { items, current_page: page, last_page: raw.last_page, total: raw.total, meta: raw.meta })
-}
-
-async fn raw_page(
-    client: &Client,
-    request: &ApiRequest,
-    page: u32,
-) -> Result<(Page<Value>, crate::http::ApiResponse), Error> {
+async fn raw_page(client: &Client, request: &ApiRequest, page: u32) -> Result<(Page, crate::http::ApiResponse), Error> {
     let answer = client.send(page_request(request, page)).await?;
     let meta = answer.meta().cloned().unwrap_or_default();
     let number = |key: &str| meta.get(key).and_then(Value::as_u64).ok_or_else(|| missing(key, answer.status));
     let last_page = u32::try_from(number("last_page")?).unwrap_or(u32::MAX);
     let total = number("total")?;
     let items = answer.items()?.to_vec();
-    Ok((Page { items, current_page: page, last_page, total, meta }, answer))
+    Ok((Page { items, last_page, total }, answer))
 }
 
 /// How many times a list that keeps getting shorter is read before giving up.
@@ -212,7 +192,7 @@ async fn read_pages<T: FromWire>(client: &Client, request: &ApiRequest) -> Resul
 
 /// A cursor list.
 pub(crate) fn cursor<T: FromWire + Send + 'static>(client: Client, request: ApiRequest) -> ListStream<T> {
-    ListStream::starting_with(cursor_page(client.traced(), request, None, HashSet::new()))
+    ListStream::starting_with(cursor_page(client, request, None, HashSet::new()))
 }
 
 fn cursor_page<T: FromWire + Send + 'static>(

@@ -1,4 +1,4 @@
-// Written by scripts/generate.py from openapi/v1.json and names.json. Do not edit.
+// Written by scripts/generate.py from api.json. Do not edit.
 
 #[allow(unused_imports)]
 use super::models::*;
@@ -919,6 +919,119 @@ impl ToWire for ChangeRestreamDestination {
     }
 }
 
+/// Starts an upload of an extra audio file for an existing Video, such as a dub in another
+/// language or a cleaner mix. Once uploaded, it is encoded as an HLS audio Rendition that
+/// viewers can switch to while the Video plays.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CreateAudioTrackUpload {
+    /// The name of the audio file on your device, at most 255 characters.
+    pub file_name: String,
+    /// The file's size in bytes, from 1 byte up to 100 GiB.
+    pub file_size: i64,
+    /// The file's MIME type.
+    pub content_type: AudioTrackMimeType,
+    /// The SHA-256 of the file, as 64 lowercase hex characters. Optional.
+    pub content_hash: Option<Option<String>>,
+}
+
+impl CreateAudioTrackUpload {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(file_name: impl Into<String>, file_size: i64, content_type: AudioTrackMimeType) -> Self {
+        Self { file_name: file_name.into(), file_size, content_type, content_hash: None }
+    }
+
+    /// Sets `content_hash`. Pass `None` to send null.
+    #[must_use]
+    pub fn content_hash(mut self, value: Option<String>) -> Self {
+        self.content_hash = Some(value);
+        self
+    }
+}
+
+impl ToWire for CreateAudioTrackUpload {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("file_name".to_owned(), self.file_name.to_wire());
+        o.insert("file_size".to_owned(), self.file_size.to_wire());
+        o.insert("content_type".to_owned(), self.content_type.to_wire());
+        if let Some(value) = &self.content_hash {
+            o.insert("content_hash".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// A caption file you upload: its language tag and a WebVTT or SubRip file. The dashboard
+/// accepts the same body.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CreateCaption {
+    /// The caption's language, as a BCP-47 style tag: two or three letters, then optional
+    /// parts after hyphens, such as `en`, `en-US` or `zh-Hant`. At most 35 characters.
+    pub language: String,
+    /// The caption file, at most 5 MB. It must be WebVTT (`.vtt`) or SubRip (`.srt`), judged
+    /// by the file's extension, and hold at least one cue. An `.srt` file is converted to
+    /// WebVTT.
+    pub file: crate::FilePart,
+}
+
+impl CreateCaption {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(language: impl Into<String>, file: crate::FilePart) -> Self {
+        Self { language: language.into(), file }
+    }
+}
+
+impl CreateCaption {
+    pub(crate) fn to_form(&self) -> crate::http::Form {
+        let mut form = crate::http::Form::new();
+        form.text("language", &self.language);
+        form.file("file", &self.file);
+        form
+    }
+}
+
+/// Exports everything you own as a list of presigned download URLs.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CreateExport {
+    /// What to add to the export besides the Sources, which are always included along with
+    /// the Assets a person uploaded. `renditions` adds the encoded Renditions and `assets`
+    /// adds the Assets Lakeview generated. Leave it out for Sources only.
+    pub tiers: Option<Vec<CreateExportTier>>,
+}
+
+impl CreateExport {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { tiers: None }
+    }
+
+    /// Sets `tiers`.
+    #[must_use]
+    pub fn tiers(mut self, value: Vec<CreateExportTier>) -> Self {
+        self.tiers = Some(value);
+        self
+    }
+}
+
+impl Default for CreateExport {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ToWire for CreateExport {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        if let Some(value) = &self.tiers {
+            o.insert("tiers".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
 /// Creates a Folder at the top level, or inside `parent_id`, which must be one of your own
 /// Folders. The name is stored in slug form. Asking for a name that already
 /// exists in the same place returns that Folder instead of making a second one.
@@ -1343,6 +1456,83 @@ impl ToWire for CreateScreeningItem {
     }
 }
 
+/// Starts a multipart upload of a video file. The dashboard accepts the same body and applies
+/// the same plan limits.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct CreateUploadSession {
+    /// The name of the video file on your device, at most 255 characters.
+    pub file_name: String,
+    /// The file's size in bytes, from 1 byte up to 100 GiB.
+    pub file_size: i64,
+    /// The file's MIME type.
+    pub content_type: VideoMimeType,
+    /// The frame rate your client read from the file. Optional. It is used only to refuse a
+    /// file that is clearly over your Plan's limits before you upload it, and never approves a
+    /// file. Zero counts as not sent.
+    pub declared_frame_rate: Option<Option<f64>>,
+    /// The length your client read from the file, in whole seconds. Optional. It is used only
+    /// to refuse a file that is clearly over your Plan's limits before you upload it, and never
+    /// approves a file. Zero counts as not sent.
+    pub declared_duration_seconds: Option<Option<i64>>,
+    /// The SHA-256 of the file, as 64 lowercase hex characters. Optional. The Video keeps it.
+    pub content_hash: Option<Option<String>>,
+}
+
+impl CreateUploadSession {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(file_name: impl Into<String>, file_size: i64, content_type: VideoMimeType) -> Self {
+        Self {
+            file_name: file_name.into(),
+            file_size,
+            content_type,
+            declared_frame_rate: None,
+            declared_duration_seconds: None,
+            content_hash: None,
+        }
+    }
+
+    /// Sets `declared_frame_rate`. Pass `None` to send null.
+    #[must_use]
+    pub fn declared_frame_rate(mut self, value: Option<f64>) -> Self {
+        self.declared_frame_rate = Some(value);
+        self
+    }
+
+    /// Sets `declared_duration_seconds`. Pass `None` to send null.
+    #[must_use]
+    pub fn declared_duration_seconds(mut self, value: Option<i64>) -> Self {
+        self.declared_duration_seconds = Some(value);
+        self
+    }
+
+    /// Sets `content_hash`. Pass `None` to send null.
+    #[must_use]
+    pub fn content_hash(mut self, value: Option<String>) -> Self {
+        self.content_hash = Some(value);
+        self
+    }
+}
+
+impl ToWire for CreateUploadSession {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("file_name".to_owned(), self.file_name.to_wire());
+        o.insert("file_size".to_owned(), self.file_size.to_wire());
+        o.insert("content_type".to_owned(), self.content_type.to_wire());
+        if let Some(value) = &self.declared_frame_rate {
+            o.insert("declared_frame_rate".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.declared_duration_seconds {
+            o.insert("declared_duration_seconds".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.content_hash {
+            o.insert("content_hash".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
 /// Creates a Video from metadata alone, with no Source file yet. Only the API can do this; the
 /// dashboard creates a Video when an upload starts.
 #[derive(Debug, Clone, PartialEq)]
@@ -1494,6 +1684,33 @@ impl ToWire for CreateWatchLink {
     }
 }
 
+/// A corrected caption file, in WebVTT or SubRip. The caption to correct is the one in the
+/// URL, so its language and audio track stay the same and aren't in the body. The dashboard
+/// accepts the same body.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct EditCaption {
+    /// The new caption file, which replaces the current one. At most 5 MB, and it must be
+    /// WebVTT (`.vtt`) or SubRip (`.srt`), judged by the file's extension, and hold at least
+    /// one cue. An `.srt` file is converted to WebVTT.
+    pub file: crate::FilePart,
+}
+
+impl EditCaption {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(file: crate::FilePart) -> Self {
+        Self { file }
+    }
+}
+
+impl EditCaption {
+    pub(crate) fn to_form(&self) -> crate::http::Form {
+        let mut form = crate::http::Form::new();
+        form.file("file", &self.file);
+        form
+    }
+}
+
 /// A Video's whole chapter list, which replaces the one it has. An empty list removes the
 /// chapters. The dashboard sends the same body.
 #[derive(Debug, Clone, PartialEq)]
@@ -1631,6 +1848,595 @@ impl ToWire for EmbedOrigin {
     fn to_wire(&self) -> Value {
         let mut o = serde_json::Map::new();
         o.insert("origin".to_owned(), self.origin.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// Completes an audio upload: the part number and ETag of each uploaded part, and the audio's
+/// duration as your client read it.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FinalizeAudioTrackUpload {
+    /// Every part you uploaded, at least one: its `part_number`, counting from 1, and the
+    /// `etag` the storage returned when the part was uploaded.
+    pub parts: Vec<FinalizeAudioTrackUploadPart>,
+    /// The audio's length in whole seconds, at least 1. It must be close to the Video's
+    /// duration. The real length is checked again when the track is encoded.
+    pub declared_duration_seconds: i64,
+}
+
+impl FinalizeAudioTrackUpload {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(parts: Vec<FinalizeAudioTrackUploadPart>, declared_duration_seconds: i64) -> Self {
+        Self { parts, declared_duration_seconds }
+    }
+}
+
+impl ToWire for FinalizeAudioTrackUpload {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("parts".to_owned(), self.parts.to_wire());
+        o.insert("declared_duration_seconds".to_owned(), self.declared_duration_seconds.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// Finalize audio track upload part.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FinalizeAudioTrackUploadPart {
+    /// The part's number, counting from 1: the number it was uploaded with.
+    pub part_number: i64,
+    /// The `ETag` header from the response to that part's upload, quotes included.
+    pub etag: String,
+}
+
+impl FinalizeAudioTrackUploadPart {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(part_number: i64, etag: impl Into<String>) -> Self {
+        Self { part_number, etag: etag.into() }
+    }
+}
+
+impl ToWire for FinalizeAudioTrackUploadPart {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("part_number".to_owned(), self.part_number.to_wire());
+        o.insert("etag".to_owned(), self.etag.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// Completes an upload: the part number and ETag of each uploaded part, the Folder to put the
+/// Video in, and, optionally, what your client read from the file. The dashboard accepts the
+/// same body.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FinalizeUploadSession {
+    /// Every part you uploaded, at least one: its `part_number`, counting from 1, and the
+    /// `etag` the storage returned when the part was uploaded.
+    pub parts: Vec<FinalizeUploadSessionPart>,
+    /// The Folder to put the Video in, which must be one of your Folders. Send null, or leave
+    /// it out, to put the Video at the top level of your library.
+    pub folder_id: Option<Option<String>>,
+    /// What your client already knows about the file: `duration_seconds`,
+    /// `resolution_width`, `resolution_height` and `probe_metadata`. Optional. It is saved on
+    /// the new Video until Lakeview reads the file itself.
+    pub source_metadata: Option<FinalizeUploadSessionSourceMetadata>,
+}
+
+impl FinalizeUploadSession {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(parts: Vec<FinalizeUploadSessionPart>) -> Self {
+        Self { parts, folder_id: None, source_metadata: None }
+    }
+
+    /// Sets `folder_id`. Pass `None` to send null.
+    #[must_use]
+    pub fn folder_id(mut self, value: Option<String>) -> Self {
+        self.folder_id = Some(value);
+        self
+    }
+
+    /// Sets `source_metadata`.
+    #[must_use]
+    pub fn source_metadata(mut self, value: FinalizeUploadSessionSourceMetadata) -> Self {
+        self.source_metadata = Some(value);
+        self
+    }
+}
+
+impl ToWire for FinalizeUploadSession {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("parts".to_owned(), self.parts.to_wire());
+        if let Some(value) = &self.folder_id {
+            o.insert("folder_id".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.source_metadata {
+            o.insert("source_metadata".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// Finalize upload session part.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FinalizeUploadSessionPart {
+    /// The part's number, counting from 1: the number it was uploaded with.
+    pub part_number: i64,
+    /// The `ETag` header from the response to that part's upload, quotes included.
+    pub etag: String,
+}
+
+impl FinalizeUploadSessionPart {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(part_number: i64, etag: impl Into<String>) -> Self {
+        Self { part_number, etag: etag.into() }
+    }
+}
+
+impl ToWire for FinalizeUploadSessionPart {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("part_number".to_owned(), self.part_number.to_wire());
+        o.insert("etag".to_owned(), self.etag.to_wire());
+        Value::Object(o)
+    }
+}
+
+/// What your client already knows about the file: `duration_seconds`,
+/// `resolution_width`, `resolution_height` and `probe_metadata`. Optional. It is saved on
+/// the new Video until Lakeview reads the file itself.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FinalizeUploadSessionSourceMetadata {
+    /// The length of the file in whole seconds, at least 1.
+    pub duration_seconds: Option<Option<i64>>,
+    /// The width of the video in pixels.
+    pub resolution_width: Option<Option<i64>>,
+    /// The height of the video in pixels.
+    pub resolution_height: Option<Option<i64>>,
+    /// The technical details your client read from the file, in the same shape as the Video's
+    /// `probe_metadata`. When you send it, `video` and `audio_tracks` are required. Codec,
+    /// container and colour names are not checked, so send the names your client reads.
+    /// Lakeview replaces the whole object after it processes the file, using ffprobe's names.
+    pub probe_metadata: Option<Option<FinalizeUploadSessionSourceMetadataProbeMetadata>>,
+}
+
+impl FinalizeUploadSessionSourceMetadata {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { duration_seconds: None, resolution_width: None, resolution_height: None, probe_metadata: None }
+    }
+
+    /// Sets `duration_seconds`. Pass `None` to send null.
+    #[must_use]
+    pub fn duration_seconds(mut self, value: Option<i64>) -> Self {
+        self.duration_seconds = Some(value);
+        self
+    }
+
+    /// Sets `resolution_width`. Pass `None` to send null.
+    #[must_use]
+    pub fn resolution_width(mut self, value: Option<i64>) -> Self {
+        self.resolution_width = Some(value);
+        self
+    }
+
+    /// Sets `resolution_height`. Pass `None` to send null.
+    #[must_use]
+    pub fn resolution_height(mut self, value: Option<i64>) -> Self {
+        self.resolution_height = Some(value);
+        self
+    }
+
+    /// Sets `probe_metadata`. Pass `None` to send null.
+    #[must_use]
+    pub fn probe_metadata(mut self, value: Option<FinalizeUploadSessionSourceMetadataProbeMetadata>) -> Self {
+        self.probe_metadata = Some(value);
+        self
+    }
+}
+
+impl Default for FinalizeUploadSessionSourceMetadata {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ToWire for FinalizeUploadSessionSourceMetadata {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        if let Some(value) = &self.duration_seconds {
+            o.insert("duration_seconds".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.resolution_width {
+            o.insert("resolution_width".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.resolution_height {
+            o.insert("resolution_height".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.probe_metadata {
+            o.insert("probe_metadata".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// The technical details your client read from the file, in the same shape as the Video's
+/// `probe_metadata`. When you send it, `video` and `audio_tracks` are required. Codec,
+/// container and colour names are not checked, so send the names your client reads.
+/// Lakeview replaces the whole object after it processes the file, using ffprobe's names.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FinalizeUploadSessionSourceMetadataProbeMetadata {
+    /// The first video stream of the file.
+    pub video: Option<FinalizeUploadSessionSourceMetadataProbeMetadataVideo>,
+    /// One entry per audio stream, in the order the file holds them. Send an empty list for a
+    /// file with no audio.
+    pub audio_tracks: Option<Vec<FinalizeUploadSessionSourceMetadataProbeMetadataAudioTrack>>,
+    /// A short name for the file's container, such as `mp4` or `webm`.
+    pub container: Option<Option<String>>,
+    /// The bitrate of the whole file, in bits per second.
+    pub bitrate: Option<Option<i64>>,
+}
+
+impl FinalizeUploadSessionSourceMetadataProbeMetadata {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { video: None, audio_tracks: None, container: None, bitrate: None }
+    }
+
+    /// Sets `video`.
+    #[must_use]
+    pub fn video(mut self, value: FinalizeUploadSessionSourceMetadataProbeMetadataVideo) -> Self {
+        self.video = Some(value);
+        self
+    }
+
+    /// Sets `audio_tracks`.
+    #[must_use]
+    pub fn audio_tracks(mut self, value: Vec<FinalizeUploadSessionSourceMetadataProbeMetadataAudioTrack>) -> Self {
+        self.audio_tracks = Some(value);
+        self
+    }
+
+    /// Sets `container`. Pass `None` to send null.
+    #[must_use]
+    pub fn container(mut self, value: Option<String>) -> Self {
+        self.container = Some(value);
+        self
+    }
+
+    /// Sets `bitrate`. Pass `None` to send null.
+    #[must_use]
+    pub fn bitrate(mut self, value: Option<i64>) -> Self {
+        self.bitrate = Some(value);
+        self
+    }
+}
+
+impl Default for FinalizeUploadSessionSourceMetadataProbeMetadata {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ToWire for FinalizeUploadSessionSourceMetadataProbeMetadata {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        if let Some(value) = &self.video {
+            o.insert("video".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.audio_tracks {
+            o.insert("audio_tracks".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.container {
+            o.insert("container".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.bitrate {
+            o.insert("bitrate".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// Finalize upload session source metadata probe metadata audio track.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FinalizeUploadSessionSourceMetadataProbeMetadataAudioTrack {
+    /// The track's position among the audio streams, as a decimal string: `0` for the first,
+    /// `1` for the next. It counts audio streams only, so it is not ffprobe's stream index.
+    /// No leading zero, at most 9 digits. Each key appears once in the list.
+    pub key: String,
+    /// The audio codec, such as `aac`, `ac3` or `opus`.
+    pub codec: Option<Option<String>>,
+    /// The number of channels: 1 for mono, 2 for stereo, 6 for 5.1.
+    pub channels: Option<Option<i64>>,
+    /// The sample rate in Hz.
+    pub sample_rate: Option<Option<i64>>,
+    /// True for the first audio stream only, false for every other one.
+    pub primary: bool,
+    /// The name of the track, such as `Director commentary`, from the stream's `title` tag.
+    /// At most 255 characters.
+    pub label: Option<Option<String>>,
+    /// The language the file declares for the track, as an ISO 639 code such as `eng`.
+    /// At most 255 characters.
+    pub language: Option<Option<String>>,
+}
+
+impl FinalizeUploadSessionSourceMetadataProbeMetadataAudioTrack {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(key: impl Into<String>, primary: bool) -> Self {
+        Self { key: key.into(), codec: None, channels: None, sample_rate: None, primary, label: None, language: None }
+    }
+
+    /// Sets `codec`. Pass `None` to send null.
+    #[must_use]
+    pub fn codec(mut self, value: Option<String>) -> Self {
+        self.codec = Some(value);
+        self
+    }
+
+    /// Sets `channels`. Pass `None` to send null.
+    #[must_use]
+    pub fn channels(mut self, value: Option<i64>) -> Self {
+        self.channels = Some(value);
+        self
+    }
+
+    /// Sets `sample_rate`. Pass `None` to send null.
+    #[must_use]
+    pub fn sample_rate(mut self, value: Option<i64>) -> Self {
+        self.sample_rate = Some(value);
+        self
+    }
+
+    /// Sets `label`. Pass `None` to send null.
+    #[must_use]
+    pub fn label(mut self, value: Option<String>) -> Self {
+        self.label = Some(value);
+        self
+    }
+
+    /// Sets `language`. Pass `None` to send null.
+    #[must_use]
+    pub fn language(mut self, value: Option<String>) -> Self {
+        self.language = Some(value);
+        self
+    }
+}
+
+impl ToWire for FinalizeUploadSessionSourceMetadataProbeMetadataAudioTrack {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("key".to_owned(), self.key.to_wire());
+        if let Some(value) = &self.codec {
+            o.insert("codec".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.channels {
+            o.insert("channels".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.sample_rate {
+            o.insert("sample_rate".to_owned(), value.to_wire());
+        }
+        o.insert("primary".to_owned(), self.primary.to_wire());
+        if let Some(value) = &self.label {
+            o.insert("label".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.language {
+            o.insert("language".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// The first video stream of the file.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FinalizeUploadSessionSourceMetadataProbeMetadataVideo {
+    /// The video codec, such as `h264`, `hevc` or `vp9`.
+    pub codec: Option<Option<String>>,
+    /// The width of the video in pixels.
+    pub width: Option<Option<i64>>,
+    /// The height of the video in pixels.
+    pub height: Option<Option<i64>>,
+    /// The average frame rate in frames per second, as a number, not a fraction: send `29.97`,
+    /// not `30000/1001`. It must be more than 0; send null when you could not measure it.
+    pub frame_rate: Option<Option<f64>>,
+    /// The bitrate of the video stream in bits per second. If your client can't tell the
+    /// streams apart, send the bitrate of the whole file.
+    pub bitrate: Option<Option<i64>>,
+    /// The display aspect ratio as `width:height`, such as `16:9`.
+    pub aspect_ratio: Option<Option<String>>,
+    /// The clockwise rotation in degrees that shows the video upright, from 0 to 359, usually
+    /// 0, 90, 180 or 270. Send 270, not -90.
+    pub rotation: Option<i64>,
+    /// The colour properties of the video stream. `full_range` is required.
+    pub color: Option<FinalizeUploadSessionSourceMetadataProbeMetadataVideoColor>,
+}
+
+impl FinalizeUploadSessionSourceMetadataProbeMetadataVideo {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self {
+            codec: None,
+            width: None,
+            height: None,
+            frame_rate: None,
+            bitrate: None,
+            aspect_ratio: None,
+            rotation: None,
+            color: None,
+        }
+    }
+
+    /// Sets `codec`. Pass `None` to send null.
+    #[must_use]
+    pub fn codec(mut self, value: Option<String>) -> Self {
+        self.codec = Some(value);
+        self
+    }
+
+    /// Sets `width`. Pass `None` to send null.
+    #[must_use]
+    pub fn width(mut self, value: Option<i64>) -> Self {
+        self.width = Some(value);
+        self
+    }
+
+    /// Sets `height`. Pass `None` to send null.
+    #[must_use]
+    pub fn height(mut self, value: Option<i64>) -> Self {
+        self.height = Some(value);
+        self
+    }
+
+    /// Sets `frame_rate`. Pass `None` to send null.
+    #[must_use]
+    pub fn frame_rate(mut self, value: Option<f64>) -> Self {
+        self.frame_rate = Some(value);
+        self
+    }
+
+    /// Sets `bitrate`. Pass `None` to send null.
+    #[must_use]
+    pub fn bitrate(mut self, value: Option<i64>) -> Self {
+        self.bitrate = Some(value);
+        self
+    }
+
+    /// Sets `aspect_ratio`. Pass `None` to send null.
+    #[must_use]
+    pub fn aspect_ratio(mut self, value: Option<String>) -> Self {
+        self.aspect_ratio = Some(value);
+        self
+    }
+
+    /// Sets `rotation`.
+    #[must_use]
+    pub fn rotation(mut self, value: i64) -> Self {
+        self.rotation = Some(value);
+        self
+    }
+
+    /// Sets `color`.
+    #[must_use]
+    pub fn color(mut self, value: FinalizeUploadSessionSourceMetadataProbeMetadataVideoColor) -> Self {
+        self.color = Some(value);
+        self
+    }
+}
+
+impl Default for FinalizeUploadSessionSourceMetadataProbeMetadataVideo {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ToWire for FinalizeUploadSessionSourceMetadataProbeMetadataVideo {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        if let Some(value) = &self.codec {
+            o.insert("codec".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.width {
+            o.insert("width".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.height {
+            o.insert("height".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.frame_rate {
+            o.insert("frame_rate".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.bitrate {
+            o.insert("bitrate".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.aspect_ratio {
+            o.insert("aspect_ratio".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.rotation {
+            o.insert("rotation".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.color {
+            o.insert("color".to_owned(), value.to_wire());
+        }
+        Value::Object(o)
+    }
+}
+
+/// The colour properties of the video stream. `full_range` is required.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FinalizeUploadSessionSourceMetadataProbeMetadataVideoColor {
+    /// The colour matrix, such as `bt709` or `bt2020nc`.
+    pub space: Option<Option<String>>,
+    /// The transfer function, such as `bt709`, or `smpte2084` or `arib-std-b67` for HDR video.
+    pub transfer: Option<Option<String>>,
+    /// The colour primaries, such as `bt709` or `bt2020`.
+    pub primaries: Option<Option<String>>,
+    /// True for full-range colour, false for limited (TV) range.
+    pub full_range: Option<bool>,
+}
+
+impl FinalizeUploadSessionSourceMetadataProbeMetadataVideoColor {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { space: None, transfer: None, primaries: None, full_range: None }
+    }
+
+    /// Sets `space`. Pass `None` to send null.
+    #[must_use]
+    pub fn space(mut self, value: Option<String>) -> Self {
+        self.space = Some(value);
+        self
+    }
+
+    /// Sets `transfer`. Pass `None` to send null.
+    #[must_use]
+    pub fn transfer(mut self, value: Option<String>) -> Self {
+        self.transfer = Some(value);
+        self
+    }
+
+    /// Sets `primaries`. Pass `None` to send null.
+    #[must_use]
+    pub fn primaries(mut self, value: Option<String>) -> Self {
+        self.primaries = Some(value);
+        self
+    }
+
+    /// Sets `full_range`.
+    #[must_use]
+    pub fn full_range(mut self, value: bool) -> Self {
+        self.full_range = Some(value);
+        self
+    }
+}
+
+impl Default for FinalizeUploadSessionSourceMetadataProbeMetadataVideoColor {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ToWire for FinalizeUploadSessionSourceMetadataProbeMetadataVideoColor {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        if let Some(value) = &self.space {
+            o.insert("space".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.transfer {
+            o.insert("transfer".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.primaries {
+            o.insert("primaries".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.full_range {
+            o.insert("full_range".to_owned(), value.to_wire());
+        }
         Value::Object(o)
     }
 }
