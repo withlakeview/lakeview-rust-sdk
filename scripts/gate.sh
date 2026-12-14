@@ -4,9 +4,9 @@
 # stops at the first step that fails. lefthook runs it before every push, and
 # scripts/release.sh runs it before a release.
 #
-#   hub        openapi/v1.json, names.json and conformance/ equal the hub's
-#              copies. Skipped with a note when the hub checkout
-#              (lakeview-sdks) is not beside this one.
+#   hub        api.json, openapi/v1.json, names.json, conformance/ and the two
+#              shared scripts equal the hub's copies. Skipped with a note when
+#              the hub checkout (lakeview-sdks) is not beside this one.
 #   generated  src/generated/ is what scripts/generate.py writes
 #   workflows  no GitHub Actions workflow exists
 #   fmt, clippy, doc, test
@@ -28,7 +28,7 @@ if [ -x "$hub/sync.sh" ]; then
   step "hub copies are in step"
   "$hub/sync.sh" --check "$PWD"
 else
-  step "SKIPPED the hub check: no checkout at $hub. The spec, names and cases were not compared with the hub."
+  step "SKIPPED the hub check: no checkout at $hub. Nothing copied from the hub was compared with it."
 fi
 
 step "generated code is in step"

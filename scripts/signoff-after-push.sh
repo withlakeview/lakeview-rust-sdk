@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 #
 # Posts the gh-signoff statuses automatically, from the lefthook pre-push hook.
+# The same file in every Lakeview SDK repo: it is changed in the hub repo,
+# lakeview-sdks, and copied out by its sync.sh.
 #
 # main's branch protection requires two commit statuses, signoff/tests and
-# signoff/lint. The full check suite (scripts/gate.sh) runs on this machine in
-# the pre-push hook, not in CI. The two statuses say that the suite passed here. This script posts them, so
+# signoff/lint. The full check suite (the pre-push commands that lefthook.yml
+# lists before this one) runs on this machine in the pre-push hook, not in CI.
+# The two statuses say that the suite passed here. This script posts them, so
 # nobody has to remember `gh signoff` on every PR.
 #
 # Timing: git has no post-push hook, and pre-push runs before the commit
@@ -76,9 +79,8 @@ fi
 . "$(dirname "$0")/within.sh"
 export -f within
 
-# Named here, not looked up from the remote: a push to any other repository
-# then signs nothing, because the commit never lands on this one.
-repo="withlakeview/lakeview-rust-sdk"
+repo="$(within 20 gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null)" || exit 0
+[ -n "$repo" ] || exit 0
 
 signer="$(within 20 gh api user --jq '.name // .login' 2>/dev/null)"
 [ -n "$signer" ] || signer="$(git config user.name)"
