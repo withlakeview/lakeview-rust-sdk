@@ -4,6 +4,11 @@ All notable changes to this crate are listed here. The format follows [Keep a Ch
 
 ## [0.3.0] - Unreleased
 
+### Added
+
+- `Video::available_actions`: the actions the Video can take now, each named by the `id` of a capability. It is read from the Video's own `meta`, which the API always sends; an answer without it is a decode error.
+- A Folder from `folders().list()` has its `videos_count`. It is read from the Folder's own `meta`, which the Folder list and `folders().get()` send; it is `None` on a Folder from a write or an include.
+
 ### Changed
 
 - Breaking: `capabilities().list()` returns a `CapabilitiesListResult` in place of a `Vec<Capability>`. The capabilities are in `data`; `meta.plan` says whether the Plan has webinars and the Studio, and `meta.test_account` is there for a test account's key, with when the account is deleted and the link that keeps it.

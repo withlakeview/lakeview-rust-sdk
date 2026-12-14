@@ -4953,16 +4953,17 @@ pub struct Folder {
     pub subfolders: Vec<Folder>,
     /// Only the Videos directly in this Folder, not in Folders inside it.
     pub videos: Vec<Video>,
+    /// How many Videos are directly in this Folder. Videos in Folders inside it are not counted.
+    pub videos_count: Option<i64>,
     /// Sent in the answer's `meta` by some calls.
     pub subfolders_count: Option<i64>,
-    /// Sent in the answer's `meta` by some calls.
-    pub videos_count: Option<i64>,
 }
 
 impl FromWire for Folder {
     fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
         let o = wire::object(v)?;
         let a = wire::attributes(o);
+        let m = wire::own_meta(o);
         let _ = doc;
         Ok(Self {
             id: wire::req(o, "id")?,
@@ -4975,8 +4976,8 @@ impl FromWire for Folder {
             parent: wire::related_one(o, "parent", doc)?,
             subfolders: wire::related_many(o, "subfolders", doc)?,
             videos: wire::related_many(o, "videos", doc)?,
+            videos_count: wire::opt(m, "videos_count")?,
             subfolders_count: wire::meta(doc, "subfolders_count")?,
-            videos_count: wire::meta(doc, "videos_count")?,
         })
     }
 }
@@ -7265,12 +7266,15 @@ pub struct Video {
     pub latest_processing_job: Option<Box<ProcessingJob>>,
     /// The Folder the Video is filed in.
     pub folder: Option<Box<Folder>>,
+    /// The actions you can run on this Video in its current state, each named by the `id` of a capability from `GET /v1/capabilities`. The list checks the Video and your role in the Team. It does not check your token's abilities or the Plan's features; the capabilities list does that.
+    pub available_actions: Vec<String>,
 }
 
 impl FromWire for Video {
     fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
         let o = wire::object(v)?;
         let a = wire::attributes(o);
+        let m = wire::own_meta(o);
         let _ = doc;
         Ok(Self {
             id: wire::req(o, "id")?,
@@ -7305,6 +7309,7 @@ impl FromWire for Video {
             audio_tracks: wire::related_many(o, "audio_tracks", doc)?,
             latest_processing_job: wire::related_one(o, "latest_processing_job", doc)?,
             folder: wire::related_one(o, "folder", doc)?,
+            available_actions: wire::req(m, "available_actions")?,
         })
     }
 }
@@ -7838,8 +7843,8 @@ pub(crate) const MODELS: &[ModelRow] = &[
             "relationships.parent",
             "relationships.subfolders",
             "relationships.videos",
-            "meta.subfolders_count",
             "meta.videos_count",
+            "meta.subfolders_count",
         ],
         |v| Folder::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
     ),
@@ -8139,6 +8144,7 @@ pub(crate) const MODELS: &[ModelRow] = &[
             "relationships.audio_tracks",
             "relationships.latest_processing_job",
             "relationships.folder",
+            "meta.available_actions",
         ],
         |v| Video::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
     ),

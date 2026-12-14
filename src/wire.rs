@@ -64,6 +64,13 @@ pub(crate) fn attributes(resource: &Obj) -> &Obj {
     resource.get("attributes").and_then(Value::as_object).unwrap_or_else(|| EMPTY.get_or_init(Obj::new))
 }
 
+/// The `meta` a resource carries itself; an empty object when it has none, so
+/// a key the API always sends is then reported as missing by name.
+pub(crate) fn own_meta(resource: &Obj) -> &Obj {
+    static EMPTY: OnceLock<Obj> = OnceLock::new();
+    resource.get("meta").and_then(Value::as_object).unwrap_or_else(|| EMPTY.get_or_init(Obj::new))
+}
+
 /// A field the API always sends. Absent or null is an error.
 pub(crate) fn req<T: FromWire>(o: &Obj, key: &str) -> Result<T, WireError> {
     match o.get(key) {
