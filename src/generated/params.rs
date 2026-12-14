@@ -3,7 +3,7 @@
 #[allow(unused_imports)]
 use super::models::*;
 #[allow(unused_imports)]
-use crate::wire::{self, FolderIdToWire, ToWire};
+use crate::wire::{self, ToWire};
 use serde_json::Value;
 
 /// The filters of: Export a single Video as a list of presigned download URLs.
@@ -954,7 +954,7 @@ impl ToWire for CreateFolder {
         let mut o = serde_json::Map::new();
         o.insert("name".to_owned(), self.name.to_wire());
         if let Some(value) = &self.parent_id {
-            o.insert("parent_id".to_owned(), value.folder_id_to_wire());
+            o.insert("parent_id".to_owned(), value.to_wire());
         }
         Value::Object(o)
     }
@@ -1103,7 +1103,7 @@ pub struct CreateMeetingBridge {
     pub screen_share: Option<Option<MeetingBridgeScreenShare>>,
     /// The id of the field schema the Live Stream's custom fields follow, from
     /// `GET /v1/field-schemas`. Leave it out to use your Team's default schema.
-    pub field_schema_id: Option<i64>,
+    pub field_schema_id: Option<String>,
     /// The Live Stream's custom field values, by field key. Each value must fit its field in
     /// the schema: text for a text field, a number for a number field, true or false for a
     /// yes or no field, one of the choices for a choice field, and a list for a field that
@@ -1166,8 +1166,8 @@ impl CreateMeetingBridge {
 
     /// Sets `field_schema_id`.
     #[must_use]
-    pub fn field_schema_id(mut self, value: i64) -> Self {
-        self.field_schema_id = Some(value);
+    pub fn field_schema_id(mut self, value: impl Into<String>) -> Self {
+        self.field_schema_id = Some(value.into());
         self
     }
 
@@ -1360,7 +1360,7 @@ pub struct CreateVideo {
     pub orientation: Option<Option<VideoOrientation>>,
     /// The id of the field schema the Video's custom fields follow, from
     /// `GET /v1/field-schemas`. Leave it out to use your Team's default schema.
-    pub field_schema_id: Option<i64>,
+    pub field_schema_id: Option<String>,
     /// The Video's custom field values, by field key. Each value must fit its field in the
     /// schema: text for a text field, a number for a number field, true or false for a yes
     /// or no field, one of the choices for a choice field, and a list for a field that
@@ -1405,8 +1405,8 @@ impl CreateVideo {
 
     /// Sets `field_schema_id`.
     #[must_use]
-    pub fn field_schema_id(mut self, value: i64) -> Self {
-        self.field_schema_id = Some(value);
+    pub fn field_schema_id(mut self, value: impl Into<String>) -> Self {
+        self.field_schema_id = Some(value.into());
         self
     }
 
@@ -1591,15 +1591,15 @@ impl ToWire for EditTranscript {
 #[non_exhaustive]
 pub struct EditTranscriptSegment {
     /// `id`
-    pub id: i64,
+    pub id: String,
     /// `text`
     pub text: String,
 }
 
 impl EditTranscriptSegment {
     /// Starts from the fields the API requires; the methods below set the others.
-    pub fn new(id: i64, text: impl Into<String>) -> Self {
-        Self { id, text: text.into() }
+    pub fn new(id: impl Into<String>, text: impl Into<String>) -> Self {
+        Self { id: id.into(), text: text.into() }
     }
 }
 
@@ -1684,7 +1684,7 @@ impl MoveFolder {
 impl ToWire for MoveFolder {
     fn to_wire(&self) -> Value {
         let mut o = serde_json::Map::new();
-        o.insert("parent_id".to_owned(), self.parent_id.folder_id_to_wire());
+        o.insert("parent_id".to_owned(), self.parent_id.to_wire());
         Value::Object(o)
     }
 }
@@ -1709,7 +1709,7 @@ impl MoveVideoToFolder {
 impl ToWire for MoveVideoToFolder {
     fn to_wire(&self) -> Value {
         let mut o = serde_json::Map::new();
-        o.insert("folder_id".to_owned(), self.folder_id.folder_id_to_wire());
+        o.insert("folder_id".to_owned(), self.folder_id.to_wire());
         Value::Object(o)
     }
 }
@@ -2414,7 +2414,7 @@ pub struct ReserveLiveStream {
     pub latency_tier: Option<String>,
     /// The id of the field schema the Live Stream's custom fields follow, from
     /// `GET /v1/field-schemas`. Leave it out to use your Team's default schema.
-    pub field_schema_id: Option<i64>,
+    pub field_schema_id: Option<String>,
     /// The Live Stream's custom field values, by field key. Each value must fit its field in
     /// the schema: text for a text field, a number for a number field, true or false for a
     /// yes or no field, one of the choices for a choice field, and a list for a field that
@@ -2470,8 +2470,8 @@ impl ReserveLiveStream {
 
     /// Sets `field_schema_id`.
     #[must_use]
-    pub fn field_schema_id(mut self, value: i64) -> Self {
-        self.field_schema_id = Some(value);
+    pub fn field_schema_id(mut self, value: impl Into<String>) -> Self {
+        self.field_schema_id = Some(value.into());
         self
     }
 
@@ -2979,7 +2979,7 @@ impl ToWire for UpdateLiveEventRoomFeatures {
 pub struct UpdateLiveStreamCustomFields {
     /// The id of the field schema the Live Stream's custom fields follow, from
     /// `GET /v1/field-schemas`. Leave it out to keep the schema the Live Stream is on.
-    pub field_schema_id: Option<i64>,
+    pub field_schema_id: Option<String>,
     /// The Live Stream's custom field values, by field key. They replace all the current
     /// values. Each value must fit its field in the schema; a value that does not fit
     /// returns a 422 that names the field. A value the Live Stream already holds is
@@ -2995,8 +2995,8 @@ impl UpdateLiveStreamCustomFields {
 
     /// Sets `field_schema_id`.
     #[must_use]
-    pub fn field_schema_id(mut self, value: i64) -> Self {
-        self.field_schema_id = Some(value);
+    pub fn field_schema_id(mut self, value: impl Into<String>) -> Self {
+        self.field_schema_id = Some(value.into());
         self
     }
 }
@@ -3186,7 +3186,7 @@ pub struct VideoMetadata {
     /// The id of the field schema the Video's custom fields follow, from
     /// `GET /v1/field-schemas`. Leave it out, together with `custom_fields`, to keep the
     /// schema and the values as they are.
-    pub field_schema_id: Option<i64>,
+    pub field_schema_id: Option<String>,
     /// The Video's custom field values, by field key. They replace all the current values.
     /// Each value must fit its field in the schema; a value that does not fit returns a
     /// 422 that names the field. A value the Video already holds is accepted unchanged.
@@ -3223,8 +3223,8 @@ impl VideoMetadata {
 
     /// Sets `field_schema_id`.
     #[must_use]
-    pub fn field_schema_id(mut self, value: i64) -> Self {
-        self.field_schema_id = Some(value);
+    pub fn field_schema_id(mut self, value: impl Into<String>) -> Self {
+        self.field_schema_id = Some(value.into());
         self
     }
 

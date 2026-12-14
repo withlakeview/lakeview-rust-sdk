@@ -2,6 +2,19 @@
 
 All notable changes to this crate are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org). While the version is 0.x, a breaking change raises the minor version.
 
+## [0.3.0] - Unreleased
+
+### Changed
+
+- Breaking: `capabilities().list()` returns a `CapabilitiesListResult` in place of a `Vec<Capability>`. The capabilities are in `data`; `meta.plan` says whether the Plan has webinars and the Studio, and `meta.test_account` is there for a test account's key, with when the account is deleted and the link that keeps it.
+- Breaking: every id is a `String`, as the API now writes it: `team_id`, the `id` of `created_by`, `field_schema_id` (also where it is sent) and a transcript segment's `id` were `i64`.
+- Breaking: an Operation's `progress.stages` is a map of stage name to its `status` and `percentage`, and a processing job's `stages` and a Video's `processing_stages` are maps of stage name to status, each in place of a `serde_json::Value`.
+- A Folder id is sent as the text it is. An id made of digits used to be sent as a number.
+
+### Removed
+
+- Reading a number where the API says text, and `[]` where it says a map. The API sends neither any more, so each is now an `Error::InvalidField`.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added

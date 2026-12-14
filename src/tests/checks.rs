@@ -121,36 +121,29 @@ async fn a_list_answer_whose_data_is_no_list_is_a_missing_field() {
 }
 
 #[tokio::test]
-async fn a_folder_id_read_from_an_answer_goes_into_the_next_call_as_it_is() {
-    use crate::params::{CreateFolder, MoveFolder, MoveVideoToFolder};
-    let mut video = video_json("vid-1");
-    video["attributes"]["folder_id"] = json!(12);
-    let folder = json!({ "data": super::spec::sample_of("FolderResource", "12") });
-    let answers = vec![Answer::json(200, json!({ "data": video })), Answer::json(200, folder)];
-    let fake = Fake::new(answers.into_iter().chain((0..4).map(|_| Answer::empty(422))).collect());
+async fn the_capabilities_list_carries_its_meta() {
+    let capability = super::spec::sample_of("CapabilityResource", "uploads");
+    let plan = json!({ "webinars": true, "studio": false });
+    let test_account = json!({ "expires_at": "2026-01-01T12:00:00Z", "claim_url": null });
+    let answers = vec![
+        Answer::json(200, json!({ "data": [capability], "meta": { "plan": plan, "test_account": test_account } })),
+        Answer::json(200, json!({ "data": [], "meta": { "plan": plan } })),
+        Answer::json(200, json!({ "data": [] })),
+    ];
+    let fake = Fake::new(answers);
     let client = fake.client();
-    let video = client.videos().get("vid-1").await.expect("the Video is read");
-    let folder_id = video.folder_id.clone().expect("the Video is in a Folder");
-    let folder = client.folders().get(&folder_id).await.expect("the Folder is read");
-    assert_eq!((folder_id.as_str(), folder.id.as_str()), ("12", "12"));
 
-    // The answers do not matter from here on: the test is about what each call sends.
-    let _ = client.folders().create(&CreateFolder::new("Inside").parent_id(Some(folder.id.clone()))).await;
-    let _ = client.folders().move_to("13", &MoveFolder::new(Some(folder.id.clone()))).await;
-    let _ = client.videos().move_to_folder("vid-2", &MoveVideoToFolder::new(video.folder_id.clone())).await;
-    let _ = client.videos().move_to_folder("vid-2", &MoveVideoToFolder::new(None)).await;
-    let sent = fake.requests();
-    assert_eq!(sent[1].url, format!("{}/folders/12", super::BASE_URL));
-    let body = |index: usize| -> serde_json::Value {
-        serde_json::from_slice(sent[index].body.as_deref().unwrap_or_default()).expect("a JSON body")
-    };
-    // The API's rule for a Folder id in a body is a whole number, not the text "12".
-    assert_eq!(body(2), json!({ "name": "Inside", "parent_id": 12 }));
-    assert_eq!(body(3), json!({ "parent_id": 12 }));
-    assert_eq!(body(4), json!({ "folder_id": 12 }));
-    assert_eq!(body(5), json!({ "folder_id": null }));
-    let search = SearchQuery::new("cats").folder_id(folder.id).to_query();
-    assert!(search.contains(&("folder_id".to_owned(), "12".to_owned())), "{search:?}");
+    let list = client.capabilities().list().await.expect("the list is read");
+    assert_eq!(list.data.len(), 1);
+    assert_eq!((list.meta.plan.webinars, list.meta.plan.studio), (true, false));
+    let test_account = list.meta.test_account.expect("a test account's key");
+    assert_eq!((test_account.expires_at.as_str(), test_account.claim_url), ("2026-01-01T12:00:00Z", None));
+
+    let list = client.capabilities().list().await.expect("the list is read");
+    assert!(list.data.is_empty() && list.meta.test_account.is_none());
+
+    let error = client.capabilities().list().await.expect_err("`meta` is always sent");
+    assert!(matches!(&error, Error::MissingField { field, status: 200, .. } if field == "meta"), "{error:?}");
 }
 
 #[tokio::test]
