@@ -1264,3 +1264,28 @@ async fn a_real_download_has_no_limit_on_the_whole_transfer() {
     client.exports().video("vid-1", folder.path()).await.expect("the slow download completes");
     assert_eq!(std::fs::read(folder.path().join("source.mp4")).expect("the file is there"), b"source-bytes");
 }
+
+#[test]
+fn a_resource_reads_the_meta_it_carries_itself() {
+    use crate::generated::models::{Folder, Video};
+    use crate::wire::{Doc, FromWire};
+
+    let mut video = video_json("vid-1");
+    video["meta"] = json!({ "available_actions": ["show_video", "archive_video"] });
+    let read = Video::from_wire(&video, &Doc::none()).expect("the Video is whole");
+    assert_eq!(read.available_actions, ["show_video", "archive_video"]);
+
+    // The API always sends a Video's actions.
+    video.as_object_mut().expect("a resource").remove("meta");
+    let error = Video::from_wire(&video, &Doc::none()).expect_err("the Video has no actions");
+    assert!(format!("{error:?}").contains("available_actions"), "{error:?}");
+
+    let mut folder = json!({ "id": "9", "type": "folders", "attributes": {
+        "team_id": "42", "created_by": null, "name": "Webinars", "parent_id": null,
+        "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T00:00:00Z",
+    }});
+    // A Folder from a write or an include carries no count.
+    assert_eq!(Folder::from_wire(&folder, &Doc::none()).expect("the Folder is whole").videos_count, None);
+    folder["meta"] = json!({ "videos_count": 12 });
+    assert_eq!(Folder::from_wire(&folder, &Doc::none()).expect("the Folder is whole").videos_count, Some(12));
+}

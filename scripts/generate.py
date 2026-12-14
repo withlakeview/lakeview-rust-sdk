@@ -230,6 +230,20 @@ class Gen:
                 doc=rel.get("description") or "Filled from the answer's `included` resources, when the API sends them.",
             ))
             taken.add(key)
+        # The meta the resource carries itself. A key the answer's `meta` repeats (a Folder's
+        # `videos_count`) is read from here, where a list has it too.
+        own = next((field for field in schema["fields"] if field["name"] == "meta"), None)
+        for field in own["fields"] if own else []:
+            key = field["name"]
+            if key in taken:
+                raise SystemExit(f"{name}: the resource's meta key {key} is also an attribute or a relationship")
+            kind = self.ty(field, name + pascal(key), mode)
+            must = own["required"] and field["required"]
+            fields.append(dict(
+                key=key, where="own_meta", type=kind if must else f"Option<{kind}>", required=must,
+                doc=field.get("description", ""),
+            ))
+            taken.add(key)
         for key, meta in entry["meta"].items():
             if key in taken:
                 continue
@@ -321,6 +335,8 @@ class Gen:
             lines.append("        let o = wire::object(v)?;\n")
             if "attributes" in wheres:
                 lines.append("        let a = wire::attributes(o);\n")
+            if "own_meta" in wheres:
+                lines.append("        let m = wire::own_meta(o);\n")
             lines.append("        let _ = doc;\n        Ok(Self {\n")
             for f in fields:
                 key, wire_key = ident(f["key"]), json.dumps(f.get("wire", f["key"]))
@@ -331,7 +347,7 @@ class Gen:
                 elif f["where"] == "meta":
                     expr = f"wire::meta(doc, {wire_key})?"
                 else:
-                    source = "a" if f["where"] == "attributes" else "o"
+                    source = {"attributes": "a", "own_meta": "m"}.get(f["where"], "o")
                     call = "req" if not f["type"].startswith("Option<") else "opt"
                     expr = f"wire::{call}({source}, {wire_key})?"
                 lines.append(f"            {key}: {expr},\n")
@@ -529,7 +545,7 @@ class Gen:
 
 
 def wire_path(field):
-    prefix = {"related_many": "relationships.", "related_one": "relationships.", "meta": "meta."}.get(field["where"], "")
+    prefix = {"related_many": "relationships.", "related_one": "relationships.", "meta": "meta.", "own_meta": "meta."}.get(field["where"], "")
     return prefix + field.get("wire", field["key"])
 
 
