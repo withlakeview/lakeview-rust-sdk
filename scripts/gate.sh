@@ -34,6 +34,9 @@ fi
 step "generated code is in step"
 python3 scripts/generate.py --check
 
+step "the generator hides a field marked secret"
+python3 scripts/test_generate.py
+
 step "no GitHub Actions"
 bash scripts/check-workflows.sh
 
