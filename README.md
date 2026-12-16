@@ -53,14 +53,14 @@ Ask for a test account. The call needs no token, so an empty one will do: in the
 ```rust,no_run
 async fn test_account_client() -> Result<lakeview::Client, lakeview::Error> {
     let account = lakeview::Client::new("")?.test_accounts().create().await?;
-    println!("Keep this account: {}", account.claim_url);
+    println!("Keep this account: {}", account.claim_url.expose());
     lakeview::Client::new(account.token.expose())
 }
 ```
 
 A test account lasts 12 hours. Its videos carry a TEST mark and play only in embeds on localhost. Open the claim link to keep the account as a free team; otherwise it is deleted with its videos.
 
-Tokens, stream keys and signing secrets come back as a `Secret`. Printing one with `{:?}` hides the value, and `.expose()` returns it. A presigned URL is a `PresignedUrl`, which hides its query string the same way.
+Whatever lets its holder in comes back as a `Secret`: a token, a stream key, a signing secret, and a link that carries one, such as the claim link, a join link, a watch link or a playback address. Printing one with `{:?}` hides the value, and `.expose()` returns it. A presigned URL is a `PresignedUrl`, which hides its query string the same way.
 
 ## Common tasks
 
@@ -162,7 +162,7 @@ async fn run_a_webinar(lakeview: &lakeview::Client) -> Result<(), lakeview::Erro
     // Lakeview emails it to them unless you call `.notify(false)`.
     let person = AddLiveEventRegistration::new("Ada", "Lovelace", "ada@example.com");
     let registration = events.create_registration(&event.id, &person).await?;
-    println!("{}", registration.join_url);
+    println!("{}", registration.join_url.expose());
 
     // After the event, each registration says who attended and for how long.
     let mut people = events.registrations(&event.id);
@@ -296,7 +296,7 @@ Install the SDK's agent skill into your project with `npx skills add withlakevie
 
 ## Versioning and support
 
-Releases follow [Semantic Versioning](https://semver.org) and are listed in the [changelog](https://github.com/withlakeview/lakeview-rust-sdk/blob/main/CHANGELOG.md). While the version is 0.x, a breaking change raises the minor version, so `lakeview = "0.2"` takes fixes and new features only. Raising the minimum Rust version is a breaking change too.
+Releases follow [Semantic Versioning](https://semver.org) and are listed in the [changelog](https://github.com/withlakeview/lakeview-rust-sdk/blob/main/CHANGELOG.md). While the version is 0.x, a breaking change raises the minor version, so `lakeview = "0.3"` takes fixes and new features only. Raising the minimum Rust version is a breaking change too.
 
 Report a bug or ask a question in [GitHub issues](https://github.com/withlakeview/lakeview-rust-sdk/issues). For your Lakeview account, write to support@withlakeview.com.
 

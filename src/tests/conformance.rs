@@ -1,14 +1,15 @@
 //! Plays every case of conformance/cases against the SDK, as conformance/README.md says.
 
 use super::{load_cases, same_json, Answer, Event, Fake, Sent};
-use crate::params::AddLiveEventRegistration;
+use crate::params::{AddLiveEventRegistration, VideosListQuery};
+use crate::wire::{Doc, FromWire};
 use crate::{ApiErrorKind, Client, Error, Flow};
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 /// How many cases the hub has. A copy with more or fewer is a runner that is out of step.
-const TOTAL: usize = 168;
+const TOTAL: usize = 169;
 
 /// Cases this runner believes are wrong, each with the reason. They are still played
 /// and still fail: only the hub can settle them.
@@ -240,6 +241,17 @@ fn ids<T>(items: &[T], id: impl Fn(&T) -> &str) -> Value {
     json!({ "ids": items.iter().map(id).collect::<Vec<_>>() })
 }
 
+/// The words of an argument that is a list of words.
+fn words(list: &Value) -> impl Iterator<Item = &str> {
+    list.as_array().expect("the argument is a list").iter().map(|word| text(word, "word"))
+}
+
+/// A word of the case as the SDK's own type for it, read the way an answer is read.
+fn read_word<T: FromWire>(word: &str, what: &str) -> T {
+    T::from_wire(&json!(word), &Doc::none())
+        .unwrap_or_else(|_| panic!("the case's `{what}` has a word the SDK cannot read"))
+}
+
 /// Makes the one SDK call a case names, and gives its result as the Calls table says.
 async fn make_call(
     client: &Client,
@@ -266,7 +278,16 @@ async fn make_call(
         "videos.get" => Ok(json!({ "id": client.videos().get(arg("video_id")).await?.id })),
         "videos.delete" => client.videos().delete(arg("video_id")).await.map(|()| Value::Null),
         "videos.renditions" => Ok(ids(&client.videos().renditions(arg("video_id")).await?, |rendition| &rendition.id)),
-        "videos.list" => Ok(ids(&client.videos().list().all().await?, |video| &video.id)),
+        "videos.list" => {
+            let mut query = VideosListQuery::new();
+            if let Some(tags) = args.get("tags") {
+                query = query.tags(words(tags).map(str::to_owned).collect());
+            }
+            if let Some(include) = args.get("include") {
+                query = query.include(words(include).map(|word| read_word(word, "include")).collect());
+            }
+            Ok(ids(&client.videos().list_with(&query).all().await?, |video| &video.id))
+        }
         "liveEvents.list" => Ok(ids(&client.live_events().list().all().await?, |event| &event.id)),
         "liveEvents.createRegistration" => {
             let mut person = AddLiveEventRegistration::new(arg("first_name"), arg("last_name"), arg("email"));

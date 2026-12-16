@@ -383,7 +383,8 @@ class Gen:
             elif f["form"] == "flag":
                 push = f"if {'*value' if not f['required'] else 'self.' + key} {{ q.push(({json.dumps(f['wire'])}.to_owned(), \"true\".to_owned())); }}"
             elif f["form"] == "commas":
-                push = f"q.push(({json.dumps(f['wire'])}.to_owned(), wire::query_list({value})));"
+                # An empty list is left out: `include=` with no value would name one empty word.
+                push = f"if !{value}.is_empty() {{ q.push(({json.dumps(f['wire'])}.to_owned(), wire::query_list({value}))); }}"
             else:
                 # The API's boolean rule takes `1` and `0` in a query string, not `true` and `false`.
                 call = "query_bool" if f["base"] == "bool" else "query_value"
@@ -473,8 +474,11 @@ class Gen:
 
         if optional_query:
             plain_args = "".join(", " + a for a in args if not a.startswith("query:"))
-            emit(method, plain_args, request.replace(".query(query.to_query())", ""))
+            plain_request = request.replace(".query(query.to_query())", "")
+            emit(method, plain_args, plain_request)
             emit(method + "_with", arg_list, request, "    ///\n    /// Takes filters.\n")
+            # A preview answers with a cost and no record, so filters that are all optional have nothing to say to it.
+            arg_list, request = plain_args, plain_request
         else:
             emit(method, arg_list, request)
         if op["dry_run"]:

@@ -1833,19 +1833,8 @@ impl Videos<'_> {
     }
 
     /// What `reprocess` would cost, without doing it.
-    pub async fn preview_reprocess(
-        &self,
-        video_id: &str,
-        query: &VideosReprocessQuery,
-    ) -> Result<models::CostEstimate, Error> {
-        self.client
-            .send(
-                ApiRequest::new("POST", format!("/videos/{}/reprocess", enc(video_id)))
-                    .query(query.to_query())
-                    .dry_run(),
-            )
-            .await?
-            .one()
+    pub async fn preview_reprocess(&self, video_id: &str) -> Result<models::CostEstimate, Error> {
+        self.client.send(ApiRequest::new("POST", format!("/videos/{}/reprocess", enc(video_id))).dry_run()).await?.one()
     }
 
     /// Transcribe a Video again
@@ -1893,13 +1882,11 @@ impl Videos<'_> {
     pub async fn preview_retranscribe(
         &self,
         video_id: &str,
-        query: &VideosRetranscribeQuery,
         body: &Retranscribe,
     ) -> Result<models::CostEstimate, Error> {
         self.client
             .send(
                 ApiRequest::new("POST", format!("/videos/{}/retranscribe", enc(video_id)))
-                    .query(query.to_query())
                     .json(body.to_wire())
                     .dry_run(),
             )
@@ -1935,17 +1922,9 @@ impl Videos<'_> {
     }
 
     /// What `retry_failed` would cost, without doing it.
-    pub async fn preview_retry_failed(
-        &self,
-        video_id: &str,
-        query: &VideosRetryFailedQuery,
-    ) -> Result<models::CostEstimate, Error> {
+    pub async fn preview_retry_failed(&self, video_id: &str) -> Result<models::CostEstimate, Error> {
         self.client
-            .send(
-                ApiRequest::new("POST", format!("/videos/{}/retry-failed", enc(video_id)))
-                    .query(query.to_query())
-                    .dry_run(),
-            )
+            .send(ApiRequest::new("POST", format!("/videos/{}/retry-failed", enc(video_id))).dry_run())
             .await?
             .one()
     }
@@ -2024,17 +2003,9 @@ impl Videos<'_> {
     }
 
     /// What `transcribe_anyway` would cost, without doing it.
-    pub async fn preview_transcribe_anyway(
-        &self,
-        video_id: &str,
-        query: &VideosTranscribeAnywayQuery,
-    ) -> Result<models::CostEstimate, Error> {
+    pub async fn preview_transcribe_anyway(&self, video_id: &str) -> Result<models::CostEstimate, Error> {
         self.client
-            .send(
-                ApiRequest::new("POST", format!("/videos/{}/transcribe-anyway", enc(video_id)))
-                    .query(query.to_query())
-                    .dry_run(),
-            )
+            .send(ApiRequest::new("POST", format!("/videos/{}/transcribe-anyway", enc(video_id))).dry_run())
             .await?
             .one()
     }

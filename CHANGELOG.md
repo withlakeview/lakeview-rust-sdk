@@ -2,7 +2,7 @@
 
 All notable changes to this crate are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org). While the version is 0.x, a breaking change raises the minor version.
 
-## [0.3.0] - Unreleased
+## [0.3.0] - 2026-12-16
 
 The SDK is plain: every call, model and parameter type is generated from the API's description, and it sends one request per call. It does not poll, wait or download. You read a status and loop yourself.
 
@@ -14,6 +14,7 @@ The SDK is plain: every call, model and parameter type is generated from the API
 - `FilePart`, a file's name and bytes, for a call that sends a file in a form.
 - `Video::available_actions`: the actions the Video can take now, each named by the `id` of a capability. It is read from the Video's own `meta`, which the API always sends; an answer without it is a decode error.
 - A Folder has its `videos_count` and `subfolders_count`, read from the Folder's own `meta`. Each is `None` where the API leaves it out.
+- `include` on every call that can return related records. Such a call has a second form ending in `_with` that takes the list: `videos().get_with(id, &VideosGetQuery::new().include(vec![VideosGetQueryInclude::Renditions]))`, and the same for `create_with`, `update_with`, `archive_with`, `reprocess_with` and the others on Videos, Folders, Operations and `uploads().finalize_with()`. `VideosListQuery` and `FoldersListQuery` have `include` too.
 
 ### Changed
 
@@ -26,7 +27,10 @@ The SDK is plain: every call, model and parameter type is generated from the API
 - Breaking: the types `CapabilityAbility`, `CapabilityCostModel`, `CapabilityCostModelMeter`, `CapabilityFeature`, `CapabilityOperation` and `SearchResultsData` are gone; the API's description no longer has them.
 - Breaking: `assets().attach()` takes a `CreateCaption` and `assets().update()` an `EditCaption`, each built from a `FilePart`, in place of the bytes and the file name as arguments.
 - Breaking: `search().query()` returns a `Search`; the type was named `SearchResults`.
-- Breaking: only a token, a stream key and a signing secret are a `Secret`, and only a presigned URL is a `PresignedUrl`. These are a plain `String`, so drop `.expose()` and keep them out of your logs yourself: a registration's `join_url`, a Studio guest link's `url`, a new watch link's and a new Folder share link's `url`, a host preview `grant`, the addresses of `Playback` and `LivePlayback`, and a test account's `claim_url` and `claude_mcp_add`. `Debug` output of these models shows them, and `claude_mcp_add` holds the account's token.
+- Breaking: an HLS link's `url` and a playback caption's `url` are a `Secret`; each was a `String`. Call `.expose()` to read one. `LivePlayback::whep_url` is a `Secret` in place of a `PresignedUrl`: it has `.expose()` and no `without_query()`. A field is a `Secret` when the API's description marks it as a credential, so a test account's `claim_url` and `claude_mcp_add`, a join link, a guest link, a watch link, a Folder share link and the playback addresses stay hidden in `Debug` output as before.
+- Breaking: a filter that takes several words takes a `Vec`, and the SDK joins it with commas; each took one comma-separated `String`. `VideosListQuery::tags()` and `custom_fields_missing()` take a `Vec<String>`, `origin()` a `Vec<VideosListQueryOrigin>` and `ExportsManifestForVideoQuery::tiers()` a `Vec<ExportsManifestForVideoQueryTier>`. An empty `Vec` is not sent.
+- Breaking: `created_by` is a `Maker`, with a `MakerType`, on every model. The types named after each model (`VideoCreatedBy`, `VideoCreatedByType`, `FolderCreatedBy` and so on) are gone; the fields are the same.
+- Breaking: `WebhookEndpointInputSubscription` is named `WebhookSubscription`, with the same variants.
 - Breaking: the SDK sends no `X-Trace-Id`. `Error::trace_id()` and `ApiError::trace_id` are the id Lakeview gave the request, on an API error only. `Error::Transport` has no `trace_id`.
 - A Folder id is sent as the text it is. An id made of digits was sent as a number before.
 
@@ -36,7 +40,7 @@ The SDK is plain: every call, model and parameter type is generated from the API
 - Breaking: the export downloader: `exports().video()`, `exports().library()`, `ExportDownload`, `ExportObject`, `ExportOutcome`, `ExportProgress`, and `Error::UnsafeExportKey`, `Error::ExportManifestMissing` and `Error::ExportKeyDropped`. Take the list from `exports().manifest_for_video()`, or from `exports().create()` and then `exports().get()`, and download each object's `url` with your own HTTP client. Check that an object's `key` stays inside your folder before you write to it.
 - Breaking: `Client::with_trace_id()`.
 - Breaking: `videos().page()` and `Page`. Read `videos().list()` or `list_with()`; a list has no totals.
-- Breaking: `videos().get_with_include()` and `folders().get_with_include()`. `get()` fills a related field when the answer includes the record.
+- Breaking: `videos().get_with_include()` and `folders().get_with_include()`. Call `get_with()` with a query whose `include` names the related records, each a variant of the query's own enum in place of a `&str`.
 - Breaking: `folders().top_level()` and `folders().inside()`. Call `folders().list_with(&FoldersListQuery::new().parent_id("null"))`, or `parent_id(id)` for the Folders inside one.
 - Breaking: `screenings().revoke_hls_link()`. An HLS link is a watch link: call `videos().revoke_watch_link()` with its id.
 - Breaking: `uploads().preview()`. Call `uploads().preview_create_session()` with the file's name, size and type.

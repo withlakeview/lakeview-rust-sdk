@@ -143,15 +143,11 @@ fn a_test_account_does_not_print_its_token() {
 }
 
 #[test]
-fn a_list_in_a_query_is_one_value_with_commas() {
+fn an_empty_list_in_a_query_is_not_sent() {
     use crate::models::VideosListQueryInclude;
     use crate::params::VideosListQuery;
-    let query = VideosListQuery::new()
-        .tags(vec!["onboarding".to_owned(), "product-demo".to_owned()])
-        .include(vec![VideosListQueryInclude::Renditions, VideosListQueryInclude::Folder]);
-    let sent = query.to_query();
-    assert!(sent.contains(&("filter[tags]".to_owned(), "onboarding,product-demo".to_owned())), "{sent:?}");
-    assert!(sent.contains(&("include".to_owned(), "renditions,folder".to_owned())), "{sent:?}");
+    let query = VideosListQuery::new().tags(Vec::new()).include(vec![VideosListQueryInclude::Folder]);
+    assert_eq!(query.to_query(), vec![("include".to_owned(), "folder".to_owned())]);
 }
 
 #[test]

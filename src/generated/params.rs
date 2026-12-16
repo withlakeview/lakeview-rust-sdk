@@ -38,7 +38,9 @@ impl ExportsManifestForVideoQuery {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         if let Some(value) = &self.tiers {
-            q.push(("tiers".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("tiers".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -88,7 +90,9 @@ impl FoldersListQuery {
             q.push(("filter[parent_id]".to_owned(), wire::query_value(value)));
         }
         if let Some(value) = &self.include {
-            q.push(("include".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -126,7 +130,9 @@ impl FoldersMoveQuery {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         if let Some(value) = &self.include {
-            q.push(("include".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -164,7 +170,9 @@ impl FoldersGetQuery {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         if let Some(value) = &self.include {
-            q.push(("include".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -202,7 +210,9 @@ impl FoldersCreateQuery {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         if let Some(value) = &self.include {
-            q.push(("include".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -240,7 +250,9 @@ impl FoldersUpdateQuery {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         if let Some(value) = &self.include {
-            q.push(("include".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -383,7 +395,9 @@ impl OperationsCancelQuery {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         if let Some(value) = &self.include {
-            q.push(("include".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -421,7 +435,9 @@ impl OperationsGetQuery {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         if let Some(value) = &self.include {
-            q.push(("include".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -795,7 +811,9 @@ impl UploadsFinalizeQuery {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         if let Some(value) = &self.include {
-            q.push(("include".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -833,7 +851,9 @@ impl VideosArchiveQuery {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         if let Some(value) = &self.include {
-            q.push(("include".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -871,7 +891,9 @@ impl VideosMoveToFolderQuery {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         if let Some(value) = &self.include {
-            q.push(("include".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -1018,10 +1040,14 @@ impl VideosListQuery {
             }
         }
         if let Some(value) = &self.tags {
-            q.push(("filter[tags]".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("filter[tags]".to_owned(), wire::query_list(value)));
+            }
         }
         if let Some(value) = &self.custom_fields_missing {
-            q.push(("filter[custom_fields_missing]".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("filter[custom_fields_missing]".to_owned(), wire::query_list(value)));
+            }
         }
         if let Some(value) = &self.not_matching_fields {
             if *value {
@@ -1035,7 +1061,9 @@ impl VideosListQuery {
             q.push(("filter[status]".to_owned(), wire::query_value(value)));
         }
         if let Some(value) = &self.origin {
-            q.push(("filter[origin]".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("filter[origin]".to_owned(), wire::query_list(value)));
+            }
         }
         if let Some(value) = &self.custom_fields {
             for (key, item) in value.iter() {
@@ -1043,7 +1071,9 @@ impl VideosListQuery {
             }
         }
         if let Some(value) = &self.include {
-            q.push(("include".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -1121,7 +1151,9 @@ impl VideosReplaceSourceQuery {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         if let Some(value) = &self.include {
-            q.push(("include".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -1159,7 +1191,9 @@ impl VideosReprocessQuery {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         if let Some(value) = &self.include {
-            q.push(("include".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -1197,7 +1231,9 @@ impl VideosRetranscribeQuery {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         if let Some(value) = &self.include {
-            q.push(("include".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -1235,7 +1271,9 @@ impl VideosRetryFailedQuery {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         if let Some(value) = &self.include {
-            q.push(("include".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -1273,7 +1311,9 @@ impl VideosGetQuery {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         if let Some(value) = &self.include {
-            q.push(("include".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -1311,7 +1351,9 @@ impl VideosCreateQuery {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         if let Some(value) = &self.include {
-            q.push(("include".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -1349,7 +1391,9 @@ impl VideosTranscribeAnywayQuery {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         if let Some(value) = &self.include {
-            q.push(("include".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -1387,7 +1431,9 @@ impl VideosUpdateQuery {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         if let Some(value) = &self.include {
-            q.push(("include".to_owned(), wire::query_list(value)));
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
