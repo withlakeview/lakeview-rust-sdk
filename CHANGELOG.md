@@ -14,7 +14,7 @@ The SDK is plain: every call, model and parameter type is generated from the API
 - `FilePart`, a file's name and bytes, for a call that sends a file in a form.
 - `Video::available_actions`: the actions the Video can take now, each named by the `id` of a capability. It is read from the Video's own `meta`, which the API always sends; an answer without it is a decode error.
 - A Folder has its `videos_count` and `subfolders_count`, read from the Folder's own `meta`. Each is `None` where the API leaves it out.
-- `include` on every call that can return related records. Such a call has a second form ending in `_with` that takes the list: `videos().get_with(id, &VideosGetQuery::new().include(vec![VideosGetQueryInclude::Renditions]))`, and the same for `create_with`, `update_with`, `archive_with`, `reprocess_with` and the others on Videos, Folders, Operations and `uploads().finalize_with()`. `VideosListQuery` and `FoldersListQuery` have `include` too.
+- `include` on every call that can return related records. Such a call has a second form ending in `_with` that takes the list: `videos().get_with(id, &VideosGetQuery::new().include(vec![VideosGetQueryInclude::Renditions]))`, and the same for `create_with`, `update_with`, `archive_with` and the others on Videos and Folders, and `uploads().finalize_with()`. `VideosListQuery` and `FoldersListQuery` have `include` too. A call that answers with an Operation takes `include` as well (`operations().get_with()`, `videos().reprocess_with()`), but an `Operation` has no field for its subject yet, so it adds nothing there.
 
 ### Changed
 
