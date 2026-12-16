@@ -22,9 +22,6 @@ SCHEMAS = {row["name"]: row for row in API["schemas"]}
 # The schema that reads each JSON:API type: what a relationship of that type holds.
 RESOURCE_SCHEMAS = {row["type"]: row["schema"] for row in API["resource_types"]}
 
-# Fields that hold a credential: `Debug` must not print them. api.json marks one with
-# `secret: true`. The names are here only until the api.json copy carries those marks.
-SECRET = re.compile(r"(^|_)(secret|stream_key|token|api_key|plain_text_token|password|signing_secret)$")
 KEYWORDS = {
     "as", "async", "await", "break", "const", "continue", "dyn", "else", "enum", "extern", "false", "final", "fn",
     "for", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "override", "pub", "ref", "return",
@@ -144,7 +141,7 @@ class Gen:
 
     def field_type(self, owner, field, mode):
         key = field["name"]
-        if field["kind"] == "string" and (field.get("secret") or SECRET.search(key)):
+        if field["kind"] == "string" and field.get("secret"):
             return "crate::Secret"
         if field.get("presigned"):
             return "crate::PresignedUrl"
@@ -357,6 +354,8 @@ class Gen:
                 kind = "std::collections::BTreeMap<String, String>"
             elif p.get("enum") == ["true"]:
                 kind, form = "bool", "flag"
+            elif p.get("comma_list"):
+                kind, form = self.ty({**p, "description": ""}, name + pascal(key), "write"), "commas"
             else:
                 # The description says what the filter does. It goes on the field, and an
                 # enum made for the filter's words keeps the plain line every such enum has.
@@ -383,6 +382,8 @@ class Gen:
                 push = f"for (key, item) in {value}.iter() {{ q.push((format!(\"{prefix}{{key}}]\"), item.clone())); }}"
             elif f["form"] == "flag":
                 push = f"if {'*value' if not f['required'] else 'self.' + key} {{ q.push(({json.dumps(f['wire'])}.to_owned(), \"true\".to_owned())); }}"
+            elif f["form"] == "commas":
+                push = f"q.push(({json.dumps(f['wire'])}.to_owned(), wire::query_list({value})));"
             else:
                 # The API's boolean rule takes `1` and `0` in a query string, not `true` and `false`.
                 call = "query_bool" if f["base"] == "bool" else "query_value"

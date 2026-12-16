@@ -274,7 +274,7 @@ async fn make_call(
                 person = person.notify(notify.as_bool().expect("notify is a boolean"));
             }
             let registration = client.live_events().create_registration(arg("live_event_id"), &person).await?;
-            Ok(json!({ "id": registration.id, "join_url": registration.join_url }))
+            Ok(json!({ "id": registration.id, "join_url": registration.join_url.expose() }))
         }
         "stats.dailyRows" => Ok(ids(&client.stats().daily_rows().all().await?, |row| &row.id)),
         "uploads.start" | "uploads.resume" => {
