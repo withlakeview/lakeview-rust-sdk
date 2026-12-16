@@ -418,6 +418,29 @@ impl Folders<'_> {
             .one()
     }
 
+    /// Move a Folder
+    ///
+    /// Moves the Folder, with everything inside it, under another of your Folders, or to the
+    /// top level when `parent_id` is null. Moving a Folder inside itself or one of its own
+    /// Folders, or next to a Folder with the same name, returns 422.
+    ///
+    /// Takes filters.
+    pub async fn r#move_with(
+        &self,
+        folder_id: &str,
+        query: &FoldersMoveQuery,
+        body: &MoveFolder,
+    ) -> Result<models::Folder, Error> {
+        self.client
+            .send(
+                ApiRequest::new("PATCH", format!("/folders/{}/parent", enc(folder_id)))
+                    .query(query.to_query())
+                    .json(body.to_wire()),
+            )
+            .await?
+            .one()
+    }
+
     /// List a Folder's share links
     ///
     /// Returns the Folder's share links that are still active, newest first. Revoked and expired
@@ -456,6 +479,24 @@ impl Folders<'_> {
         self.client.send(ApiRequest::new("GET", format!("/folders/{}", enc(folder_id)))).await?.one()
     }
 
+    /// Retrieve a Folder
+    ///
+    /// Returns the Folder. Use `include=subfolders,videos` to get the Folders and Videos
+    /// directly inside it. Each included list holds at most 100: Subfolders ordered by name,
+    /// Videos newest first. The Folder's own `meta.subfolders_count` and `meta.videos_count` always give the full
+    /// counts, so a count above 100 means the list was cut short. For the full set, page through
+    /// `GET /v1/folders?filter\[parent_id\]=` and `GET /v1/videos?filter\[folder_id\]=` with this
+    /// Folder's id. `include` accepts only `parent`, `subfolders` and `videos`; a nested include
+    /// such as `subfolders.videos` returns 422.
+    ///
+    /// Takes filters.
+    pub async fn get_with(&self, folder_id: &str, query: &FoldersGetQuery) -> Result<models::Folder, Error> {
+        self.client
+            .send(ApiRequest::new("GET", format!("/folders/{}", enc(folder_id))).query(query.to_query()))
+            .await?
+            .one()
+    }
+
     /// Create a Folder
     ///
     /// Creates a Folder at the top level, or inside `parent_id`. The name is normalized to
@@ -465,6 +506,20 @@ impl Folders<'_> {
         self.client.send(ApiRequest::new("POST", "/folders".to_owned()).json(body.to_wire())).await?.one()
     }
 
+    /// Create a Folder
+    ///
+    /// Creates a Folder at the top level, or inside `parent_id`. The name is normalized to
+    /// lowercase words joined by hyphens. If a Folder with that name already exists in the
+    /// same place, it is returned with 200 instead of a new one with 201.
+    ///
+    /// Takes filters.
+    pub async fn create_with(&self, query: &FoldersCreateQuery, body: &CreateFolder) -> Result<models::Folder, Error> {
+        self.client
+            .send(ApiRequest::new("POST", "/folders".to_owned()).query(query.to_query()).json(body.to_wire()))
+            .await?
+            .one()
+    }
+
     /// Rename a Folder
     ///
     /// The new name is normalized the same way as on create. A name another Folder in the same
@@ -472,6 +527,28 @@ impl Folders<'_> {
     pub async fn update(&self, folder_id: &str, body: &RenameFolder) -> Result<models::Folder, Error> {
         self.client
             .send(ApiRequest::new("PATCH", format!("/folders/{}", enc(folder_id))).json(body.to_wire()))
+            .await?
+            .one()
+    }
+
+    /// Rename a Folder
+    ///
+    /// The new name is normalized the same way as on create. A name another Folder in the same
+    /// place already has returns 422.
+    ///
+    /// Takes filters.
+    pub async fn update_with(
+        &self,
+        folder_id: &str,
+        query: &FoldersUpdateQuery,
+        body: &RenameFolder,
+    ) -> Result<models::Folder, Error> {
+        self.client
+            .send(
+                ApiRequest::new("PATCH", format!("/folders/{}", enc(folder_id)))
+                    .query(query.to_query())
+                    .json(body.to_wire()),
+            )
             .await?
             .one()
     }
@@ -958,12 +1035,43 @@ impl Operations<'_> {
         self.client.send(ApiRequest::new("POST", format!("/operations/{}/cancel", enc(operation_id)))).await?.one()
     }
 
+    /// Cancel an Operation
+    ///
+    /// Asks the worker to stop. The worker stops when it finishes its current step. Returns the
+    /// Operation, so you can keep polling until it shows `cancelled`. If the workers can't be
+    /// reached, this returns a server error you can retry, so a failed cancel is never silent.
+    ///
+    /// Takes filters.
+    pub async fn cancel_with(
+        &self,
+        operation_id: &str,
+        query: &OperationsCancelQuery,
+    ) -> Result<models::Operation, Error> {
+        self.client
+            .send(ApiRequest::new("POST", format!("/operations/{}/cancel", enc(operation_id))).query(query.to_query()))
+            .await?
+            .one()
+    }
+
     /// Poll an Operation
     ///
     /// Returns the Operation's status, progress, result or error, and how long to wait before
     /// polling again. Once it has finished, it also returns what the work cost.
     pub async fn get(&self, operation_id: &str) -> Result<models::Operation, Error> {
         self.client.send(ApiRequest::new("GET", format!("/operations/{}", enc(operation_id)))).await?.one()
+    }
+
+    /// Poll an Operation
+    ///
+    /// Returns the Operation's status, progress, result or error, and how long to wait before
+    /// polling again. Once it has finished, it also returns what the work cost.
+    ///
+    /// Takes filters.
+    pub async fn get_with(&self, operation_id: &str, query: &OperationsGetQuery) -> Result<models::Operation, Error> {
+        self.client
+            .send(ApiRequest::new("GET", format!("/operations/{}", enc(operation_id))).query(query.to_query()))
+            .await?
+            .one()
     }
 }
 
@@ -1347,6 +1455,29 @@ impl Uploads<'_> {
             .one()
     }
 
+    /// Finalize an Upload Session
+    ///
+    /// Completes the upload from the list of part numbers and ETags you send, then creates the
+    /// Video and starts processing it. Returns the Video. Poll the Video, or its Operation, to
+    /// see how processing ends.
+    ///
+    /// Takes filters.
+    pub async fn finalize_with(
+        &self,
+        upload_session_id: &str,
+        query: &UploadsFinalizeQuery,
+        body: &FinalizeUploadSession,
+    ) -> Result<models::Video, Error> {
+        self.client
+            .send(
+                ApiRequest::new("POST", format!("/uploads/{}/finalize", enc(upload_session_id)))
+                    .query(query.to_query())
+                    .json(body.to_wire()),
+            )
+            .await?
+            .one()
+    }
+
     /// Resume an Upload Session
     ///
     /// Returns the parts already uploaded and fresh presigned URLs for the rest, so an
@@ -1422,6 +1553,20 @@ impl Videos<'_> {
         self.client.send(ApiRequest::new("POST", format!("/videos/{}/archive", enc(video_id)))).await?.one()
     }
 
+    /// Archive a Video
+    ///
+    /// Deletes the Video's renditions and storyboard and keeps the Source, poster and thumbnail.
+    /// The Video can't be played until you reprocess it. Only a Ready Video that didn't come from
+    /// a live stream can be archived. Archiving costs nothing. Returns the updated Video.
+    ///
+    /// Takes filters.
+    pub async fn archive_with(&self, video_id: &str, query: &VideosArchiveQuery) -> Result<models::Video, Error> {
+        self.client
+            .send(ApiRequest::new("POST", format!("/videos/{}/archive", enc(video_id))).query(query.to_query()))
+            .await?
+            .one()
+    }
+
     /// Request a caption translation
     ///
     /// Starts one translation per requested language from the captions of one of the Video's
@@ -1489,6 +1634,28 @@ impl Videos<'_> {
     pub async fn move_to_folder(&self, video_id: &str, body: &MoveVideoToFolder) -> Result<models::Video, Error> {
         self.client
             .send(ApiRequest::new("PUT", format!("/videos/{}/folder", enc(video_id))).json(body.to_wire()))
+            .await?
+            .one()
+    }
+
+    /// Move a Video to a Folder
+    ///
+    /// Files the Video in one of your Folders, or takes it back to the top level when
+    /// `folder_id` is null. A Video is in at most one Folder. Returns the updated Video.
+    ///
+    /// Takes filters.
+    pub async fn move_to_folder_with(
+        &self,
+        video_id: &str,
+        query: &VideosMoveToFolderQuery,
+        body: &MoveVideoToFolder,
+    ) -> Result<models::Video, Error> {
+        self.client
+            .send(
+                ApiRequest::new("PUT", format!("/videos/{}/folder", enc(video_id)))
+                    .query(query.to_query())
+                    .json(body.to_wire()),
+            )
             .await?
             .one()
     }
@@ -1607,6 +1774,33 @@ impl Videos<'_> {
             .one()
     }
 
+    /// Replace a Video's Source
+    ///
+    /// Uses the file from an Upload Session, with every part uploaded but not finalized, as the
+    /// Video's new Source and reprocesses the Video. Corrections to the Transcript are dropped with
+    /// the old file. Returns an Operation for the new job. A retry with the same Idempotency-Key
+    /// returns the same Operation and doesn't process the file twice. The Operation's
+    /// `preserved_caption_count` says how many captions a person wrote or uploaded were kept. When
+    /// the file doesn't fit your storage quota, you get `storage_quota_exceeded` (402) with the cost
+    /// estimate in the error document's `meta.cost`.
+    ///
+    /// Takes filters.
+    pub async fn replace_source_with(
+        &self,
+        video_id: &str,
+        query: &VideosReplaceSourceQuery,
+        body: &ReplaceVideoSource,
+    ) -> Result<models::Operation, Error> {
+        self.client
+            .send(
+                ApiRequest::new("POST", format!("/videos/{}/replace-source", enc(video_id)))
+                    .query(query.to_query())
+                    .json(body.to_wire()),
+            )
+            .await?
+            .one()
+    }
+
     /// Reprocess a Video
     ///
     /// Deletes the generated files and builds them all again from the Video's Source. A
@@ -1616,6 +1810,26 @@ impl Videos<'_> {
     /// or budget refuses returns the same estimate in the error document's `meta.cost`.
     pub async fn reprocess(&self, video_id: &str) -> Result<models::Operation, Error> {
         self.client.send(ApiRequest::new("POST", format!("/videos/{}/reprocess", enc(video_id)))).await?.one()
+    }
+
+    /// Reprocess a Video
+    ///
+    /// Deletes the generated files and builds them all again from the Video's Source. A
+    /// Transcript you corrected is kept, and its captions are made again from it. Returns an
+    /// Operation for the new job. This call costs money, so it supports a dry run that returns
+    /// the cost estimate as a `cost-estimates` resource without starting anything. A call your quota
+    /// or budget refuses returns the same estimate in the error document's `meta.cost`.
+    ///
+    /// Takes filters.
+    pub async fn reprocess_with(
+        &self,
+        video_id: &str,
+        query: &VideosReprocessQuery,
+    ) -> Result<models::Operation, Error> {
+        self.client
+            .send(ApiRequest::new("POST", format!("/videos/{}/reprocess", enc(video_id))).query(query.to_query()))
+            .await?
+            .one()
     }
 
     /// What `reprocess` would cost, without doing it.
@@ -1634,6 +1848,32 @@ impl Videos<'_> {
     pub async fn retranscribe(&self, video_id: &str, body: &Retranscribe) -> Result<models::Video, Error> {
         self.client
             .send(ApiRequest::new("POST", format!("/videos/{}/retranscribe", enc(video_id))).json(body.to_wire()))
+            .await?
+            .one()
+    }
+
+    /// Transcribe a Video again
+    ///
+    /// Runs transcription again on the primary audio track, from its audio. The new transcript
+    /// replaces the old one, even one a person corrected, and the captions made from it are made
+    /// again. Translations made from the old transcript are kept, with
+    /// `made_from_replaced_transcript` set, until you translate them again. Captions a person
+    /// uploaded stay. You get a 422 while processing or a transcription is still running. It
+    /// records transcription cost like a first run. Returns the Video.
+    ///
+    /// Takes filters.
+    pub async fn retranscribe_with(
+        &self,
+        video_id: &str,
+        query: &VideosRetranscribeQuery,
+        body: &Retranscribe,
+    ) -> Result<models::Video, Error> {
+        self.client
+            .send(
+                ApiRequest::new("POST", format!("/videos/{}/retranscribe", enc(video_id)))
+                    .query(query.to_query())
+                    .json(body.to_wire()),
+            )
             .await?
             .one()
     }
@@ -1663,6 +1903,24 @@ impl Videos<'_> {
         self.client.send(ApiRequest::new("POST", format!("/videos/{}/retry-failed", enc(video_id)))).await?.one()
     }
 
+    /// Retry a Video's failed stages
+    ///
+    /// Runs again only the steps of the most recent job that didn't finish. Returns an Operation
+    /// for those steps. It supports a dry run and returns the cost estimate the same way as
+    /// reprocess.
+    ///
+    /// Takes filters.
+    pub async fn retry_failed_with(
+        &self,
+        video_id: &str,
+        query: &VideosRetryFailedQuery,
+    ) -> Result<models::Operation, Error> {
+        self.client
+            .send(ApiRequest::new("POST", format!("/videos/{}/retry-failed", enc(video_id))).query(query.to_query()))
+            .await?
+            .one()
+    }
+
     /// What `retry_failed` would cost, without doing it.
     pub async fn preview_retry_failed(&self, video_id: &str) -> Result<models::CostEstimate, Error> {
         self.client
@@ -1678,11 +1936,35 @@ impl Videos<'_> {
         self.client.send(ApiRequest::new("GET", format!("/videos/{}", enc(video_id)))).await?.one()
     }
 
+    /// Retrieve a Video
+    ///
+    /// Returns the Video, including its most recent processing job.
+    ///
+    /// Takes filters.
+    pub async fn get_with(&self, video_id: &str, query: &VideosGetQuery) -> Result<models::Video, Error> {
+        self.client
+            .send(ApiRequest::new("GET", format!("/videos/{}", enc(video_id))).query(query.to_query()))
+            .await?
+            .one()
+    }
+
     /// Create a Video
     ///
     /// Creates a Video from the metadata you send and returns it.
     pub async fn create(&self, body: &CreateVideo) -> Result<models::Video, Error> {
         self.client.send(ApiRequest::new("POST", "/videos".to_owned()).json(body.to_wire())).await?.one()
+    }
+
+    /// Create a Video
+    ///
+    /// Creates a Video from the metadata you send and returns it.
+    ///
+    /// Takes filters.
+    pub async fn create_with(&self, query: &VideosCreateQuery, body: &CreateVideo) -> Result<models::Video, Error> {
+        self.client
+            .send(ApiRequest::new("POST", "/videos".to_owned()).query(query.to_query()).json(body.to_wire()))
+            .await?
+            .one()
     }
 
     /// Transcribe a Video anyway
@@ -1695,6 +1977,29 @@ impl Videos<'_> {
     /// Video's assets when the run finishes. Returns the Video.
     pub async fn transcribe_anyway(&self, video_id: &str) -> Result<models::Video, Error> {
         self.client.send(ApiRequest::new("POST", format!("/videos/{}/transcribe-anyway", enc(video_id)))).await?.one()
+    }
+
+    /// Transcribe a Video anyway
+    ///
+    /// Lakeview does not transcribe a track it heard no speech in, so the Video gets no captions.
+    /// Speech that is very quiet, or limited hard under music, can be missed. This sends the
+    /// primary audio track for transcription anyway. It is offered only when that check skipped
+    /// the track, or when an earlier forced run was refused by spending limits or failed; otherwise
+    /// you get a 422. It records transcription cost. The transcript and captions appear in the
+    /// Video's assets when the run finishes. Returns the Video.
+    ///
+    /// Takes filters.
+    pub async fn transcribe_anyway_with(
+        &self,
+        video_id: &str,
+        query: &VideosTranscribeAnywayQuery,
+    ) -> Result<models::Video, Error> {
+        self.client
+            .send(
+                ApiRequest::new("POST", format!("/videos/{}/transcribe-anyway", enc(video_id))).query(query.to_query()),
+            )
+            .await?
+            .one()
     }
 
     /// What `transcribe_anyway` would cost, without doing it.
@@ -1759,6 +2064,28 @@ impl Videos<'_> {
     /// `tags` is required on every request. Send an empty array to remove every tag.
     pub async fn update(&self, video_id: &str, body: &VideoMetadata) -> Result<models::Video, Error> {
         self.client.send(ApiRequest::new("PUT", format!("/videos/{}", enc(video_id))).json(body.to_wire())).await?.one()
+    }
+
+    /// Update a Video's metadata
+    ///
+    /// Replaces the metadata in full. The `tags` you send replace all the current tags, so
+    /// `tags` is required on every request. Send an empty array to remove every tag.
+    ///
+    /// Takes filters.
+    pub async fn update_with(
+        &self,
+        video_id: &str,
+        query: &VideosUpdateQuery,
+        body: &VideoMetadata,
+    ) -> Result<models::Video, Error> {
+        self.client
+            .send(
+                ApiRequest::new("PUT", format!("/videos/{}", enc(video_id)))
+                    .query(query.to_query())
+                    .json(body.to_wire()),
+            )
+            .await?
+            .one()
     }
 
     /// List a Video's watch links

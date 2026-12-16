@@ -248,6 +248,11 @@ pub(crate) fn query_value(value: &impl std::fmt::Display) -> String {
     value.to_string()
 }
 
+/// A list the API reads as one query value, its items joined by commas.
+pub(crate) fn query_list(items: &[impl std::fmt::Display]) -> String {
+    items.iter().map(ToString::to_string).collect::<Vec<_>>().join(",")
+}
+
 /// A boolean query parameter: the API reads `1` and `0`, and refuses `true` and `false`.
 pub(crate) fn query_bool(value: &bool) -> String {
     if *value { "1" } else { "0" }.to_owned()

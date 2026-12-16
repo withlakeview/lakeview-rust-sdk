@@ -252,7 +252,7 @@ impl ToWire for AudioTrackMimeType {
     }
 }
 
-/// What a Broadcast shows: a meeting fed in live, the Studio, where the Host and guests go live from the browser, the Host's own encoder (such as OBS) sending to Lakeview, or, for Simulive, a ready Video of the Organization's Lakeview team played at the published time.
+/// What a Broadcast shows: a meeting fed in live, the Studio, where the Host and guests go live from the browser, the Host's own encoder (such as OBS) sending to Lakeview, or, for Simulive, a ready Video of the Team played at the published time.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum BroadcastSource {
@@ -610,51 +610,6 @@ impl ToWire for CreateExportTier {
     }
 }
 
-/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum CreatedFolderShareLinkCreatedByType {
-    /// `user`
-    User,
-    /// `api_key`
-    ApiKey,
-    /// A value this version of the SDK does not know.
-    Unknown(String),
-}
-
-impl CreatedFolderShareLinkCreatedByType {
-    /// The value as the API writes it.
-    pub fn as_str(&self) -> &str {
-        match self {
-            Self::User => "user",
-            Self::ApiKey => "api_key",
-            Self::Unknown(value) => value,
-        }
-    }
-}
-
-impl std::fmt::Display for CreatedFolderShareLinkCreatedByType {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-impl FromWire for CreatedFolderShareLinkCreatedByType {
-    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
-        Ok(match wire::text(v)? {
-            "user" => Self::User,
-            "api_key" => Self::ApiKey,
-            other => Self::Unknown(other.to_owned()),
-        })
-    }
-}
-
-impl ToWire for CreatedFolderShareLinkCreatedByType {
-    fn to_wire(&self) -> Value {
-        Value::String(self.as_str().to_owned())
-    }
-}
-
 /// `active` while the link opens, `expired` once `expires_at` has passed, and `revoked`
 /// once it has been revoked.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -700,51 +655,6 @@ impl FromWire for CreatedFolderShareLinkStatus {
 }
 
 impl ToWire for CreatedFolderShareLinkStatus {
-    fn to_wire(&self) -> Value {
-        Value::String(self.as_str().to_owned())
-    }
-}
-
-/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum CreatedWatchLinkCreatedByType {
-    /// `user`
-    User,
-    /// `api_key`
-    ApiKey,
-    /// A value this version of the SDK does not know.
-    Unknown(String),
-}
-
-impl CreatedWatchLinkCreatedByType {
-    /// The value as the API writes it.
-    pub fn as_str(&self) -> &str {
-        match self {
-            Self::User => "user",
-            Self::ApiKey => "api_key",
-            Self::Unknown(value) => value,
-        }
-    }
-}
-
-impl std::fmt::Display for CreatedWatchLinkCreatedByType {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-impl FromWire for CreatedWatchLinkCreatedByType {
-    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
-        Ok(match wire::text(v)? {
-            "user" => Self::User,
-            "api_key" => Self::ApiKey,
-            other => Self::Unknown(other.to_owned()),
-        })
-    }
-}
-
-impl ToWire for CreatedWatchLinkCreatedByType {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
     }
@@ -938,51 +848,6 @@ impl FromWire for ExportManifestObjectKind {
 }
 
 impl ToWire for ExportManifestObjectKind {
-    fn to_wire(&self) -> Value {
-        Value::String(self.as_str().to_owned())
-    }
-}
-
-/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum ExportOperationCreatedByType {
-    /// `user`
-    User,
-    /// `api_key`
-    ApiKey,
-    /// A value this version of the SDK does not know.
-    Unknown(String),
-}
-
-impl ExportOperationCreatedByType {
-    /// The value as the API writes it.
-    pub fn as_str(&self) -> &str {
-        match self {
-            Self::User => "user",
-            Self::ApiKey => "api_key",
-            Self::Unknown(value) => value,
-        }
-    }
-}
-
-impl std::fmt::Display for ExportOperationCreatedByType {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-impl FromWire for ExportOperationCreatedByType {
-    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
-        Ok(match wire::text(v)? {
-            "user" => Self::User,
-            "api_key" => Self::ApiKey,
-            other => Self::Unknown(other.to_owned()),
-        })
-    }
-}
-
-impl ToWire for ExportOperationCreatedByType {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
     }
@@ -1273,91 +1138,46 @@ impl ToWire for ExportOperationStatus {
     }
 }
 
-/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+/// One of the values the API names for `exports_manifest_for_video_query_tier`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
-pub enum FolderCreatedByType {
-    /// `user`
-    User,
-    /// `api_key`
-    ApiKey,
+pub enum ExportsManifestForVideoQueryTier {
+    /// `renditions`
+    Renditions,
+    /// `assets`
+    Assets,
     /// A value this version of the SDK does not know.
     Unknown(String),
 }
 
-impl FolderCreatedByType {
+impl ExportsManifestForVideoQueryTier {
     /// The value as the API writes it.
     pub fn as_str(&self) -> &str {
         match self {
-            Self::User => "user",
-            Self::ApiKey => "api_key",
+            Self::Renditions => "renditions",
+            Self::Assets => "assets",
             Self::Unknown(value) => value,
         }
     }
 }
 
-impl std::fmt::Display for FolderCreatedByType {
+impl std::fmt::Display for ExportsManifestForVideoQueryTier {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
     }
 }
 
-impl FromWire for FolderCreatedByType {
+impl FromWire for ExportsManifestForVideoQueryTier {
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
-            "user" => Self::User,
-            "api_key" => Self::ApiKey,
+            "renditions" => Self::Renditions,
+            "assets" => Self::Assets,
             other => Self::Unknown(other.to_owned()),
         })
     }
 }
 
-impl ToWire for FolderCreatedByType {
-    fn to_wire(&self) -> Value {
-        Value::String(self.as_str().to_owned())
-    }
-}
-
-/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum FolderShareLinkCreatedByType {
-    /// `user`
-    User,
-    /// `api_key`
-    ApiKey,
-    /// A value this version of the SDK does not know.
-    Unknown(String),
-}
-
-impl FolderShareLinkCreatedByType {
-    /// The value as the API writes it.
-    pub fn as_str(&self) -> &str {
-        match self {
-            Self::User => "user",
-            Self::ApiKey => "api_key",
-            Self::Unknown(value) => value,
-        }
-    }
-}
-
-impl std::fmt::Display for FolderShareLinkCreatedByType {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-impl FromWire for FolderShareLinkCreatedByType {
-    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
-        Ok(match wire::text(v)? {
-            "user" => Self::User,
-            "api_key" => Self::ApiKey,
-            other => Self::Unknown(other.to_owned()),
-        })
-    }
-}
-
-impl ToWire for FolderShareLinkCreatedByType {
+impl ToWire for ExportsManifestForVideoQueryTier {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
     }
@@ -1413,46 +1233,214 @@ impl ToWire for FolderShareLinkStatus {
     }
 }
 
-/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+/// One of the values the API names for `folders_create_query_include`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
-pub enum HlsLinkCreatedByType {
-    /// `user`
-    User,
-    /// `api_key`
-    ApiKey,
+pub enum FoldersCreateQueryInclude {
+    /// `parent`
+    Parent,
     /// A value this version of the SDK does not know.
     Unknown(String),
 }
 
-impl HlsLinkCreatedByType {
+impl FoldersCreateQueryInclude {
     /// The value as the API writes it.
     pub fn as_str(&self) -> &str {
         match self {
-            Self::User => "user",
-            Self::ApiKey => "api_key",
+            Self::Parent => "parent",
             Self::Unknown(value) => value,
         }
     }
 }
 
-impl std::fmt::Display for HlsLinkCreatedByType {
+impl std::fmt::Display for FoldersCreateQueryInclude {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
     }
 }
 
-impl FromWire for HlsLinkCreatedByType {
+impl FromWire for FoldersCreateQueryInclude {
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
-            "user" => Self::User,
-            "api_key" => Self::ApiKey,
+            "parent" => Self::Parent,
             other => Self::Unknown(other.to_owned()),
         })
     }
 }
 
-impl ToWire for HlsLinkCreatedByType {
+impl ToWire for FoldersCreateQueryInclude {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `folders_get_query_include`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum FoldersGetQueryInclude {
+    /// `parent`
+    Parent,
+    /// `subfolders`
+    Subfolders,
+    /// `videos`
+    Videos,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl FoldersGetQueryInclude {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Parent => "parent",
+            Self::Subfolders => "subfolders",
+            Self::Videos => "videos",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for FoldersGetQueryInclude {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for FoldersGetQueryInclude {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "parent" => Self::Parent,
+            "subfolders" => Self::Subfolders,
+            "videos" => Self::Videos,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for FoldersGetQueryInclude {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `folders_list_query_include`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum FoldersListQueryInclude {
+    /// `parent`
+    Parent,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl FoldersListQueryInclude {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Parent => "parent",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for FoldersListQueryInclude {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for FoldersListQueryInclude {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "parent" => Self::Parent,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for FoldersListQueryInclude {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `folders_move_query_include`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum FoldersMoveQueryInclude {
+    /// `parent`
+    Parent,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl FoldersMoveQueryInclude {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Parent => "parent",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for FoldersMoveQueryInclude {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for FoldersMoveQueryInclude {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "parent" => Self::Parent,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for FoldersMoveQueryInclude {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `folders_update_query_include`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum FoldersUpdateQueryInclude {
+    /// `parent`
+    Parent,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl FoldersUpdateQueryInclude {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Parent => "parent",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for FoldersUpdateQueryInclude {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for FoldersUpdateQueryInclude {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "parent" => Self::Parent,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for FoldersUpdateQueryInclude {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
     }
@@ -1503,51 +1491,6 @@ impl FromWire for HlsLinkStatus {
 }
 
 impl ToWire for HlsLinkStatus {
-    fn to_wire(&self) -> Value {
-        Value::String(self.as_str().to_owned())
-    }
-}
-
-/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum ImportOperationCreatedByType {
-    /// `user`
-    User,
-    /// `api_key`
-    ApiKey,
-    /// A value this version of the SDK does not know.
-    Unknown(String),
-}
-
-impl ImportOperationCreatedByType {
-    /// The value as the API writes it.
-    pub fn as_str(&self) -> &str {
-        match self {
-            Self::User => "user",
-            Self::ApiKey => "api_key",
-            Self::Unknown(value) => value,
-        }
-    }
-}
-
-impl std::fmt::Display for ImportOperationCreatedByType {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-impl FromWire for ImportOperationCreatedByType {
-    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
-        Ok(match wire::text(v)? {
-            "user" => Self::User,
-            "api_key" => Self::ApiKey,
-            other => Self::Unknown(other.to_owned()),
-        })
-    }
-}
-
-impl ToWire for ImportOperationCreatedByType {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
     }
@@ -1810,96 +1753,6 @@ impl FromWire for LiveEventsListQueryState {
 }
 
 impl ToWire for LiveEventsListQueryState {
-    fn to_wire(&self) -> Value {
-        Value::String(self.as_str().to_owned())
-    }
-}
-
-/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum LiveStreamCreatedByType {
-    /// `user`
-    User,
-    /// `api_key`
-    ApiKey,
-    /// A value this version of the SDK does not know.
-    Unknown(String),
-}
-
-impl LiveStreamCreatedByType {
-    /// The value as the API writes it.
-    pub fn as_str(&self) -> &str {
-        match self {
-            Self::User => "user",
-            Self::ApiKey => "api_key",
-            Self::Unknown(value) => value,
-        }
-    }
-}
-
-impl std::fmt::Display for LiveStreamCreatedByType {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-impl FromWire for LiveStreamCreatedByType {
-    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
-        Ok(match wire::text(v)? {
-            "user" => Self::User,
-            "api_key" => Self::ApiKey,
-            other => Self::Unknown(other.to_owned()),
-        })
-    }
-}
-
-impl ToWire for LiveStreamCreatedByType {
-    fn to_wire(&self) -> Value {
-        Value::String(self.as_str().to_owned())
-    }
-}
-
-/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum LiveStreamCredentialCreatedByType {
-    /// `user`
-    User,
-    /// `api_key`
-    ApiKey,
-    /// A value this version of the SDK does not know.
-    Unknown(String),
-}
-
-impl LiveStreamCredentialCreatedByType {
-    /// The value as the API writes it.
-    pub fn as_str(&self) -> &str {
-        match self {
-            Self::User => "user",
-            Self::ApiKey => "api_key",
-            Self::Unknown(value) => value,
-        }
-    }
-}
-
-impl std::fmt::Display for LiveStreamCredentialCreatedByType {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-impl FromWire for LiveStreamCredentialCreatedByType {
-    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
-        Ok(match wire::text(v)? {
-            "user" => Self::User,
-            "api_key" => Self::ApiKey,
-            other => Self::Unknown(other.to_owned()),
-        })
-    }
-}
-
-impl ToWire for LiveStreamCredentialCreatedByType {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
     }
@@ -2204,6 +2057,51 @@ impl FromWire for LiveStreamStatus {
 }
 
 impl ToWire for LiveStreamStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum MakerType {
+    /// `user`
+    User,
+    /// `api_key`
+    ApiKey,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl MakerType {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::User => "user",
+            Self::ApiKey => "api_key",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for MakerType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for MakerType {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "user" => Self::User,
+            "api_key" => Self::ApiKey,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for MakerType {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
     }
@@ -2548,6 +2446,88 @@ impl ToWire for OperationStatusReason {
     }
 }
 
+/// One of the values the API names for `operations_cancel_query_include`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum OperationsCancelQueryInclude {
+    /// `subject`
+    Subject,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl OperationsCancelQueryInclude {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Subject => "subject",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for OperationsCancelQueryInclude {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for OperationsCancelQueryInclude {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "subject" => Self::Subject,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for OperationsCancelQueryInclude {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `operations_get_query_include`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum OperationsGetQueryInclude {
+    /// `subject`
+    Subject,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl OperationsGetQueryInclude {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Subject => "subject",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for OperationsGetQueryInclude {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for OperationsGetQueryInclude {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "subject" => Self::Subject,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for OperationsGetQueryInclude {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
 /// What the job does: `media.transcode_hls` encodes the Source into Renditions and
 /// Assets, `media.extract_audio` prepares an audio track for transcription, and
 /// `media.encode_audio_track` encodes an uploaded Audio Track.
@@ -2661,51 +2641,6 @@ impl FromWire for ProcessingJobStatus {
 }
 
 impl ToWire for ProcessingJobStatus {
-    fn to_wire(&self) -> Value {
-        Value::String(self.as_str().to_owned())
-    }
-}
-
-/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum PublicLinkCreatedByType {
-    /// `user`
-    User,
-    /// `api_key`
-    ApiKey,
-    /// A value this version of the SDK does not know.
-    Unknown(String),
-}
-
-impl PublicLinkCreatedByType {
-    /// The value as the API writes it.
-    pub fn as_str(&self) -> &str {
-        match self {
-            Self::User => "user",
-            Self::ApiKey => "api_key",
-            Self::Unknown(value) => value,
-        }
-    }
-}
-
-impl std::fmt::Display for PublicLinkCreatedByType {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-impl FromWire for PublicLinkCreatedByType {
-    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
-        Ok(match wire::text(v)? {
-            "user" => Self::User,
-            "api_key" => Self::ApiKey,
-            other => Self::Unknown(other.to_owned()),
-        })
-    }
-}
-
-impl ToWire for PublicLinkCreatedByType {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
     }
@@ -3381,51 +3316,6 @@ impl ToWire for SearchIndexStatus {
     }
 }
 
-/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum TagCreatedByType {
-    /// `user`
-    User,
-    /// `api_key`
-    ApiKey,
-    /// A value this version of the SDK does not know.
-    Unknown(String),
-}
-
-impl TagCreatedByType {
-    /// The value as the API writes it.
-    pub fn as_str(&self) -> &str {
-        match self {
-            Self::User => "user",
-            Self::ApiKey => "api_key",
-            Self::Unknown(value) => value,
-        }
-    }
-}
-
-impl std::fmt::Display for TagCreatedByType {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-impl FromWire for TagCreatedByType {
-    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
-        Ok(match wire::text(v)? {
-            "user" => Self::User,
-            "api_key" => Self::ApiKey,
-            other => Self::Unknown(other.to_owned()),
-        })
-    }
-}
-
-impl ToWire for TagCreatedByType {
-    fn to_wire(&self) -> Value {
-        Value::String(self.as_str().to_owned())
-    }
-}
-
 /// How close the projected Overage is to the budget: `under`, then `warn` at 75%,
 /// `critical` at 90% and `paused` at 100%. While `paused`, work that would add more
 /// Overage is not started. `off` when no budget is set.
@@ -3648,51 +3538,6 @@ impl ToWire for UpdateLiveEventRegistrationMode {
     }
 }
 
-/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum UploadSessionCreatedByType {
-    /// `user`
-    User,
-    /// `api_key`
-    ApiKey,
-    /// A value this version of the SDK does not know.
-    Unknown(String),
-}
-
-impl UploadSessionCreatedByType {
-    /// The value as the API writes it.
-    pub fn as_str(&self) -> &str {
-        match self {
-            Self::User => "user",
-            Self::ApiKey => "api_key",
-            Self::Unknown(value) => value,
-        }
-    }
-}
-
-impl std::fmt::Display for UploadSessionCreatedByType {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-impl FromWire for UploadSessionCreatedByType {
-    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
-        Ok(match wire::text(v)? {
-            "user" => Self::User,
-            "api_key" => Self::ApiKey,
-            other => Self::Unknown(other.to_owned()),
-        })
-    }
-}
-
-impl ToWire for UploadSessionCreatedByType {
-    fn to_wire(&self) -> Value {
-        Value::String(self.as_str().to_owned())
-    }
-}
-
 /// `video` for a new Video, or `audio_track` for an extra Audio Track on an existing
 /// one.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -3797,46 +3642,58 @@ impl ToWire for UploadSessionStatus {
     }
 }
 
-/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+/// One of the values the API names for `uploads_finalize_query_include`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
-pub enum VideoCreatedByType {
-    /// `user`
-    User,
-    /// `api_key`
-    ApiKey,
+pub enum UploadsFinalizeQueryInclude {
+    /// `renditions`
+    Renditions,
+    /// `assets`
+    Assets,
+    /// `audio_tracks`
+    AudioTracks,
+    /// `latest_processing_job`
+    LatestProcessingJob,
+    /// `folder`
+    Folder,
     /// A value this version of the SDK does not know.
     Unknown(String),
 }
 
-impl VideoCreatedByType {
+impl UploadsFinalizeQueryInclude {
     /// The value as the API writes it.
     pub fn as_str(&self) -> &str {
         match self {
-            Self::User => "user",
-            Self::ApiKey => "api_key",
+            Self::Renditions => "renditions",
+            Self::Assets => "assets",
+            Self::AudioTracks => "audio_tracks",
+            Self::LatestProcessingJob => "latest_processing_job",
+            Self::Folder => "folder",
             Self::Unknown(value) => value,
         }
     }
 }
 
-impl std::fmt::Display for VideoCreatedByType {
+impl std::fmt::Display for UploadsFinalizeQueryInclude {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
     }
 }
 
-impl FromWire for VideoCreatedByType {
+impl FromWire for UploadsFinalizeQueryInclude {
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
-            "user" => Self::User,
-            "api_key" => Self::ApiKey,
+            "renditions" => Self::Renditions,
+            "assets" => Self::Assets,
+            "audio_tracks" => Self::AudioTracks,
+            "latest_processing_job" => Self::LatestProcessingJob,
+            "folder" => Self::Folder,
             other => Self::Unknown(other.to_owned()),
         })
     }
 }
 
-impl ToWire for VideoCreatedByType {
+impl ToWire for UploadsFinalizeQueryInclude {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
     }
@@ -4071,6 +3928,283 @@ impl ToWire for VideoStatus {
     }
 }
 
+/// One of the values the API names for `videos_archive_query_include`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum VideosArchiveQueryInclude {
+    /// `renditions`
+    Renditions,
+    /// `assets`
+    Assets,
+    /// `audio_tracks`
+    AudioTracks,
+    /// `latest_processing_job`
+    LatestProcessingJob,
+    /// `folder`
+    Folder,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl VideosArchiveQueryInclude {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Renditions => "renditions",
+            Self::Assets => "assets",
+            Self::AudioTracks => "audio_tracks",
+            Self::LatestProcessingJob => "latest_processing_job",
+            Self::Folder => "folder",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for VideosArchiveQueryInclude {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for VideosArchiveQueryInclude {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "renditions" => Self::Renditions,
+            "assets" => Self::Assets,
+            "audio_tracks" => Self::AudioTracks,
+            "latest_processing_job" => Self::LatestProcessingJob,
+            "folder" => Self::Folder,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for VideosArchiveQueryInclude {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `videos_create_query_include`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum VideosCreateQueryInclude {
+    /// `renditions`
+    Renditions,
+    /// `assets`
+    Assets,
+    /// `audio_tracks`
+    AudioTracks,
+    /// `latest_processing_job`
+    LatestProcessingJob,
+    /// `folder`
+    Folder,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl VideosCreateQueryInclude {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Renditions => "renditions",
+            Self::Assets => "assets",
+            Self::AudioTracks => "audio_tracks",
+            Self::LatestProcessingJob => "latest_processing_job",
+            Self::Folder => "folder",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for VideosCreateQueryInclude {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for VideosCreateQueryInclude {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "renditions" => Self::Renditions,
+            "assets" => Self::Assets,
+            "audio_tracks" => Self::AudioTracks,
+            "latest_processing_job" => Self::LatestProcessingJob,
+            "folder" => Self::Folder,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for VideosCreateQueryInclude {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `videos_get_query_include`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum VideosGetQueryInclude {
+    /// `renditions`
+    Renditions,
+    /// `assets`
+    Assets,
+    /// `audio_tracks`
+    AudioTracks,
+    /// `latest_processing_job`
+    LatestProcessingJob,
+    /// `folder`
+    Folder,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl VideosGetQueryInclude {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Renditions => "renditions",
+            Self::Assets => "assets",
+            Self::AudioTracks => "audio_tracks",
+            Self::LatestProcessingJob => "latest_processing_job",
+            Self::Folder => "folder",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for VideosGetQueryInclude {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for VideosGetQueryInclude {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "renditions" => Self::Renditions,
+            "assets" => Self::Assets,
+            "audio_tracks" => Self::AudioTracks,
+            "latest_processing_job" => Self::LatestProcessingJob,
+            "folder" => Self::Folder,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for VideosGetQueryInclude {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `videos_list_query_include`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum VideosListQueryInclude {
+    /// `renditions`
+    Renditions,
+    /// `assets`
+    Assets,
+    /// `audio_tracks`
+    AudioTracks,
+    /// `latest_processing_job`
+    LatestProcessingJob,
+    /// `folder`
+    Folder,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl VideosListQueryInclude {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Renditions => "renditions",
+            Self::Assets => "assets",
+            Self::AudioTracks => "audio_tracks",
+            Self::LatestProcessingJob => "latest_processing_job",
+            Self::Folder => "folder",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for VideosListQueryInclude {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for VideosListQueryInclude {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "renditions" => Self::Renditions,
+            "assets" => Self::Assets,
+            "audio_tracks" => Self::AudioTracks,
+            "latest_processing_job" => Self::LatestProcessingJob,
+            "folder" => Self::Folder,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for VideosListQueryInclude {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `videos_list_query_origin`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum VideosListQueryOrigin {
+    /// `uploaded`
+    Uploaded,
+    /// `imported`
+    Imported,
+    /// `live`
+    Live,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl VideosListQueryOrigin {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Uploaded => "uploaded",
+            Self::Imported => "imported",
+            Self::Live => "live",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for VideosListQueryOrigin {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for VideosListQueryOrigin {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "uploaded" => Self::Uploaded,
+            "imported" => Self::Imported,
+            "live" => Self::Live,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for VideosListQueryOrigin {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
 /// One of the values the API names for `videos_list_query_status`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
@@ -4112,46 +4246,352 @@ impl ToWire for VideosListQueryStatus {
     }
 }
 
-/// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+/// One of the values the API names for `videos_move_to_folder_query_include`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
-pub enum WatchLinkCreatedByType {
-    /// `user`
-    User,
-    /// `api_key`
-    ApiKey,
+pub enum VideosMoveToFolderQueryInclude {
+    /// `renditions`
+    Renditions,
+    /// `assets`
+    Assets,
+    /// `audio_tracks`
+    AudioTracks,
+    /// `latest_processing_job`
+    LatestProcessingJob,
+    /// `folder`
+    Folder,
     /// A value this version of the SDK does not know.
     Unknown(String),
 }
 
-impl WatchLinkCreatedByType {
+impl VideosMoveToFolderQueryInclude {
     /// The value as the API writes it.
     pub fn as_str(&self) -> &str {
         match self {
-            Self::User => "user",
-            Self::ApiKey => "api_key",
+            Self::Renditions => "renditions",
+            Self::Assets => "assets",
+            Self::AudioTracks => "audio_tracks",
+            Self::LatestProcessingJob => "latest_processing_job",
+            Self::Folder => "folder",
             Self::Unknown(value) => value,
         }
     }
 }
 
-impl std::fmt::Display for WatchLinkCreatedByType {
+impl std::fmt::Display for VideosMoveToFolderQueryInclude {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
     }
 }
 
-impl FromWire for WatchLinkCreatedByType {
+impl FromWire for VideosMoveToFolderQueryInclude {
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
-            "user" => Self::User,
-            "api_key" => Self::ApiKey,
+            "renditions" => Self::Renditions,
+            "assets" => Self::Assets,
+            "audio_tracks" => Self::AudioTracks,
+            "latest_processing_job" => Self::LatestProcessingJob,
+            "folder" => Self::Folder,
             other => Self::Unknown(other.to_owned()),
         })
     }
 }
 
-impl ToWire for WatchLinkCreatedByType {
+impl ToWire for VideosMoveToFolderQueryInclude {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `videos_replace_source_query_include`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum VideosReplaceSourceQueryInclude {
+    /// `subject`
+    Subject,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl VideosReplaceSourceQueryInclude {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Subject => "subject",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for VideosReplaceSourceQueryInclude {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for VideosReplaceSourceQueryInclude {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "subject" => Self::Subject,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for VideosReplaceSourceQueryInclude {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `videos_reprocess_query_include`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum VideosReprocessQueryInclude {
+    /// `subject`
+    Subject,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl VideosReprocessQueryInclude {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Subject => "subject",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for VideosReprocessQueryInclude {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for VideosReprocessQueryInclude {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "subject" => Self::Subject,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for VideosReprocessQueryInclude {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `videos_retranscribe_query_include`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum VideosRetranscribeQueryInclude {
+    /// `renditions`
+    Renditions,
+    /// `assets`
+    Assets,
+    /// `audio_tracks`
+    AudioTracks,
+    /// `latest_processing_job`
+    LatestProcessingJob,
+    /// `folder`
+    Folder,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl VideosRetranscribeQueryInclude {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Renditions => "renditions",
+            Self::Assets => "assets",
+            Self::AudioTracks => "audio_tracks",
+            Self::LatestProcessingJob => "latest_processing_job",
+            Self::Folder => "folder",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for VideosRetranscribeQueryInclude {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for VideosRetranscribeQueryInclude {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "renditions" => Self::Renditions,
+            "assets" => Self::Assets,
+            "audio_tracks" => Self::AudioTracks,
+            "latest_processing_job" => Self::LatestProcessingJob,
+            "folder" => Self::Folder,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for VideosRetranscribeQueryInclude {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `videos_retry_failed_query_include`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum VideosRetryFailedQueryInclude {
+    /// `subject`
+    Subject,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl VideosRetryFailedQueryInclude {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Subject => "subject",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for VideosRetryFailedQueryInclude {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for VideosRetryFailedQueryInclude {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "subject" => Self::Subject,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for VideosRetryFailedQueryInclude {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `videos_transcribe_anyway_query_include`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum VideosTranscribeAnywayQueryInclude {
+    /// `renditions`
+    Renditions,
+    /// `assets`
+    Assets,
+    /// `audio_tracks`
+    AudioTracks,
+    /// `latest_processing_job`
+    LatestProcessingJob,
+    /// `folder`
+    Folder,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl VideosTranscribeAnywayQueryInclude {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Renditions => "renditions",
+            Self::Assets => "assets",
+            Self::AudioTracks => "audio_tracks",
+            Self::LatestProcessingJob => "latest_processing_job",
+            Self::Folder => "folder",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for VideosTranscribeAnywayQueryInclude {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for VideosTranscribeAnywayQueryInclude {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "renditions" => Self::Renditions,
+            "assets" => Self::Assets,
+            "audio_tracks" => Self::AudioTracks,
+            "latest_processing_job" => Self::LatestProcessingJob,
+            "folder" => Self::Folder,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for VideosTranscribeAnywayQueryInclude {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `videos_update_query_include`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum VideosUpdateQueryInclude {
+    /// `renditions`
+    Renditions,
+    /// `assets`
+    Assets,
+    /// `audio_tracks`
+    AudioTracks,
+    /// `latest_processing_job`
+    LatestProcessingJob,
+    /// `folder`
+    Folder,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl VideosUpdateQueryInclude {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Renditions => "renditions",
+            Self::Assets => "assets",
+            Self::AudioTracks => "audio_tracks",
+            Self::LatestProcessingJob => "latest_processing_job",
+            Self::Folder => "folder",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for VideosUpdateQueryInclude {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for VideosUpdateQueryInclude {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "renditions" => Self::Renditions,
+            "assets" => Self::Assets,
+            "audio_tracks" => Self::AudioTracks,
+            "latest_processing_job" => Self::LatestProcessingJob,
+            "folder" => Self::Folder,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for VideosUpdateQueryInclude {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
     }
@@ -4264,10 +4704,57 @@ impl ToWire for WatchLinkStatus {
     }
 }
 
-/// One of the values the API names for `webhook_endpoint_input_subscription`.
+/// `active` while events are sent here, `disabled` when they are not. Lakeview disables
+/// an endpoint itself after too many deliveries in a row fail every retry; set it back
+/// to `active` to resume.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
-pub enum WebhookEndpointInputSubscription {
+pub enum WebhookEndpointStatus {
+    /// `active`
+    Active,
+    /// `disabled`
+    Disabled,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl WebhookEndpointStatus {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Active => "active",
+            Self::Disabled => "disabled",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for WebhookEndpointStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for WebhookEndpointStatus {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "active" => Self::Active,
+            "disabled" => Self::Disabled,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for WebhookEndpointStatus {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// What a webhook endpoint subscribes to: one event by name, a family wildcard such as `livestream.*`, or `*` for every lifecycle event.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum WebhookSubscription {
     /// `*`
     V,
     /// `video.*`
@@ -4366,7 +4853,7 @@ pub enum WebhookEndpointInputSubscription {
     Unknown(String),
 }
 
-impl WebhookEndpointInputSubscription {
+impl WebhookSubscription {
     /// The value as the API writes it.
     pub fn as_str(&self) -> &str {
         match self {
@@ -4422,13 +4909,13 @@ impl WebhookEndpointInputSubscription {
     }
 }
 
-impl std::fmt::Display for WebhookEndpointInputSubscription {
+impl std::fmt::Display for WebhookSubscription {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
     }
 }
 
-impl FromWire for WebhookEndpointInputSubscription {
+impl FromWire for WebhookSubscription {
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "*" => Self::V,
@@ -4483,54 +4970,7 @@ impl FromWire for WebhookEndpointInputSubscription {
     }
 }
 
-impl ToWire for WebhookEndpointInputSubscription {
-    fn to_wire(&self) -> Value {
-        Value::String(self.as_str().to_owned())
-    }
-}
-
-/// `active` while events are sent here, `disabled` when they are not. Lakeview disables
-/// an endpoint itself after too many deliveries in a row fail every retry; set it back
-/// to `active` to resume.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[non_exhaustive]
-pub enum WebhookEndpointStatus {
-    /// `active`
-    Active,
-    /// `disabled`
-    Disabled,
-    /// A value this version of the SDK does not know.
-    Unknown(String),
-}
-
-impl WebhookEndpointStatus {
-    /// The value as the API writes it.
-    pub fn as_str(&self) -> &str {
-        match self {
-            Self::Active => "active",
-            Self::Disabled => "disabled",
-            Self::Unknown(value) => value,
-        }
-    }
-}
-
-impl std::fmt::Display for WebhookEndpointStatus {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-impl FromWire for WebhookEndpointStatus {
-    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
-        Ok(match wire::text(v)? {
-            "active" => Self::Active,
-            "disabled" => Self::Disabled,
-            other => Self::Unknown(other.to_owned()),
-        })
-    }
-}
-
-impl ToWire for WebhookEndpointStatus {
+impl ToWire for WebhookSubscription {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
     }
@@ -4564,7 +5004,7 @@ pub struct AddedLiveEventRegistration {
     /// The person's own link into the event's room. It lets them in as this person, so send
     /// it to them alone. It is shown only in this response: keep it if you send your own
     /// emails.
-    pub join_url: String,
+    pub join_url: crate::Secret,
 }
 
 impl FromWire for AddedLiveEventRegistration {
@@ -4829,7 +5269,7 @@ pub struct CapabilityTestAccount {
     /// When the test account is deleted, with its Videos.
     pub expires_at: String,
     /// The link a person opens to keep the account. Null when the account has no such link.
-    pub claim_url: Option<String>,
+    pub claim_url: Option<crate::Secret>,
 }
 
 impl FromWire for CapabilityTestAccount {
@@ -4985,7 +5425,7 @@ pub struct CreatedFolderShareLink {
     pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
-    pub created_by: Option<CreatedFolderShareLinkCreatedBy>,
+    pub created_by: Option<Maker>,
     /// The name you gave the Folder Share Link, to tell your links apart, or null if none was
     /// given.
     pub label: Option<String>,
@@ -5001,7 +5441,7 @@ pub struct CreatedFolderShareLink {
     /// The link to send to viewers, on the viewing address. It is shown only in this
     /// response, so copy it now: it carries the secret that opens the link, which Lakeview
     /// does not keep.
-    pub url: String,
+    pub url: crate::Secret,
 }
 
 impl FromWire for CreatedFolderShareLink {
@@ -5023,25 +5463,6 @@ impl FromWire for CreatedFolderShareLink {
     }
 }
 
-/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-/// with its ID. Null once that person or token has been deleted.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub struct CreatedFolderShareLinkCreatedBy {
-    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-    pub r#type: CreatedFolderShareLinkCreatedByType,
-    /// The ID of that person or API Token.
-    pub id: String,
-}
-
-impl FromWire for CreatedFolderShareLinkCreatedBy {
-    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
-        let o = wire::object(v)?;
-        let _ = doc;
-        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
-    }
-}
-
 /// Created watch link.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
@@ -5052,7 +5473,7 @@ pub struct CreatedWatchLink {
     pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
-    pub created_by: Option<CreatedWatchLinkCreatedBy>,
+    pub created_by: Option<Maker>,
     /// The name you gave the Watch Link, to tell your links apart, or null if none was
     /// given.
     pub label: Option<String>,
@@ -5071,7 +5492,7 @@ pub struct CreatedWatchLink {
     /// The link to send to viewers, on the viewing address. It is shown only in this
     /// response, so copy it now: it carries the secret that opens the link, which Lakeview
     /// does not keep.
-    pub url: String,
+    pub url: crate::Secret,
 }
 
 impl FromWire for CreatedWatchLink {
@@ -5091,25 +5512,6 @@ impl FromWire for CreatedWatchLink {
             created_at: wire::req(a, "created_at")?,
             url: wire::req(a, "url")?,
         })
-    }
-}
-
-/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-/// with its ID. Null once that person or token has been deleted.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub struct CreatedWatchLinkCreatedBy {
-    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-    pub r#type: CreatedWatchLinkCreatedByType,
-    /// The ID of that person or API Token.
-    pub id: String,
-}
-
-impl FromWire for CreatedWatchLinkCreatedBy {
-    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
-        let o = wire::object(v)?;
-        let _ = doc;
-        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
     }
 }
 
@@ -5342,7 +5744,7 @@ pub struct ExportOperation {
     pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
-    pub created_by: Option<ExportOperationCreatedBy>,
+    pub created_by: Option<Maker>,
     /// The kind of Operation. Always `export`.
     pub r#type: String,
     /// Where the export is: `queued`, `running`, `succeeded` or `failed`.
@@ -5377,25 +5779,6 @@ impl FromWire for ExportOperation {
             poll_after_seconds: wire::opt(a, "poll_after_seconds")?,
             manifest: wire::opt(a, "manifest")?,
         })
-    }
-}
-
-/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-/// with its ID. Null once that person or token has been deleted.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub struct ExportOperationCreatedBy {
-    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-    pub r#type: ExportOperationCreatedByType,
-    /// The ID of that person or API Token.
-    pub id: String,
-}
-
-impl FromWire for ExportOperationCreatedBy {
-    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
-        let o = wire::object(v)?;
-        let _ = doc;
-        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
     }
 }
 
@@ -5642,7 +6025,7 @@ pub struct Folder {
     pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
-    pub created_by: Option<FolderCreatedBy>,
+    pub created_by: Option<Maker>,
     /// The Folder's name, shown in the library.
     pub name: String,
     /// The Folder this one is inside, or null at the top level of the library.
@@ -5686,25 +6069,6 @@ impl FromWire for Folder {
     }
 }
 
-/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-/// with its ID. Null once that person or token has been deleted.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub struct FolderCreatedBy {
-    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-    pub r#type: FolderCreatedByType,
-    /// The ID of that person or API Token.
-    pub id: String,
-}
-
-impl FromWire for FolderCreatedBy {
-    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
-        let o = wire::object(v)?;
-        let _ = doc;
-        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
-    }
-}
-
 /// Folder share link.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
@@ -5715,7 +6079,7 @@ pub struct FolderShareLink {
     pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
-    pub created_by: Option<FolderShareLinkCreatedBy>,
+    pub created_by: Option<Maker>,
     /// The name you gave the Folder Share Link, to tell your links apart, or null if none was
     /// given.
     pub label: Option<String>,
@@ -5748,25 +6112,6 @@ impl FromWire for FolderShareLink {
     }
 }
 
-/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-/// with its ID. Null once that person or token has been deleted.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub struct FolderShareLinkCreatedBy {
-    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-    pub r#type: FolderShareLinkCreatedByType,
-    /// The ID of that person or API Token.
-    pub id: String,
-}
-
-impl FromWire for FolderShareLinkCreatedBy {
-    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
-        let o = wire::object(v)?;
-        let _ = doc;
-        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
-    }
-}
-
 /// Hls link.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
@@ -5777,14 +6122,14 @@ pub struct HlsLink {
     pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
-    pub created_by: Option<HlsLinkCreatedBy>,
+    pub created_by: Option<Maker>,
     /// The Screening the link plays.
     pub screening_id: String,
     /// The name you gave the link, or null if none was given.
     pub label: Option<String>,
     /// The address to give an outside player (a lounge screen, a TV app, VLC). It plays the
     /// whole list once, from its first Video; the player loops it if it is set to.
-    pub url: String,
+    pub url: crate::Secret,
     /// `active` while the link plays, `expired` once `expires_at` has passed, and `revoked`
     /// once it has been revoked.
     pub status: HlsLinkStatus,
@@ -5823,25 +6168,6 @@ impl FromWire for HlsLink {
     }
 }
 
-/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-/// with its ID. Null once that person or token has been deleted.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub struct HlsLinkCreatedBy {
-    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-    pub r#type: HlsLinkCreatedByType,
-    /// The ID of that person or API Token.
-    pub id: String,
-}
-
-impl FromWire for HlsLinkCreatedBy {
-    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
-        let o = wire::object(v)?;
-        let _ = doc;
-        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
-    }
-}
-
 /// Import operation.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
@@ -5852,7 +6178,7 @@ pub struct ImportOperation {
     pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
-    pub created_by: Option<ImportOperationCreatedBy>,
+    pub created_by: Option<Maker>,
     /// The kind of Operation. Always `import`.
     pub r#type: String,
     /// Where the import is: `queued`, `running`, `succeeded` or `failed`.
@@ -5892,25 +6218,6 @@ impl FromWire for ImportOperation {
             failures: wire::req(a, "failures")?,
             poll_after_seconds: wire::opt(a, "poll_after_seconds")?,
         })
-    }
-}
-
-/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-/// with its ID. Null once that person or token has been deleted.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub struct ImportOperationCreatedBy {
-    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-    pub r#type: ImportOperationCreatedByType,
-    /// The ID of that person or API Token.
-    pub id: String,
-}
-
-impl FromWire for ImportOperationCreatedBy {
-    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
-        let o = wire::object(v)?;
-        let _ = doc;
-        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
     }
 }
 
@@ -6101,7 +6408,7 @@ pub struct LiveHostPreviewGrant {
     /// The id.
     pub id: String,
     /// A Playback Token for the stream with `preview: true`. POST it as `{"token": "\<grant>"}` to `pass_url` from a browser page on one of the stream's allowed sites. It works once only.
-    pub grant: String,
+    pub grant: crate::Secret,
     /// When the grant stops working, in Unix seconds: 120 seconds after it was made. Ask for a new grant for each swap.
     pub exp: i64,
     /// The viewing domain's URL that swaps the grant for a live pass.
@@ -6150,11 +6457,11 @@ pub struct LivePlayback {
     /// stream is live. When a `realtime` stream is at its limit of people watching, it is
     /// the stream's normal-latency HLS instead (about 15 seconds behind), with `whep_url`
     /// null. Ask again at the next renewal: a viewer gets low latency once a place frees.
-    pub master_url: Option<String>,
+    pub master_url: Option<crate::Secret>,
     /// The WebRTC (WHEP) playback URL for a live `realtime` stream. Play this first and
     /// fall back to `master_url`. Null for a `realtime` viewer past the limit, who plays
     /// the normal-latency HLS in `master_url`. Always null for a `normal` stream.
-    pub whep_url: Option<String>,
+    pub whep_url: Option<crate::Secret>,
     /// Where to listen for the live transcript of a meeting stream: the public
     /// `channel` and `event` names, and the `connection` details of the Pusher-compatible
     /// socket server. Set only while a meeting stream is live and its feed is connected,
@@ -6292,7 +6599,7 @@ pub struct LiveStream {
     pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
-    pub created_by: Option<LiveStreamCreatedBy>,
+    pub created_by: Option<Maker>,
     /// The stream's name, shown on its watch page.
     pub title: String,
     /// The stream's custom field values, by field key. An empty object when it has none. The
@@ -6459,25 +6766,6 @@ impl FromWire for LiveStreamBridge {
     }
 }
 
-/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-/// with its ID. Null once that person or token has been deleted.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub struct LiveStreamCreatedBy {
-    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-    pub r#type: LiveStreamCreatedByType,
-    /// The ID of that person or API Token.
-    pub id: String,
-}
-
-impl FromWire for LiveStreamCreatedBy {
-    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
-        let o = wire::object(v)?;
-        let _ = doc;
-        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
-    }
-}
-
 /// Live stream credential.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
@@ -6488,7 +6776,7 @@ pub struct LiveStreamCredential {
     pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
-    pub created_by: Option<LiveStreamCredentialCreatedBy>,
+    pub created_by: Option<Maker>,
     /// The stream's name, shown on its watch page.
     pub title: String,
     /// The stream's custom field values, by field key. An empty object when it has none. The
@@ -6659,25 +6947,6 @@ impl FromWire for LiveStreamCredentialBridge {
     }
 }
 
-/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-/// with its ID. Null once that person or token has been deleted.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub struct LiveStreamCredentialCreatedBy {
-    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-    pub r#type: LiveStreamCredentialCreatedByType,
-    /// The ID of that person or API Token.
-    pub id: String,
-}
-
-impl FromWire for LiveStreamCredentialCreatedBy {
-    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
-        let o = wire::object(v)?;
-        let _ = doc;
-        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
-    }
-}
-
 /// Where your encoder sends the feed: the RTMP server address and the stream key.
 /// Only this response returns the key, so store it now.
 #[derive(Debug, Clone, PartialEq)]
@@ -6695,6 +6964,24 @@ impl FromWire for LiveStreamCredentialIngest {
         let o = wire::object(v)?;
         let _ = doc;
         Ok(Self { server_url: wire::req(o, "server_url")?, stream_key: wire::req(o, "stream_key")? })
+    }
+}
+
+/// Who made a record: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct Maker {
+    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
+    pub r#type: MakerType,
+    /// The ID of that person or API Token.
+    pub id: String,
+}
+
+impl FromWire for Maker {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
     }
 }
 
@@ -6912,13 +7199,13 @@ pub struct Playback {
     /// Whether the Video can play now. While it is false, the playlist URL is null.
     pub playable: bool,
     /// The HLS playlist to give your player. Null while the Video can't play.
-    pub playlist_url: Option<String>,
+    pub playlist_url: Option<crate::Secret>,
     /// A WebVTT file of preview thumbnails for the seek bar, or null if the Video has none.
-    pub storyboard_url: Option<String>,
+    pub storyboard_url: Option<crate::Secret>,
     /// The Video's chapters as WebVTT, or null if it has none.
-    pub chapters_url: Option<String>,
+    pub chapters_url: Option<crate::Secret>,
     /// The same chapters as JSON, or null if the Video has none.
-    pub chapters_json_url: Option<String>,
+    pub chapters_json_url: Option<crate::Secret>,
     /// One WebVTT Caption file per language.
     pub captions: Vec<PlaybackCaption>,
     /// The Video's Audio Tracks. The one with `is_default` plays first.
@@ -6986,7 +7273,7 @@ pub struct PlaybackCaption {
     /// The language's name in English, for the player's captions menu. It is the language code when the code has no known name.
     pub label: String,
     /// The WebVTT file. It carries the same Playback Token as the other URLs, so it expires with them.
-    pub url: String,
+    pub url: crate::Secret,
 }
 
 impl FromWire for PlaybackCaption {
@@ -7042,7 +7329,7 @@ pub struct PublicLink {
     pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
-    pub created_by: Option<PublicLinkCreatedBy>,
+    pub created_by: Option<Maker>,
     /// The link anyone can watch the Video with, on the viewing address. It stays the same
     /// until the public link is turned off.
     pub url: String,
@@ -7065,25 +7352,6 @@ impl FromWire for PublicLink {
             last_accessed_at: wire::opt(a, "last_accessed_at")?,
             created_at: wire::req(a, "created_at")?,
         })
-    }
-}
-
-/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-/// with its ID. Null once that person or token has been deleted.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub struct PublicLinkCreatedBy {
-    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-    pub r#type: PublicLinkCreatedByType,
-    /// The ID of that person or API Token.
-    pub id: String,
-}
-
-impl FromWire for PublicLinkCreatedBy {
-    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
-        let o = wire::object(v)?;
-        let _ = doc;
-        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
     }
 }
 
@@ -7373,7 +7641,7 @@ pub struct StudioGuestLink {
     /// The id.
     pub id: String,
     /// The address to send the guest. It opens in a browser with no account and lets the guest join backstage.
-    pub url: String,
+    pub url: crate::Secret,
     /// When the link stops working: a day after the event's start, or a day after the link was made when that is later. Moving the event moves this too.
     pub expires_at: Option<String>,
 }
@@ -7397,7 +7665,7 @@ pub struct Tag {
     pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
-    pub created_by: Option<TagCreatedBy>,
+    pub created_by: Option<Maker>,
     /// The tag in its cleaned form: lowercase, with words joined by hyphens. Pass it to
     /// `filter\[tags\]` on the video list.
     pub name: String,
@@ -7414,25 +7682,6 @@ impl FromWire for Tag {
             created_by: wire::opt(a, "created_by")?,
             name: wire::req(a, "name")?,
         })
-    }
-}
-
-/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-/// with its ID. Null once that person or token has been deleted.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub struct TagCreatedBy {
-    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-    pub r#type: TagCreatedByType,
-    /// The ID of that person or API Token.
-    pub id: String,
-}
-
-impl FromWire for TagCreatedBy {
-    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
-        let o = wire::object(v)?;
-        let _ = doc;
-        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
     }
 }
 
@@ -7700,11 +7949,11 @@ pub struct TestAccount {
     /// Give this link to the person you work for. Opening it before `expires_at` and
     /// signing up or in keeps the account as a Team on the Free plan, Videos and token
     /// included.
-    pub claim_url: String,
+    pub claim_url: crate::Secret,
     /// The MCP server's address. The token works there too.
     pub mcp_url: String,
     /// A ready command that adds the MCP server to Claude Code with this token.
-    pub claude_mcp_add: String,
+    pub claude_mcp_add: crate::Secret,
 }
 
 impl FromWire for TestAccount {
@@ -7828,7 +8077,7 @@ pub struct UploadSession {
     pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
-    pub created_by: Option<UploadSessionCreatedBy>,
+    pub created_by: Option<Maker>,
     /// The name of the file being uploaded, as you gave it.
     pub file_name: String,
     /// The media type of the file being uploaded.
@@ -7908,25 +8157,6 @@ impl FromWire for UploadSessionCompletedPart {
     }
 }
 
-/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-/// with its ID. Null once that person or token has been deleted.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub struct UploadSessionCreatedBy {
-    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-    pub r#type: UploadSessionCreatedByType,
-    /// The ID of that person or API Token.
-    pub id: String,
-}
-
-impl FromWire for UploadSessionCreatedBy {
-    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
-        let o = wire::object(v)?;
-        let _ = doc;
-        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
-    }
-}
-
 /// Upload session presigned url.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
@@ -7955,7 +8185,7 @@ pub struct Video {
     pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
-    pub created_by: Option<VideoCreatedBy>,
+    pub created_by: Option<Maker>,
     /// The Video's title.
     pub title: String,
     /// A longer description of the Video, or null if none was given.
@@ -8081,25 +8311,6 @@ impl FromWire for Video {
             folder: wire::related_one(o, "folder", doc)?,
             available_actions: wire::req(m, "available_actions")?,
         })
-    }
-}
-
-/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-/// with its ID. Null once that person or token has been deleted.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub struct VideoCreatedBy {
-    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-    pub r#type: VideoCreatedByType,
-    /// The ID of that person or API Token.
-    pub id: String,
-}
-
-impl FromWire for VideoCreatedBy {
-    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
-        let o = wire::object(v)?;
-        let _ = doc;
-        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
     }
 }
 
@@ -8285,7 +8496,7 @@ pub struct WatchLink {
     pub team_id: String,
     /// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
     /// with its ID. Null once that person or token has been deleted.
-    pub created_by: Option<WatchLinkCreatedBy>,
+    pub created_by: Option<Maker>,
     /// The name you gave the Watch Link, to tell your links apart, or null if none was
     /// given.
     pub label: Option<String>,
@@ -8319,25 +8530,6 @@ impl FromWire for WatchLink {
             last_accessed_at: wire::opt(a, "last_accessed_at")?,
             created_at: wire::req(a, "created_at")?,
         })
-    }
-}
-
-/// Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token),
-/// with its ID. Null once that person or token has been deleted.
-#[derive(Debug, Clone, PartialEq)]
-#[non_exhaustive]
-pub struct WatchLinkCreatedBy {
-    /// What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-    pub r#type: WatchLinkCreatedByType,
-    /// The ID of that person or API Token.
-    pub id: String,
-}
-
-impl FromWire for WatchLinkCreatedBy {
-    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
-        let o = wire::object(v)?;
-        let _ = doc;
-        Ok(Self { r#type: wire::req(o, "type")?, id: wire::req(o, "id")? })
     }
 }
 
@@ -8771,6 +8963,7 @@ pub(crate) const MODELS: &[ModelRow] = &[
         ],
         |v| LiveStreamCredential::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
     ),
+    ("Maker", &["type", "id"], |v| Maker::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))),
     (
         "OperationResource",
         &[

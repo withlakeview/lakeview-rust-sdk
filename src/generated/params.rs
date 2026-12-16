@@ -11,7 +11,7 @@ use serde_json::Value;
 #[non_exhaustive]
 pub struct ExportsManifestForVideoQuery {
     /// `tiers`
-    pub tiers: Option<String>,
+    pub tiers: Option<Vec<ExportsManifestForVideoQueryTier>>,
 }
 
 impl ExportsManifestForVideoQuery {
@@ -22,8 +22,8 @@ impl ExportsManifestForVideoQuery {
 
     /// Sets `tiers`.
     #[must_use]
-    pub fn tiers(mut self, value: impl Into<String>) -> Self {
-        self.tiers = Some(value.into());
+    pub fn tiers(mut self, value: Vec<ExportsManifestForVideoQueryTier>) -> Self {
+        self.tiers = Some(value);
         self
     }
 }
@@ -38,7 +38,9 @@ impl ExportsManifestForVideoQuery {
     pub(crate) fn to_query(&self) -> Vec<(String, String)> {
         let mut q = Vec::new();
         if let Some(value) = &self.tiers {
-            q.push(("tiers".to_owned(), wire::query_value(value)));
+            if !value.is_empty() {
+                q.push(("tiers".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -50,18 +52,27 @@ impl ExportsManifestForVideoQuery {
 pub struct FoldersListQuery {
     /// `filter[parent_id]`
     pub parent_id: Option<String>,
+    /// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+    pub include: Option<Vec<FoldersListQueryInclude>>,
 }
 
 impl FoldersListQuery {
     /// Starts from the fields the API requires; the methods below set the others.
     pub fn new() -> Self {
-        Self { parent_id: None }
+        Self { parent_id: None, include: None }
     }
 
     /// Sets `parent_id`.
     #[must_use]
     pub fn parent_id(mut self, value: impl Into<String>) -> Self {
         self.parent_id = Some(value.into());
+        self
+    }
+
+    /// Sets `include`.
+    #[must_use]
+    pub fn include(mut self, value: Vec<FoldersListQueryInclude>) -> Self {
+        self.include = Some(value);
         self
     }
 }
@@ -77,6 +88,171 @@ impl FoldersListQuery {
         let mut q = Vec::new();
         if let Some(value) = &self.parent_id {
             q.push(("filter[parent_id]".to_owned(), wire::query_value(value)));
+        }
+        if let Some(value) = &self.include {
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
+        }
+        q
+    }
+}
+
+/// The filters of: Move a Folder.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FoldersMoveQuery {
+    /// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+    pub include: Option<Vec<FoldersMoveQueryInclude>>,
+}
+
+impl FoldersMoveQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { include: None }
+    }
+
+    /// Sets `include`.
+    #[must_use]
+    pub fn include(mut self, value: Vec<FoldersMoveQueryInclude>) -> Self {
+        self.include = Some(value);
+        self
+    }
+}
+
+impl Default for FoldersMoveQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl FoldersMoveQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.include {
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
+        }
+        q
+    }
+}
+
+/// The filters of: Retrieve a Folder.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FoldersGetQuery {
+    /// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+    pub include: Option<Vec<FoldersGetQueryInclude>>,
+}
+
+impl FoldersGetQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { include: None }
+    }
+
+    /// Sets `include`.
+    #[must_use]
+    pub fn include(mut self, value: Vec<FoldersGetQueryInclude>) -> Self {
+        self.include = Some(value);
+        self
+    }
+}
+
+impl Default for FoldersGetQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl FoldersGetQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.include {
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
+        }
+        q
+    }
+}
+
+/// The filters of: Create a Folder.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FoldersCreateQuery {
+    /// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+    pub include: Option<Vec<FoldersCreateQueryInclude>>,
+}
+
+impl FoldersCreateQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { include: None }
+    }
+
+    /// Sets `include`.
+    #[must_use]
+    pub fn include(mut self, value: Vec<FoldersCreateQueryInclude>) -> Self {
+        self.include = Some(value);
+        self
+    }
+}
+
+impl Default for FoldersCreateQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl FoldersCreateQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.include {
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
+        }
+        q
+    }
+}
+
+/// The filters of: Rename a Folder.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct FoldersUpdateQuery {
+    /// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+    pub include: Option<Vec<FoldersUpdateQueryInclude>>,
+}
+
+impl FoldersUpdateQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { include: None }
+    }
+
+    /// Sets `include`.
+    #[must_use]
+    pub fn include(mut self, value: Vec<FoldersUpdateQueryInclude>) -> Self {
+        self.include = Some(value);
+        self
+    }
+}
+
+impl Default for FoldersUpdateQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl FoldersUpdateQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.include {
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -182,6 +358,86 @@ impl LiveStreamsPlaybackQuery {
         let mut q = Vec::new();
         if let Some(value) = &self.hls_copy {
             q.push(("hls_copy".to_owned(), wire::query_bool(value)));
+        }
+        q
+    }
+}
+
+/// The filters of: Cancel an Operation.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct OperationsCancelQuery {
+    /// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+    pub include: Option<Vec<OperationsCancelQueryInclude>>,
+}
+
+impl OperationsCancelQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { include: None }
+    }
+
+    /// Sets `include`.
+    #[must_use]
+    pub fn include(mut self, value: Vec<OperationsCancelQueryInclude>) -> Self {
+        self.include = Some(value);
+        self
+    }
+}
+
+impl Default for OperationsCancelQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl OperationsCancelQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.include {
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
+        }
+        q
+    }
+}
+
+/// The filters of: Poll an Operation.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct OperationsGetQuery {
+    /// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+    pub include: Option<Vec<OperationsGetQueryInclude>>,
+}
+
+impl OperationsGetQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { include: None }
+    }
+
+    /// Sets `include`.
+    #[must_use]
+    pub fn include(mut self, value: Vec<OperationsGetQueryInclude>) -> Self {
+        self.include = Some(value);
+        self
+    }
+}
+
+impl Default for OperationsGetQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl OperationsGetQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.include {
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -523,6 +779,126 @@ impl StatsViewersQuery {
     }
 }
 
+/// The filters of: Finalize an Upload Session.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct UploadsFinalizeQuery {
+    /// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+    pub include: Option<Vec<UploadsFinalizeQueryInclude>>,
+}
+
+impl UploadsFinalizeQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { include: None }
+    }
+
+    /// Sets `include`.
+    #[must_use]
+    pub fn include(mut self, value: Vec<UploadsFinalizeQueryInclude>) -> Self {
+        self.include = Some(value);
+        self
+    }
+}
+
+impl Default for UploadsFinalizeQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl UploadsFinalizeQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.include {
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
+        }
+        q
+    }
+}
+
+/// The filters of: Archive a Video.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideosArchiveQuery {
+    /// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+    pub include: Option<Vec<VideosArchiveQueryInclude>>,
+}
+
+impl VideosArchiveQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { include: None }
+    }
+
+    /// Sets `include`.
+    #[must_use]
+    pub fn include(mut self, value: Vec<VideosArchiveQueryInclude>) -> Self {
+        self.include = Some(value);
+        self
+    }
+}
+
+impl Default for VideosArchiveQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl VideosArchiveQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.include {
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
+        }
+        q
+    }
+}
+
+/// The filters of: Move a Video to a Folder.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideosMoveToFolderQuery {
+    /// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+    pub include: Option<Vec<VideosMoveToFolderQueryInclude>>,
+}
+
+impl VideosMoveToFolderQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { include: None }
+    }
+
+    /// Sets `include`.
+    #[must_use]
+    pub fn include(mut self, value: Vec<VideosMoveToFolderQueryInclude>) -> Self {
+        self.include = Some(value);
+        self
+    }
+}
+
+impl Default for VideosMoveToFolderQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl VideosMoveToFolderQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.include {
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
+        }
+        q
+    }
+}
+
 /// The filters of: List Videos.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
@@ -535,10 +911,10 @@ pub struct VideosListQuery {
     /// Comma-separated tags. Lists only the Videos that have every one of them. Each tag
     /// is cleaned the same way as when it is saved, so `Product Demo` finds `product-demo`.
     /// Up to 20 tags, each at most 50 characters.
-    pub tags: Option<String>,
+    pub tags: Option<Vec<String>>,
     /// Comma-separated custom field keys. Lists only the Videos that have no value set
     /// for any of them.
-    pub custom_fields_missing: Option<String>,
+    pub custom_fields_missing: Option<Vec<String>>,
     /// Pass `true` to list only the Videos with custom fields that do not match their
     /// field schema, the ones named in a Video's `not_matching_fields`.
     pub not_matching_fields: Option<bool>,
@@ -551,9 +927,11 @@ pub struct VideosListQuery {
     /// Comma-separated ways a Video arrived: `uploaded`, `imported` or `live`. Lists only
     /// the Videos that arrived one of these ways, so `uploaded,imported` lists every
     /// Video that is not a live recording.
-    pub origin: Option<String>,
+    pub origin: Option<Vec<VideosListQueryOrigin>>,
     /// Put a custom field key in place of `\<key>`. Lists only the Videos whose field equals the value, or has it among its values for a field that takes several. Send it for several keys, or as `filter\[custom_fields.\<key>\]\[\]` more than once for one key, and a Video must match them all.
     pub custom_fields: Option<std::collections::BTreeMap<String, String>>,
+    /// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+    pub include: Option<Vec<VideosListQueryInclude>>,
 }
 
 impl VideosListQuery {
@@ -569,6 +947,7 @@ impl VideosListQuery {
             status: None,
             origin: None,
             custom_fields: None,
+            include: None,
         }
     }
 
@@ -588,15 +967,15 @@ impl VideosListQuery {
 
     /// Sets `tags`.
     #[must_use]
-    pub fn tags(mut self, value: impl Into<String>) -> Self {
-        self.tags = Some(value.into());
+    pub fn tags(mut self, value: Vec<String>) -> Self {
+        self.tags = Some(value);
         self
     }
 
     /// Sets `custom_fields_missing`.
     #[must_use]
-    pub fn custom_fields_missing(mut self, value: impl Into<String>) -> Self {
-        self.custom_fields_missing = Some(value.into());
+    pub fn custom_fields_missing(mut self, value: Vec<String>) -> Self {
+        self.custom_fields_missing = Some(value);
         self
     }
 
@@ -623,8 +1002,8 @@ impl VideosListQuery {
 
     /// Sets `origin`.
     #[must_use]
-    pub fn origin(mut self, value: impl Into<String>) -> Self {
-        self.origin = Some(value.into());
+    pub fn origin(mut self, value: Vec<VideosListQueryOrigin>) -> Self {
+        self.origin = Some(value);
         self
     }
 
@@ -632,6 +1011,13 @@ impl VideosListQuery {
     #[must_use]
     pub fn custom_fields(mut self, value: std::collections::BTreeMap<String, String>) -> Self {
         self.custom_fields = Some(value);
+        self
+    }
+
+    /// Sets `include`.
+    #[must_use]
+    pub fn include(mut self, value: Vec<VideosListQueryInclude>) -> Self {
+        self.include = Some(value);
         self
     }
 }
@@ -654,10 +1040,14 @@ impl VideosListQuery {
             }
         }
         if let Some(value) = &self.tags {
-            q.push(("filter[tags]".to_owned(), wire::query_value(value)));
+            if !value.is_empty() {
+                q.push(("filter[tags]".to_owned(), wire::query_list(value)));
+            }
         }
         if let Some(value) = &self.custom_fields_missing {
-            q.push(("filter[custom_fields_missing]".to_owned(), wire::query_value(value)));
+            if !value.is_empty() {
+                q.push(("filter[custom_fields_missing]".to_owned(), wire::query_list(value)));
+            }
         }
         if let Some(value) = &self.not_matching_fields {
             if *value {
@@ -671,11 +1061,18 @@ impl VideosListQuery {
             q.push(("filter[status]".to_owned(), wire::query_value(value)));
         }
         if let Some(value) = &self.origin {
-            q.push(("filter[origin]".to_owned(), wire::query_value(value)));
+            if !value.is_empty() {
+                q.push(("filter[origin]".to_owned(), wire::query_list(value)));
+            }
         }
         if let Some(value) = &self.custom_fields {
             for (key, item) in value.iter() {
                 q.push((format!("filter[custom_fields.{key}]"), item.clone()));
+            }
+        }
+        if let Some(value) = &self.include {
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
             }
         }
         q
@@ -717,6 +1114,326 @@ impl VideosPlaybackQuery {
         let mut q = Vec::new();
         if let Some(value) = &self.viewer_ref {
             q.push(("viewer_ref".to_owned(), wire::query_value(value)));
+        }
+        q
+    }
+}
+
+/// The filters of: Replace a Video's Source.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideosReplaceSourceQuery {
+    /// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+    pub include: Option<Vec<VideosReplaceSourceQueryInclude>>,
+}
+
+impl VideosReplaceSourceQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { include: None }
+    }
+
+    /// Sets `include`.
+    #[must_use]
+    pub fn include(mut self, value: Vec<VideosReplaceSourceQueryInclude>) -> Self {
+        self.include = Some(value);
+        self
+    }
+}
+
+impl Default for VideosReplaceSourceQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl VideosReplaceSourceQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.include {
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
+        }
+        q
+    }
+}
+
+/// The filters of: Reprocess a Video.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideosReprocessQuery {
+    /// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+    pub include: Option<Vec<VideosReprocessQueryInclude>>,
+}
+
+impl VideosReprocessQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { include: None }
+    }
+
+    /// Sets `include`.
+    #[must_use]
+    pub fn include(mut self, value: Vec<VideosReprocessQueryInclude>) -> Self {
+        self.include = Some(value);
+        self
+    }
+}
+
+impl Default for VideosReprocessQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl VideosReprocessQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.include {
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
+        }
+        q
+    }
+}
+
+/// The filters of: Transcribe a Video again.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideosRetranscribeQuery {
+    /// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+    pub include: Option<Vec<VideosRetranscribeQueryInclude>>,
+}
+
+impl VideosRetranscribeQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { include: None }
+    }
+
+    /// Sets `include`.
+    #[must_use]
+    pub fn include(mut self, value: Vec<VideosRetranscribeQueryInclude>) -> Self {
+        self.include = Some(value);
+        self
+    }
+}
+
+impl Default for VideosRetranscribeQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl VideosRetranscribeQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.include {
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
+        }
+        q
+    }
+}
+
+/// The filters of: Retry a Video's failed stages.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideosRetryFailedQuery {
+    /// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+    pub include: Option<Vec<VideosRetryFailedQueryInclude>>,
+}
+
+impl VideosRetryFailedQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { include: None }
+    }
+
+    /// Sets `include`.
+    #[must_use]
+    pub fn include(mut self, value: Vec<VideosRetryFailedQueryInclude>) -> Self {
+        self.include = Some(value);
+        self
+    }
+}
+
+impl Default for VideosRetryFailedQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl VideosRetryFailedQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.include {
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
+        }
+        q
+    }
+}
+
+/// The filters of: Retrieve a Video.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideosGetQuery {
+    /// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+    pub include: Option<Vec<VideosGetQueryInclude>>,
+}
+
+impl VideosGetQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { include: None }
+    }
+
+    /// Sets `include`.
+    #[must_use]
+    pub fn include(mut self, value: Vec<VideosGetQueryInclude>) -> Self {
+        self.include = Some(value);
+        self
+    }
+}
+
+impl Default for VideosGetQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl VideosGetQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.include {
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
+        }
+        q
+    }
+}
+
+/// The filters of: Create a Video.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideosCreateQuery {
+    /// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+    pub include: Option<Vec<VideosCreateQueryInclude>>,
+}
+
+impl VideosCreateQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { include: None }
+    }
+
+    /// Sets `include`.
+    #[must_use]
+    pub fn include(mut self, value: Vec<VideosCreateQueryInclude>) -> Self {
+        self.include = Some(value);
+        self
+    }
+}
+
+impl Default for VideosCreateQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl VideosCreateQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.include {
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
+        }
+        q
+    }
+}
+
+/// The filters of: Transcribe a Video anyway.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideosTranscribeAnywayQuery {
+    /// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+    pub include: Option<Vec<VideosTranscribeAnywayQueryInclude>>,
+}
+
+impl VideosTranscribeAnywayQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { include: None }
+    }
+
+    /// Sets `include`.
+    #[must_use]
+    pub fn include(mut self, value: Vec<VideosTranscribeAnywayQueryInclude>) -> Self {
+        self.include = Some(value);
+        self
+    }
+}
+
+impl Default for VideosTranscribeAnywayQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl VideosTranscribeAnywayQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.include {
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
+        }
+        q
+    }
+}
+
+/// The filters of: Update a Video's metadata.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideosUpdateQuery {
+    /// The related resources to return in `included`, separated by commas. Any other name is a 422 `validation_failed` error on `include`.
+    pub include: Option<Vec<VideosUpdateQueryInclude>>,
+}
+
+impl VideosUpdateQuery {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new() -> Self {
+        Self { include: None }
+    }
+
+    /// Sets `include`.
+    #[must_use]
+    pub fn include(mut self, value: Vec<VideosUpdateQueryInclude>) -> Self {
+        self.include = Some(value);
+        self
+    }
+}
+
+impl Default for VideosUpdateQuery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl VideosUpdateQuery {
+    pub(crate) fn to_query(&self) -> Vec<(String, String)> {
+        let mut q = Vec::new();
+        if let Some(value) = &self.include {
+            if !value.is_empty() {
+                q.push(("include".to_owned(), wire::query_list(value)));
+            }
         }
         q
     }
@@ -4075,14 +4792,14 @@ pub struct WebhookEndpointInput {
     /// `processing.completed`, a family wildcard such as `livestream.*`, or `*` for every
     /// lifecycle event. `*` leaves out `operation.succeeded` and `operation.failed`: add
     /// `operation.*` or name the one you want.
-    pub subscriptions: Vec<WebhookEndpointInputSubscription>,
+    pub subscriptions: Vec<WebhookSubscription>,
     /// `active` to send events here, `disabled` to stop. Defaults to `active`.
     pub status: Option<WebhookEndpointStatus>,
 }
 
 impl WebhookEndpointInput {
     /// Starts from the fields the API requires; the methods below set the others.
-    pub fn new(url: impl Into<String>, subscriptions: Vec<WebhookEndpointInputSubscription>) -> Self {
+    pub fn new(url: impl Into<String>, subscriptions: Vec<WebhookSubscription>) -> Self {
         Self { url: url.into(), subscriptions, status: None }
     }
 

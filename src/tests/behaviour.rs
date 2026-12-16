@@ -124,6 +124,33 @@ fn a_presigned_query_is_in_no_debug_output_of_a_model() {
 }
 
 #[test]
+fn a_test_account_does_not_print_its_token() {
+    use crate::wire::{Doc, FromWire};
+    let account = json!({
+        "id": "ta-1",
+        "type": "test-accounts",
+        "attributes": {
+            "token": SECRET_TOKEN,
+            "expires_at": "2030-01-01T00:00:00Z",
+            "claim_url": format!("https://app.example.test/claim/{SECRET_TOKEN}"),
+            "mcp_url": "https://api.example.test/mcp",
+            "claude_mcp_add": format!("claude mcp add lakeview --header 'Authorization: Bearer {SECRET_TOKEN}'"),
+        },
+    });
+    let account = crate::models::TestAccount::from_wire(&account, &Doc::none()).expect("the test account is whole");
+    assert!(account.claude_mcp_add.expose().contains(SECRET_TOKEN));
+    assert!(!format!("{account:?}").contains(SECRET_TOKEN), "{account:?}");
+}
+
+#[test]
+fn an_empty_list_in_a_query_is_not_sent() {
+    use crate::models::VideosListQueryInclude;
+    use crate::params::VideosListQuery;
+    let query = VideosListQuery::new().tags(Vec::new()).include(vec![VideosListQueryInclude::Folder]);
+    assert_eq!(query.to_query(), vec![("include".to_owned(), "folder".to_owned())]);
+}
+
+#[test]
 fn a_secret_and_a_presigned_url_do_not_print_themselves() {
     let secret = Secret::new("whsec_do-not-print");
     assert_eq!(format!("{secret:?}"), "Secret(..)");

@@ -32,7 +32,7 @@ fn make_client() -> Result<lakeview::Client, lakeview::Error> {
 - Every call returns `Result<_, lakeview::Error>`. Ids are `&str` in and `String` out.
 - Answers are in `lakeview::models`, request bodies and filters in `lakeview::params`. A params type starts from the required fields as the arguments of `new` and has one method per optional field; an unset field is left out, and a method taking an `Option` sends null for `None`, which clears the field.
 - Enums with a closed set of values (`VideoStatus`, `OperationStatus`, ...) have an `Unknown(String)` variant for values added later; keep a catch-all arm.
-- Tokens, stream keys and signing secrets are `lakeview::Secret`: `{:?}` hides the value, `.expose()` returns it. A presigned URL is a `lakeview::PresignedUrl`, which hides its query string the same way. Every other link is a plain `String`, also a join link, a guest link and a test account's `claim_url` and `claude_mcp_add`: keep those out of logs yourself.
+- Whatever lets its holder in is a `lakeview::Secret`: `{:?}` hides the value, `.expose()` returns it. That is a token, a stream key, a signing secret, and a link that carries one: a join link, a guest link, a watch link, a Folder share link, a playback address, and a test account's `claim_url` and `claude_mcp_add`. A presigned URL is a `lakeview::PresignedUrl`, which hides its query string the same way.
 - The SDK only sends calls. It does not poll, wait or download: read a status and loop yourself.
 
 ## No token yet: test accounts
@@ -42,7 +42,7 @@ The call needs no token, so an empty one will do:
 ```rust,no_run
 async fn test_account_client() -> Result<lakeview::Client, lakeview::Error> {
     let account = lakeview::Client::new("")?.test_accounts().create().await?;
-    println!("Keep this account until {}: {}", account.expires_at, account.claim_url);
+    println!("Keep this account until {}: {}", account.expires_at, account.claim_url.expose());
     lakeview::Client::new(account.token.expose())
 }
 ```
@@ -165,7 +165,7 @@ async fn export(lakeview: &lakeview::Client, video_id: &str) -> Result<(), lakev
 
 - Send a presigned URL no `Authorization` header. The URLs expire; `exports().get(id)` signs them again on every read.
 - A `key` comes from the API: check that it stays inside your folder before you write to it.
-- `manifest_for_video_with(id, &ExportsManifestForVideoQuery::new().tiers("renditions"))` adds the encoded Renditions.
+- `manifest_for_video_with(id, &ExportsManifestForVideoQuery::new().tiers(vec![ExportsManifestForVideoQueryTier::Renditions]))` adds the encoded Renditions.
 
 ## Cost previews (dry runs)
 
@@ -254,7 +254,8 @@ async fn list_ready(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> 
 ```
 
 - Lists: `videos().list()`/`list_with(..)`, `folders().list()`/`list_with(..)`, `live_events().list()`/`registrations(id)`, `live_streams().list()`, `screenings().list()`, `stats().daily_rows()`/`live_rows()`/`viewers(id)` (and `_with` variants), `webhook_endpoints().dead_letters()`/`delivery_attempts()`.
-- `VideosListQuery` filters: `folder_id`, `include_subfolders`, `tags`, `custom_fields_missing`, `not_matching_fields`, `search`, `status`, `origin`, `custom_fields`.
+- `VideosListQuery` filters: `folder_id`, `include_subfolders`, `tags`, `custom_fields_missing`, `not_matching_fields`, `search`, `status`, `origin`, `custom_fields`. `tags`, `custom_fields_missing` and `origin` each take a `Vec`; an empty one is not sent.
+- Related records: `include(vec![VideosListQueryInclude::Renditions, VideosListQueryInclude::Folder])` on the query fills `renditions`, `assets`, `audio_tracks`, `latest_processing_job` and `folder` of each Video. One Video takes it through `videos().get_with(id, &VideosGetQuery::new().include(..))`, a Folder through `folders().get_with(..)`; without it those fields are empty.
 - `FoldersListQuery::new().parent_id(id)` lists the Folders directly inside one; `parent_id("null")` lists those in no Folder.
 - A list has no page call and no totals: read it to its end, or stop reading when you have enough.
 
@@ -277,7 +278,7 @@ fn receive_webhook(body: &[u8], signature: Option<&str>) -> u16 {
 
 - Pass the body exactly as received, before any JSON parsing. An empty secret never accepts a delivery.
 - The signature covers only the body, so a delivery sent twice passes twice: ignore an event you already handled.
-- Manage endpoints with `webhook_endpoints()`: `create(&WebhookEndpointInput::new(url, vec![WebhookEndpointInputSubscription::VideoCreated, WebhookEndpointInputSubscription::UploadCompleted]))`, `list`, `get`, `update`, `delete`, `rotate_secret`, `delivery_attempts`, `dead_letters`, `replay_dead_letter`. Group variants such as `Video` (`video.*`) and `V` (`*`) subscribe to many events.
+- Manage endpoints with `webhook_endpoints()`: `create(&WebhookEndpointInput::new(url, vec![WebhookSubscription::VideoCreated, WebhookSubscription::UploadCompleted]))`, `list`, `get`, `update`, `delete`, `rotate_secret`, `delivery_attempts`, `dead_letters`, `replay_dead_letter`. Group variants such as `Video` (`video.*`) and `V` (`*`) subscribe to many events.
 
 ## Quick reference
 
