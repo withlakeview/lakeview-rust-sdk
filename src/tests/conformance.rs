@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 /// How many cases the hub has. A copy with more or fewer is a runner that is out of step.
-const TOTAL: usize = 169;
+const TOTAL: usize = 174;
 
 /// Cases this runner believes are wrong, each with the reason. They are still played
 /// and still fail: only the hub can settle them.
@@ -54,6 +54,7 @@ fn api_kind(kind: ApiErrorKind) -> &'static str {
         ApiErrorKind::LiveCapacityUnavailable => "live_capacity_unavailable",
         ApiErrorKind::LiveDisabled => "live_disabled",
         ApiErrorKind::LiveBridgeDispatchFailed => "live_bridge_dispatch_failed",
+        ApiErrorKind::UploadSizeUnverified => "upload_size_unverified",
         ApiErrorKind::ServiceUnavailable => "service_unavailable",
         ApiErrorKind::ServerError => "server_error",
         ApiErrorKind::Unknown => "unknown",
@@ -296,6 +297,10 @@ async fn make_call(
             }
             let registration = client.live_events().create_registration(arg("live_event_id"), &person).await?;
             Ok(json!({ "id": registration.id, "join_url": registration.join_url.expose() }))
+        }
+        "liveStreams.prepare" => {
+            let stream = client.live_streams().prepare(arg("live_stream_id")).await?;
+            Ok(json!({ "id": stream.id, "preparation": stream.preparation }))
         }
         "stats.dailyRows" => Ok(ids(&client.stats().daily_rows().all().await?, |row| &row.id)),
         "uploads.start" | "uploads.resume" => {

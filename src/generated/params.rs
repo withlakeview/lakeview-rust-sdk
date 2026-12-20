@@ -3303,7 +3303,9 @@ pub struct ReplaceVideoSource {
     pub parts: Vec<ReplaceVideoSourcePart>,
     /// What your client already knows about the new file: `duration_seconds`,
     /// `resolution_width`, `resolution_height` and `probe_metadata`. Optional, but leaving
-    /// it out clears the Video's old values until Lakeview reads the new file itself.
+    /// it out clears the Video's old values until Lakeview reads the new file itself. A
+    /// Video processed by Engine needs `duration_seconds`: its replacement is refused
+    /// without it.
     pub source_metadata: Option<ReplaceVideoSourceSourceMetadata>,
 }
 
@@ -3361,7 +3363,9 @@ impl ToWire for ReplaceVideoSourcePart {
 
 /// What your client already knows about the new file: `duration_seconds`,
 /// `resolution_width`, `resolution_height` and `probe_metadata`. Optional, but leaving
-/// it out clears the Video's old values until Lakeview reads the new file itself.
+/// it out clears the Video's old values until Lakeview reads the new file itself. A
+/// Video processed by Engine needs `duration_seconds`: its replacement is refused
+/// without it.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct ReplaceVideoSourceSourceMetadata {

@@ -2,6 +2,14 @@
 
 All notable changes to this crate are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org). While the version is 0.x, a breaking change raises the minor version.
 
+## [Unreleased]
+
+### Added
+
+- `live_streams().prepare()` asks Lakeview to prepare a scheduled stream for its encoder now instead of 30 minutes before its start, so the encoder can connect early. It returns the Live Stream.
+- `LiveStream::preparation` and `LiveStreamCredential::preparation`: `state` (`not_prepared`, `preparing`, `ready` or `unable`), `reason` and `prepares_at`, as the API sends them, or `None` once the stream has a feed or ended, and for a stream on a server that needs no preparing.
+- `ApiErrorKind::UploadSizeUnverified`, in the `server` category: storage could not report the size of an uploaded file, so the Upload Session failed; start a new upload.
+
 ## [0.3.0] - 2026-12-16
 
 The SDK is plain: every call, model and parameter type is generated from the API's description, and it sends one request per call. It does not poll, wait or download. You read a status and loop yourself.
