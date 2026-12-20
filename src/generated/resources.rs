@@ -145,7 +145,8 @@ impl Assets<'_> {
     /// Delete a caption Asset
     ///
     /// Removes a caption track and its stored file. Only captions can be deleted here, so any
-    /// other Asset returns 404. Returns no content.
+    /// other Asset returns 404. While a replacement Source is still being processed you can get
+    /// a 409: try again when the Video is ready. Returns no content.
     pub async fn delete(&self, asset_id: &str) -> Result<(), Error> {
         self.client.send(ApiRequest::new("DELETE", format!("/assets/{}", enc(asset_id)))).await.map(|_| ())
     }
@@ -164,7 +165,8 @@ impl Assets<'_> {
     /// version of the file, and marks the caption as edited. The caption keeps its origin and,
     /// for a translation, its translation details. A later regeneration or re-translation
     /// leaves an edited caption alone unless you send `force`. Only captions can be edited, so
-    /// any other Asset returns 404. Returns the updated resource.
+    /// any other Asset returns 404. While a replacement Source is still being processed you can
+    /// get a 409: try again when the Video is ready. Returns the updated resource.
     pub async fn update(&self, asset_id: &str, body: &EditCaption) -> Result<models::Asset, Error> {
         self.client
             .send(ApiRequest::new("PUT", format!("/assets/{}", enc(asset_id))).multipart(body.to_form()))
@@ -184,7 +186,8 @@ impl Assets<'_> {
     ///
     /// Stores a WebVTT or SubRip file you wrote as a caption Asset on the Video and returns the
     /// created resource. SubRip is converted to WebVTT. A later caption regeneration or
-    /// re-translation never replaces an uploaded caption.
+    /// re-translation never replaces an uploaded caption. While a replacement Source is still
+    /// being processed you can get a 409: try again when the Video is ready.
     pub async fn attach(&self, video_id: &str, body: &CreateCaption) -> Result<models::Asset, Error> {
         self.client
             .send(ApiRequest::new("POST", format!("/videos/{}/assets", enc(video_id))).multipart(body.to_form()))
@@ -890,6 +893,17 @@ impl LiveStreams<'_> {
             .one()
     }
 
+    /// Prepare now
+    ///
+    /// Asks Lakeview to prepare a scheduled stream's live server now instead of 30 minutes before
+    /// its start, so the encoder can connect early. Read `preparation.state` on the stream until it
+    /// is `ready`. Asking again is safe. A preparation that goes unused expires, and the stream
+    /// then reads `not_prepared` until its normal time. A stream that is not scheduled, has a
+    /// feed, or runs on a server that prepares itself, returns a 409.
+    pub async fn prepare(&self, live_stream_id: &str) -> Result<models::LiveStream, Error> {
+        self.client.send(ApiRequest::new("POST", format!("/live-streams/{}/prepare", enc(live_stream_id)))).await?.one()
+    }
+
     /// Set a Live Stream's recording
     ///
     /// Makes an uploaded Video the recording of an ended stream without DVR, such as a Studio
@@ -1548,7 +1562,9 @@ impl Videos<'_> {
     ///
     /// Deletes the Video's renditions and storyboard and keeps the Source, poster and thumbnail.
     /// The Video can't be played until you reprocess it. Only a Ready Video that didn't come from
-    /// a live stream can be archived. Archiving costs nothing. Returns the updated Video.
+    /// a live stream can be archived. While a job runs on the Video, such as a retry, a re-encode or
+    /// new thumbnails, the answer is 422 even though the Video reads `ready`: archive it once that
+    /// job has finished. Archiving costs nothing. Returns the updated Video.
     pub async fn archive(&self, video_id: &str) -> Result<models::Video, Error> {
         self.client.send(ApiRequest::new("POST", format!("/videos/{}/archive", enc(video_id)))).await?.one()
     }
@@ -1557,7 +1573,9 @@ impl Videos<'_> {
     ///
     /// Deletes the Video's renditions and storyboard and keeps the Source, poster and thumbnail.
     /// The Video can't be played until you reprocess it. Only a Ready Video that didn't come from
-    /// a live stream can be archived. Archiving costs nothing. Returns the updated Video.
+    /// a live stream can be archived. While a job runs on the Video, such as a retry, a re-encode or
+    /// new thumbnails, the answer is 422 even though the Video reads `ready`: archive it once that
+    /// job has finished. Archiving costs nothing. Returns the updated Video.
     ///
     /// Takes filters.
     pub async fn archive_with(&self, video_id: &str, query: &VideosArchiveQuery) -> Result<models::Video, Error> {
@@ -1764,7 +1782,11 @@ impl Videos<'_> {
     /// Video's new Source and reprocesses the Video. Corrections to the Transcript are dropped with
     /// the old file. Returns an Operation for the new job. A retry with the same Idempotency-Key
     /// returns the same Operation and doesn't process the file twice. The Operation's
-    /// `preserved_caption_count` says how many captions a person wrote or uploaded were kept. When
+    /// `preserved_caption_count` says how many captions were kept: one per language, and a caption
+    /// a person uploaded or corrected before a machine translation. When two captions a person
+    /// uploaded or corrected share a language, the replace is refused with a 422 that names the
+    /// language, and nothing changes: delete the ones you don't need and send it again. Until the
+    /// new Source is ready, uploading, correcting or deleting a caption can return 409. When
     /// the file doesn't fit your storage quota, you get `storage_quota_exceeded` (402) with the cost
     /// estimate in the error document's `meta.cost`.
     pub async fn replace_source(&self, video_id: &str, body: &ReplaceVideoSource) -> Result<models::Operation, Error> {
@@ -1780,7 +1802,11 @@ impl Videos<'_> {
     /// Video's new Source and reprocesses the Video. Corrections to the Transcript are dropped with
     /// the old file. Returns an Operation for the new job. A retry with the same Idempotency-Key
     /// returns the same Operation and doesn't process the file twice. The Operation's
-    /// `preserved_caption_count` says how many captions a person wrote or uploaded were kept. When
+    /// `preserved_caption_count` says how many captions were kept: one per language, and a caption
+    /// a person uploaded or corrected before a machine translation. When two captions a person
+    /// uploaded or corrected share a language, the replace is refused with a 422 that names the
+    /// language, and nothing changes: delete the ones you don't need and send it again. Until the
+    /// new Source is ready, uploading, correcting or deleting a caption can return 409. When
     /// the file doesn't fit your storage quota, you get `storage_quota_exceeded` (402) with the cost
     /// estimate in the error document's `meta.cost`.
     ///
@@ -2320,6 +2346,7 @@ pub(crate) const OPERATIONS: &[(&str, &str, &str, &str)] = &[
         "liveStreams.markNoRecording",
     ),
     ("v1.live-streams.playback.show", "GET", "/live-streams/{liveStream}/playback", "liveStreams.playback"),
+    ("v1.live-streams.prepare", "POST", "/live-streams/{liveStream}/prepare", "liveStreams.prepare"),
     ("v1.live-streams.recording.update", "PUT", "/live-streams/{liveStream}/recording", "liveStreams.linkRecording"),
     (
         "v1.live-streams.restream-destinations.destroy",
