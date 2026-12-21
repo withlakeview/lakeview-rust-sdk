@@ -1921,6 +1921,8 @@ pub struct CreateMeetingBridge {
     /// again. Defaults to 60, and can be no longer than the longest recording your plan
     /// keeps. A stream that runs past it carries on.
     pub planned_minutes: Option<Option<i64>>,
+    /// Expected concurrent viewers for a scheduled meeting, up to your Team's realtime limit.
+    pub expected_viewers: Option<Option<i64>>,
     /// Whether the call is in English. Live transcription only understands English, so
     /// only an English call gets a transcript while it is live. Captions for any other
     /// call are made from the recording afterwards, in the language spoken.
@@ -1958,6 +1960,7 @@ impl CreateMeetingBridge {
             start,
             scheduled_start_at: None,
             planned_minutes: None,
+            expected_viewers: None,
             in_english,
             restream_from: None,
             screen_share: None,
@@ -1977,6 +1980,13 @@ impl CreateMeetingBridge {
     #[must_use]
     pub fn planned_minutes(mut self, value: Option<i64>) -> Self {
         self.planned_minutes = Some(value);
+        self
+    }
+
+    /// Sets `expected_viewers`. Pass `None` to send null.
+    #[must_use]
+    pub fn expected_viewers(mut self, value: Option<i64>) -> Self {
+        self.expected_viewers = Some(value);
         self
     }
 
@@ -2021,6 +2031,9 @@ impl ToWire for CreateMeetingBridge {
         }
         if let Some(value) = &self.planned_minutes {
             o.insert("planned_minutes".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.expected_viewers {
+            o.insert("expected_viewers".to_owned(), value.to_wire());
         }
         o.insert("in_english".to_owned(), self.in_english.to_wire());
         if let Some(value) = &self.restream_from {
@@ -3894,18 +3907,27 @@ pub struct RescheduleLiveEvent {
     pub scheduled_start_at: String,
     /// The time zone the event's page shows its times in. The event keeps its own when left out.
     pub timezone: Option<String>,
+    /// Omit to keep the estimate or send null to clear it. Available for meetings and unopened Studio events.
+    pub expected_viewers: Option<Option<i64>>,
 }
 
 impl RescheduleLiveEvent {
     /// Starts from the fields the API requires; the methods below set the others.
     pub fn new(scheduled_start_at: impl Into<String>) -> Self {
-        Self { scheduled_start_at: scheduled_start_at.into(), timezone: None }
+        Self { scheduled_start_at: scheduled_start_at.into(), timezone: None, expected_viewers: None }
     }
 
     /// Sets `timezone`.
     #[must_use]
     pub fn timezone(mut self, value: impl Into<String>) -> Self {
         self.timezone = Some(value.into());
+        self
+    }
+
+    /// Sets `expected_viewers`. Pass `None` to send null.
+    #[must_use]
+    pub fn expected_viewers(mut self, value: Option<i64>) -> Self {
+        self.expected_viewers = Some(value);
         self
     }
 }
@@ -3916,6 +3938,9 @@ impl ToWire for RescheduleLiveEvent {
         o.insert("scheduled_start_at".to_owned(), self.scheduled_start_at.to_wire());
         if let Some(value) = &self.timezone {
             o.insert("timezone".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.expected_viewers {
+            o.insert("expected_viewers".to_owned(), value.to_wire());
         }
         Value::Object(o)
     }
@@ -4100,6 +4125,8 @@ pub struct StoreLiveEvent {
     /// meeting the Meeting Bot joins, `studio` for the Studio in the browser, or `video` for
     /// a ready Video played at the start time.
     pub source: BroadcastSource,
+    /// Expected concurrent viewers for a meeting or Studio event, up to your Team's realtime limit.
+    pub expected_viewers: Option<Option<i64>>,
     /// The event's name, shown on its page.
     pub title: String,
     /// When the event starts, in the future, as an ISO 8601 time.
@@ -4133,6 +4160,7 @@ impl StoreLiveEvent {
     pub fn new(source: BroadcastSource, title: impl Into<String>, scheduled_start_at: impl Into<String>) -> Self {
         Self {
             source,
+            expected_viewers: None,
             title: title.into(),
             scheduled_start_at: scheduled_start_at.into(),
             timezone: None,
@@ -4145,6 +4173,13 @@ impl StoreLiveEvent {
             prerecorded_label: None,
             custom_fields: None,
         }
+    }
+
+    /// Sets `expected_viewers`. Pass `None` to send null.
+    #[must_use]
+    pub fn expected_viewers(mut self, value: Option<i64>) -> Self {
+        self.expected_viewers = Some(value);
+        self
     }
 
     /// Sets `timezone`.
@@ -4215,6 +4250,9 @@ impl ToWire for StoreLiveEvent {
     fn to_wire(&self) -> Value {
         let mut o = serde_json::Map::new();
         o.insert("source".to_owned(), self.source.to_wire());
+        if let Some(value) = &self.expected_viewers {
+            o.insert("expected_viewers".to_owned(), value.to_wire());
+        }
         o.insert("title".to_owned(), self.title.to_wire());
         o.insert("scheduled_start_at".to_owned(), self.scheduled_start_at.to_wire());
         if let Some(value) = &self.timezone {

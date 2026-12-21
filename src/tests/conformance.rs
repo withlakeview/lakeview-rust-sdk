@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 /// How many cases the hub has. A copy with more or fewer is a runner that is out of step.
-const TOTAL: usize = 174;
+const TOTAL: usize = 172;
 
 /// Cases this runner believes are wrong, each with the reason. They are still played
 /// and still fail: only the hub can settle them.
@@ -52,7 +52,6 @@ fn api_kind(kind: ApiErrorKind) -> &'static str {
         ApiErrorKind::LiveConcurrencyLimitReached => "live_concurrency_limit_reached",
         ApiErrorKind::ProviderBudgetExhausted => "provider_budget_exhausted",
         ApiErrorKind::LiveCapacityUnavailable => "live_capacity_unavailable",
-        ApiErrorKind::LiveDisabled => "live_disabled",
         ApiErrorKind::LiveBridgeDispatchFailed => "live_bridge_dispatch_failed",
         ApiErrorKind::UploadSizeUnverified => "upload_size_unverified",
         ApiErrorKind::ServiceUnavailable => "service_unavailable",

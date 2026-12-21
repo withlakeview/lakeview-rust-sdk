@@ -1042,18 +1042,14 @@ pub struct Operations<'a> {
 impl Operations<'_> {
     /// Cancel an Operation
     ///
-    /// Asks the worker to stop. The worker stops when it finishes its current step. Returns the
-    /// Operation, so you can keep polling until it shows `cancelled`. If the workers can't be
-    /// reached, this returns a server error you can retry, so a failed cancel is never silent.
+    /// Cancels the Engine Operation and returns its updated status.
     pub async fn cancel(&self, operation_id: &str) -> Result<models::Operation, Error> {
         self.client.send(ApiRequest::new("POST", format!("/operations/{}/cancel", enc(operation_id)))).await?.one()
     }
 
     /// Cancel an Operation
     ///
-    /// Asks the worker to stop. The worker stops when it finishes its current step. Returns the
-    /// Operation, so you can keep polling until it shows `cancelled`. If the workers can't be
-    /// reached, this returns a server error you can retry, so a failed cancel is never silent.
+    /// Cancels the Engine Operation and returns its updated status.
     ///
     /// Takes filters.
     pub async fn cancel_with(

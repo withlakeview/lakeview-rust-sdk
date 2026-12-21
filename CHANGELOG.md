@@ -9,6 +9,13 @@ All notable changes to this crate are listed here. The format follows [Keep a Ch
 - `live_streams().prepare()` asks Lakeview to prepare a scheduled stream for its encoder now instead of 30 minutes before its start, so the encoder can connect early. It returns the Live Stream.
 - `LiveStream::preparation` and `LiveStreamCredential::preparation`: `state` (`not_prepared`, `preparing`, `ready` or `unable`), `reason` and `prepares_at`, as the API sends them, or `None` once the stream has a feed or ended, and for a stream on a server that needs no preparing.
 - `ApiErrorKind::UploadSizeUnverified`, in the `server` category: storage could not report the size of an uploaded file, so the Upload Session failed; start a new upload.
+- `expected_viewers` on `StoreLiveEvent`, `RescheduleLiveEvent` and `CreateMeetingBridge`: the expected number of concurrent viewers, up to your Team's realtime limit.
+- `LiveStream::ingest_server_url` and `LiveStreamCredential::ingest_server_url`: the RTMP server address to enter in your encoder. Read it again after moving the scheduled start.
+- `recording_source` on `LiveStreamBridge` and `LiveStreamCredentialBridge`: which recording the replay came from. `OperationError::message`: a short explanation for the customer.
+
+### Removed
+
+- `ApiErrorKind::LiveDisabled`. The API no longer returns the code `live_disabled`; an error that still carried it would be `ApiErrorKind::Unknown`. This is a breaking change.
 
 ## [0.3.0] - 2026-12-16
 
