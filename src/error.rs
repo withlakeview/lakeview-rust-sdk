@@ -233,7 +233,6 @@ kinds! {
     LiveConcurrencyLimitReached "live_concurrency_limit_reached" Quota,
     ProviderBudgetExhausted "provider_budget_exhausted" Provider,
     LiveCapacityUnavailable "live_capacity_unavailable" Provider,
-    LiveDisabled "live_disabled" Provider,
     LiveBridgeDispatchFailed "live_bridge_dispatch_failed" Provider,
     UploadSizeUnverified "upload_size_unverified" Server,
     ServiceUnavailable "service_unavailable" Server,

@@ -6668,6 +6668,10 @@ pub struct LiveStream {
     /// `unable`, such as `not_bound` or `provider_error`. Null once the stream has a feed or
     /// ended, and for a stream on a server that needs no preparing.
     pub preparation: Option<serde_json::Map<String, serde_json::Value>>,
+    /// The RTMP server address to enter in your encoder, with the stream key from the create
+    /// response. Moving the scheduled start can change it, so read it again after a move.
+    /// Null for a `meeting_bridge` stream, which Lakeview feeds itself, and while no address is assigned.
+    pub ingest_server_url: Option<String>,
     /// When the feed was last seen arriving, or null if it never has.
     pub feed_last_seen_at: Option<String>,
     /// When capacity was reserved for the stream, which happens when it is created.
@@ -6689,7 +6693,8 @@ pub struct LiveStream {
     /// `status` is the bot's state, `status_label` says it in words, `failure_reason`
     /// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
     /// `in_english` says whether the call was booked as English, which gives it a live
-    /// transcript.
+    /// transcript. `recording_source` says which recording the replay came from:
+    /// `meeting_provider`, `engine` or `relay_dump`, and null until one is picked.
     pub bridge: Option<LiveStreamBridge>,
     /// Where else the stream's feed is pushed, oldest first, at most 5. Each has the same
     /// fields as a restream destination, with its `id`. A change takes effect the next
@@ -6723,6 +6728,7 @@ impl FromWire for LiveStream {
             scheduled_start_at: wire::opt(a, "scheduled_start_at")?,
             planned_minutes: wire::opt(a, "planned_minutes")?,
             preparation: wire::opt(a, "preparation")?,
+            ingest_server_url: wire::opt(a, "ingest_server_url")?,
             feed_last_seen_at: wire::opt(a, "feed_last_seen_at")?,
             reserved_at: wire::opt(a, "reserved_at")?,
             feed_connected_at: wire::opt(a, "feed_connected_at")?,
@@ -6741,7 +6747,8 @@ impl FromWire for LiveStream {
 /// `status` is the bot's state, `status_label` says it in words, `failure_reason`
 /// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
 /// `in_english` says whether the call was booked as English, which gives it a live
-/// transcript.
+/// transcript. `recording_source` says which recording the replay came from:
+/// `meeting_provider`, `engine` or `relay_dump`, and null until one is picked.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct LiveStreamBridge {
@@ -6757,6 +6764,10 @@ pub struct LiveStreamBridge {
     /// Whether the call is in English, as said when it was booked. Only an English call
     /// has a live transcript. Captions for any other call are made from the recording.
     pub in_english: bool,
+    /// Which recording the stream's replay came from: `meeting_provider` (the meeting
+    /// service's recording), `engine` (Lakeview's own recording of the broadcast, used when
+    /// the meeting service had none) or `relay_dump`. Null until a recording is picked.
+    pub recording_source: Option<String>,
 }
 
 impl FromWire for LiveStreamBridge {
@@ -6769,6 +6780,7 @@ impl FromWire for LiveStreamBridge {
             failure_reason: wire::opt(o, "failure_reason")?,
             platform: wire::req(o, "platform")?,
             in_english: wire::req(o, "in_english")?,
+            recording_source: wire::opt(o, "recording_source")?,
         })
     }
 }
@@ -6852,6 +6864,10 @@ pub struct LiveStreamCredential {
     /// `unable`, such as `not_bound` or `provider_error`. Null once the stream has a feed or
     /// ended, and for a stream on a server that needs no preparing.
     pub preparation: Option<serde_json::Map<String, serde_json::Value>>,
+    /// The RTMP server address to enter in your encoder, with the stream key from the create
+    /// response. Moving the scheduled start can change it, so read it again after a move.
+    /// Null for a `meeting_bridge` stream, which Lakeview feeds itself, and while no address is assigned.
+    pub ingest_server_url: Option<String>,
     /// When the feed was last seen arriving, or null if it never has.
     pub feed_last_seen_at: Option<String>,
     /// When capacity was reserved for the stream, which happens when it is created.
@@ -6873,7 +6889,8 @@ pub struct LiveStreamCredential {
     /// `status` is the bot's state, `status_label` says it in words, `failure_reason`
     /// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
     /// `in_english` says whether the call was booked as English, which gives it a live
-    /// transcript.
+    /// transcript. `recording_source` says which recording the replay came from:
+    /// `meeting_provider`, `engine` or `relay_dump`, and null until one is picked.
     pub bridge: Option<LiveStreamCredentialBridge>,
     /// Where else the stream's feed is pushed, oldest first, at most 5. Each has the same
     /// fields as a restream destination, with its `id`. A change takes effect the next
@@ -6910,6 +6927,7 @@ impl FromWire for LiveStreamCredential {
             scheduled_start_at: wire::opt(a, "scheduled_start_at")?,
             planned_minutes: wire::opt(a, "planned_minutes")?,
             preparation: wire::opt(a, "preparation")?,
+            ingest_server_url: wire::opt(a, "ingest_server_url")?,
             feed_last_seen_at: wire::opt(a, "feed_last_seen_at")?,
             reserved_at: wire::opt(a, "reserved_at")?,
             feed_connected_at: wire::opt(a, "feed_connected_at")?,
@@ -6929,7 +6947,8 @@ impl FromWire for LiveStreamCredential {
 /// `status` is the bot's state, `status_label` says it in words, `failure_reason`
 /// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
 /// `in_english` says whether the call was booked as English, which gives it a live
-/// transcript.
+/// transcript. `recording_source` says which recording the replay came from:
+/// `meeting_provider`, `engine` or `relay_dump`, and null until one is picked.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct LiveStreamCredentialBridge {
@@ -6945,6 +6964,10 @@ pub struct LiveStreamCredentialBridge {
     /// Whether the call is in English, as said when it was booked. Only an English call
     /// has a live transcript. Captions for any other call are made from the recording.
     pub in_english: bool,
+    /// Which recording the stream's replay came from: `meeting_provider` (the meeting
+    /// service's recording), `engine` (Lakeview's own recording of the broadcast, used when
+    /// the meeting service had none) or `relay_dump`. Null until a recording is picked.
+    pub recording_source: Option<String>,
 }
 
 impl FromWire for LiveStreamCredentialBridge {
@@ -6957,6 +6980,7 @@ impl FromWire for LiveStreamCredentialBridge {
             failure_reason: wire::opt(o, "failure_reason")?,
             platform: wire::req(o, "platform")?,
             in_english: wire::req(o, "in_english")?,
+            recording_source: wire::opt(o, "recording_source")?,
         })
     }
 }
@@ -7111,15 +7135,17 @@ impl FromWire for OperationCostMeter {
 pub struct OperationError {
     /// `rejected` when Lakeview turned the Source down, for example for running longer than the Plan allows. `capacity` when the work did not fit the box it ran on, for example because it ran out of memory or time. `deterministic` when the Source is broken, so a retry would fail the same way. Null when the failure was not classified.
     pub class: Option<String>,
-    /// With `class` `rejected`, why the Source was turned down: `plan_duration_exceeded`, `plan_frame_rate_exceeded`, `platform_ceiling_exceeded`, `capacity_retries_exhausted` or `scratch_requirement_exceeded`. Otherwise what failed, such as `ffmpeg-exit`, `memory-cap`, `wall-timeout` or `source-truncated` (the file ends before its full length; upload the complete file again). Null when no reason was recorded.
+    /// With `class` `rejected`, why the Source was turned down: `plan_duration_exceeded`, `plan_frame_rate_exceeded`, `platform_ceiling_exceeded`, `capacity_retries_exhausted` or `scratch_requirement_exceeded`. Otherwise what failed, such as `ffmpeg-exit`, `memory-cap`, `wall-timeout`, `stalled` (processing stopped making progress and was ended) or `source-truncated` (the file ends before its full length; upload the complete file again). Null when no reason was recorded.
     pub reason: Option<String>,
+    /// A short explanation for the customer. An interrupted encode can have a message even when class and reason are null.
+    pub message: Option<String>,
 }
 
 impl FromWire for OperationError {
     fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
         let o = wire::object(v)?;
         let _ = doc;
-        Ok(Self { class: wire::opt(o, "class")?, reason: wire::opt(o, "reason")? })
+        Ok(Self { class: wire::opt(o, "class")?, reason: wire::opt(o, "reason")?, message: wire::opt(o, "message")? })
     }
 }
 
@@ -8930,6 +8956,7 @@ pub(crate) const MODELS: &[ModelRow] = &[
             "scheduled_start_at",
             "planned_minutes",
             "preparation",
+            "ingest_server_url",
             "feed_last_seen_at",
             "reserved_at",
             "feed_connected_at",
@@ -8966,6 +8993,7 @@ pub(crate) const MODELS: &[ModelRow] = &[
             "scheduled_start_at",
             "planned_minutes",
             "preparation",
+            "ingest_server_url",
             "feed_last_seen_at",
             "reserved_at",
             "feed_connected_at",
