@@ -2741,6 +2741,107 @@ impl ToWire for RenditionStatus {
     }
 }
 
+/// Whether the current settings are pending, applied or refused.
+/// After the stream ends, this is the last recorded delivery state.
+/// Pending means Lakeview received no confirmation or refusal and will
+/// make no further attempts.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum RestreamDestinationDelivery {
+    /// `applied`
+    Applied,
+    /// `pending`
+    Pending,
+    /// `refused`
+    Refused,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl RestreamDestinationDelivery {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Applied => "applied",
+            Self::Pending => "pending",
+            Self::Refused => "refused",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for RestreamDestinationDelivery {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for RestreamDestinationDelivery {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "applied" => Self::Applied,
+            "pending" => Self::Pending,
+            "refused" => Self::Refused,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for RestreamDestinationDelivery {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// For `too_many_destinations`, at most five destinations can be on at once.
+/// Remove another one and Lakeview sends these settings again.
+/// For `stale`, change this destination or remove it and add it again.
+/// Null with `delivery: refused` means Lakeview cannot name the reason.
+/// Also null when delivery is pending or applied.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum RestreamDestinationDeliveryRefusal {
+    /// `stale`
+    Stale,
+    /// `too_many_destinations`
+    TooManyDestinations,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl RestreamDestinationDeliveryRefusal {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Stale => "stale",
+            Self::TooManyDestinations => "too_many_destinations",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for RestreamDestinationDeliveryRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for RestreamDestinationDeliveryRefusal {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "stale" => Self::Stale,
+            "too_many_destinations" => Self::TooManyDestinations,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for RestreamDestinationDeliveryRefusal {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
 /// The platform: `linkedin`, `youtube`, `facebook` or `other`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
@@ -6694,7 +6795,7 @@ pub struct LiveStream {
     /// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
     /// `in_english` says whether the call was booked as English, which gives it a live
     /// transcript. `recording_source` says which recording the replay came from:
-    /// `meeting_provider`, `engine` or `relay_dump`, and null until one is picked.
+    /// `meeting_provider` or `engine`, and null until one is picked.
     pub bridge: Option<LiveStreamBridge>,
     /// Where else the stream's feed is pushed, oldest first, at most 5. Each has the same
     /// fields as a restream destination, with its `id`. A change takes effect the next
@@ -6748,7 +6849,7 @@ impl FromWire for LiveStream {
 /// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
 /// `in_english` says whether the call was booked as English, which gives it a live
 /// transcript. `recording_source` says which recording the replay came from:
-/// `meeting_provider`, `engine` or `relay_dump`, and null until one is picked.
+/// `meeting_provider` or `engine`, and null until one is picked.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct LiveStreamBridge {
@@ -6765,8 +6866,8 @@ pub struct LiveStreamBridge {
     /// has a live transcript. Captions for any other call are made from the recording.
     pub in_english: bool,
     /// Which recording the stream's replay came from: `meeting_provider` (the meeting
-    /// service's recording), `engine` (Lakeview's own recording of the broadcast, used when
-    /// the meeting service had none) or `relay_dump`. Null until a recording is picked.
+    /// service's recording) or `engine` (Engine's own recording of the broadcast, used when
+    /// the meeting service had none). Null until a recording is picked.
     pub recording_source: Option<String>,
 }
 
@@ -6890,7 +6991,7 @@ pub struct LiveStreamCredential {
     /// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
     /// `in_english` says whether the call was booked as English, which gives it a live
     /// transcript. `recording_source` says which recording the replay came from:
-    /// `meeting_provider`, `engine` or `relay_dump`, and null until one is picked.
+    /// `meeting_provider` or `engine`, and null until one is picked.
     pub bridge: Option<LiveStreamCredentialBridge>,
     /// Where else the stream's feed is pushed, oldest first, at most 5. Each has the same
     /// fields as a restream destination, with its `id`. A change takes effect the next
@@ -6948,7 +7049,7 @@ impl FromWire for LiveStreamCredential {
 /// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
 /// `in_english` says whether the call was booked as English, which gives it a live
 /// transcript. `recording_source` says which recording the replay came from:
-/// `meeting_provider`, `engine` or `relay_dump`, and null until one is picked.
+/// `meeting_provider` or `engine`, and null until one is picked.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct LiveStreamCredentialBridge {
@@ -6965,8 +7066,8 @@ pub struct LiveStreamCredentialBridge {
     /// has a live transcript. Captions for any other call are made from the recording.
     pub in_english: bool,
     /// Which recording the stream's replay came from: `meeting_provider` (the meeting
-    /// service's recording), `engine` (Lakeview's own recording of the broadcast, used when
-    /// the meeting service had none) or `relay_dump`. Null until a recording is picked.
+    /// service's recording) or `engine` (Engine's own recording of the broadcast, used when
+    /// the meeting service had none). Null until a recording is picked.
     pub recording_source: Option<String>,
 }
 
@@ -7445,6 +7546,17 @@ pub struct RestreamDestination {
     /// `livestream.restream_recovered`, with this destination's id and the reason in
     /// `meta`. Every destination goes back to `idle` when the stream ends.
     pub state: RestreamDestinationState,
+    /// Whether the current settings are pending, applied or refused.
+    /// After the stream ends, this is the last recorded delivery state.
+    /// Pending means Lakeview received no confirmation or refusal and will
+    /// make no further attempts.
+    pub delivery: RestreamDestinationDelivery,
+    /// For `too_many_destinations`, at most five destinations can be on at once.
+    /// Remove another one and Lakeview sends these settings again.
+    /// For `stale`, change this destination or remove it and add it again.
+    /// Null with `delivery: refused` means Lakeview cannot name the reason.
+    /// Also null when delivery is pending or applied.
+    pub delivery_refusal: Option<RestreamDestinationDeliveryRefusal>,
     /// Why the last push failed, or null.
     pub failure_reason: Option<String>,
     /// When `state` last changed.
@@ -7462,6 +7574,8 @@ impl FromWire for RestreamDestination {
             platform: wire::req(a, "platform")?,
             url: wire::req(a, "url")?,
             state: wire::req(a, "state")?,
+            delivery: wire::req(a, "delivery")?,
+            delivery_refusal: wire::opt(a, "delivery_refusal")?,
             failure_reason: wire::opt(a, "failure_reason")?,
             state_changed_at: wire::req(a, "state_changed_at")?,
         })
@@ -9057,7 +9171,17 @@ pub(crate) const MODELS: &[ModelRow] = &[
     }),
     (
         "RestreamDestinationResource",
-        &["id", "label", "platform", "url", "state", "failure_reason", "state_changed_at"],
+        &[
+            "id",
+            "label",
+            "platform",
+            "url",
+            "state",
+            "delivery",
+            "delivery_refusal",
+            "failure_reason",
+            "state_changed_at",
+        ],
         |v| RestreamDestination::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
     ),
     (
