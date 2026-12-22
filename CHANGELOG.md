@@ -12,6 +12,7 @@ All notable changes to this crate are listed here. The format follows [Keep a Ch
 - `expected_viewers` on `StoreLiveEvent`, `RescheduleLiveEvent` and `CreateMeetingBridge`: the expected number of concurrent viewers, up to your Team's realtime limit.
 - `LiveStream::ingest_server_url` and `LiveStreamCredential::ingest_server_url`: the RTMP server address to enter in your encoder. Read it again after moving the scheduled start.
 - `recording_source` on `LiveStreamBridge` and `LiveStreamCredentialBridge`: which recording the replay came from. `OperationError::message`: a short explanation for the customer.
+- `RestreamDestination::delivery` (`applied`, `pending` or `refused`): whether Lakeview's current settings for the destination reached the live server, and `RestreamDestination::delivery_refusal` (`stale`, `too_many_destinations` or `None`), the reason for a refusal.
 
 ### Removed
 
