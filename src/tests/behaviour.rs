@@ -364,6 +364,40 @@ fn a_webhook_is_valid_only_when_signed_with_one_of_the_secrets() {
     assert!(verify_signature(&["", "whsec_current"], body, Some(&signed)));
 }
 
+#[test]
+fn a_timestamped_webhook_is_valid_only_while_it_is_fresh() {
+    use crate::webhooks::{verify, Check};
+    use std::time::{Duration, SystemTime, UNIX_EPOCH};
+    let body = br#"{"event":"operation.succeeded","data":{}}"#;
+    let body_only = signature("whsec_current", body);
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).expect("the clock is past 1970").as_secs();
+    let sent_at = |time: u64| {
+        let signed = [time.to_string().as_bytes(), b".", body.as_slice()].concat();
+        format!("t={time},v1={}", signature("whsec_current", &signed))
+    };
+
+    // The system clock and the 5 minutes are the defaults.
+    assert!(verify(&["whsec_current"], body, None, Some(&sent_at(now)), &Check::default()));
+    assert!(!verify(&["whsec_current"], body, Some(&body_only), Some(&sent_at(now - 360)), &Check::default()));
+    assert!(!verify(&["whsec_current"], body, Some(&body_only), Some(&sent_at(now + 360)), &Check::default()));
+    let ten_minutes = Check::default().tolerance(Duration::from_secs(600));
+    assert!(verify(&["whsec_current"], body, None, Some(&sent_at(now - 360)), &ten_minutes));
+
+    // A good body-only signature does not save a delivery whose timestamped one is bad.
+    assert!(!verify(
+        &["whsec_other"],
+        body,
+        Some(&signature("whsec_other", body)),
+        Some(&sent_at(now)),
+        &Check::default()
+    ));
+    assert!(!verify(&["whsec_current"], body, Some(&body_only), Some(""), &Check::default()));
+
+    // Without the timestamped header the body-only signature decides, until the timestamp is required.
+    assert!(verify(&["whsec_current"], body, Some(&body_only), None, &Check::default()));
+    assert!(!verify(&["whsec_current"], body, Some(&body_only), None, &Check::default().require_timestamp()));
+}
+
 // --- Lists ------------------------------------------------------------------
 
 fn replay(id: &str) -> Fake {

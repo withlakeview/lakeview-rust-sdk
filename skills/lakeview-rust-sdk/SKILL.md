@@ -261,23 +261,26 @@ async fn list_ready(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> 
 
 ## Webhook verification
 
-Lakeview signs each delivery's raw body in the `Signature` header. `lakeview::webhooks::verify_signature(secrets, body, signature)` needs no web framework:
+Lakeview signs each delivery twice with the endpoint's secret: `Lakeview-Signature` (`t=<seconds>,v1=<hex>`, the HMAC-SHA256 of the time, a dot and the raw body) and `Signature` (the HMAC-SHA256 of the raw body alone). `lakeview::webhooks::verify(secrets, body, signature, timestamped_signature, &Check::default())` needs no web framework:
 
 ```rust
 /// Returns the HTTP status to answer the delivery with.
-fn receive_webhook(body: &[u8], signature: Option<&str>) -> u16 {
+fn receive_webhook(body: &[u8], signature: Option<&str>, timestamped_signature: Option<&str>) -> u16 {
+    use lakeview::webhooks::{verify, Check};
     // While rotating a secret, list the old and the new one.
     let secrets = [std::env::var("LAKEVIEW_WEBHOOK_SECRET").unwrap_or_default()];
-    if !lakeview::webhooks::verify_signature(&secrets, body, signature) {
+    if !verify(&secrets, body, signature, timestamped_signature, &Check::default()) {
         return 403;
     }
-    // The signature is valid. Parse `body` and handle the event.
+    // The delivery is signed and fresh. Parse `body` and handle the event.
     204
 }
 ```
 
 - Pass the body exactly as received, before any JSON parsing. An empty secret never accepts a delivery.
-- The signature covers only the body, so a delivery sent twice passes twice: ignore an event you already handled.
+- A delivery with `Lakeview-Signature` is judged by it alone and refused when its time is more than 5 minutes from the clock (`Check::default().tolerance(..)`).
+- A delivery without it passes on `Signature` alone, which a replayed delivery also does: use `Check::default().require_timestamp()` to refuse it. `verify_signature` checks `Signature` alone and gives no replay protection.
+- A delivery can arrive twice inside the tolerance: ignore a `meta.event_id` you already handled.
 - Manage endpoints with `webhook_endpoints()`: `create(&WebhookEndpointInput::new(url, vec![WebhookSubscription::VideoCreated, WebhookSubscription::UploadCompleted]))`, `list`, `get`, `update`, `delete`, `rotate_secret`, `delivery_attempts`, `dead_letters`, `replay_dead_letter`. Group variants such as `Video` (`video.*`) and `V` (`*`) subscribe to many events.
 
 ## Quick reference

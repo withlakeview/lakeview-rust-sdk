@@ -6,6 +6,7 @@ All notable changes to this crate are listed here. The format follows [Keep a Ch
 
 ### Added
 
+- `webhooks::verify` checks a delivery by its `Lakeview-Signature` header, which carries the time of sending and a signature over that time and the body. A delivery that has it passes only on that signature, and only while its time is within 5 minutes of the clock (`Check::tolerance`), so a captured delivery cannot be sent again later. A delivery without it passes on `Signature` alone unless `Check::require_timestamp` is set. `webhooks::verify_signature` is unchanged: it checks `Signature` alone and gives no protection against a replay.
 - `live_streams().prepare()` asks Lakeview to prepare a scheduled stream for its encoder now instead of 30 minutes before its start, so the encoder can connect early. It returns the Live Stream.
 - `LiveStream::preparation` and `LiveStreamCredential::preparation`: `state` (`not_prepared`, `preparing`, `ready` or `unable`), `reason` and `prepares_at`, as the API sends them, or `None` once the stream has a feed or ended, and for a stream on a server that needs no preparing.
 - `ApiErrorKind::UploadSizeUnverified`, in the `server` category: storage could not report the size of an uploaded file, so the Upload Session failed; start a new upload.

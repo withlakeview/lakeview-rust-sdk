@@ -7,9 +7,10 @@ use crate::{ApiErrorKind, Client, Error, Flow};
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
+use std::time::{Duration, UNIX_EPOCH};
 
 /// How many cases the hub has. A copy with more or fewer is a runner that is out of step.
-const TOTAL: usize = 172;
+const TOTAL: usize = 203;
 
 /// Cases this runner believes are wrong, each with the reason. They are still played
 /// and still fail: only the hub can settle them.
@@ -443,6 +444,31 @@ fn play_webhook(case: &Value) -> Vec<String> {
     }
 }
 
+fn play_delivery(case: &Value) -> Vec<String> {
+    let secrets: Vec<&str> =
+        case["secrets"].as_array().expect("`secrets` is a list").iter().filter_map(Value::as_str).collect();
+    let now = UNIX_EPOCH + Duration::from_secs(case["now"].as_u64().expect("`now` is a number"));
+    let mut check = crate::webhooks::Check::default().at(now);
+    if let Some(seconds) = case["tolerance_seconds"].as_u64() {
+        check = check.tolerance(Duration::from_secs(seconds));
+    }
+    if case["require_timestamp"] == Value::Bool(true) {
+        check = check.require_timestamp();
+    }
+    let valid = crate::webhooks::verify(
+        &secrets,
+        text(&case["body"], "body").as_bytes(),
+        case["signature"].as_str(),
+        case["timestamped_signature"].as_str(),
+        &check,
+    );
+    if Value::Bool(valid) == case["expect"]["valid"] {
+        Vec::new()
+    } else {
+        vec![format!("the check answered {valid}, not {}", case["expect"]["valid"])]
+    }
+}
+
 #[tokio::test]
 async fn the_sdk_passes_every_conformance_case() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("conformance/cases");
@@ -461,6 +487,7 @@ async fn the_sdk_passes_every_conformance_case() {
             let differences = match text(&case["kind"], "kind") {
                 "call" => play_call(&case).await,
                 "webhook" => play_webhook(&case),
+                "delivery" => play_delivery(&case),
                 other => vec![format!("a kind of case this runner does not know: {other}")],
             };
             if differences.is_empty() {

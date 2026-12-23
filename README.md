@@ -213,21 +213,32 @@ async fn list_export(lakeview: &lakeview::Client, video_id: &str) -> Result<(), 
 
 ### Receive a webhook
 
-Lakeview signs each webhook over its raw body, in a `Signature` header. `verify_signature` checks it and needs no web framework: give it your secrets, the body exactly as it arrived and the header's value.
+`verify` says whether a delivery is signed with your endpoint's secret. It needs no web framework: give it your secrets, the body exactly as it arrived and the values of the `Signature` and `Lakeview-Signature` headers.
 
 ```rust
+use lakeview::webhooks::{verify, Check};
+
 /// Returns the HTTP status to answer the delivery with.
-fn receive_webhook(body: &[u8], signature: Option<&str>) -> u16 {
+fn receive_webhook(body: &[u8], signature: Option<&str>, timestamped_signature: Option<&str>) -> u16 {
     let secrets = [std::env::var("LAKEVIEW_WEBHOOK_SECRET").unwrap_or_default()];
-    if !lakeview::webhooks::verify_signature(&secrets, body, signature) {
+    if !verify(&secrets, body, signature, timestamped_signature, &Check::default()) {
         return 403;
     }
-    // The signature is valid. Parse `body` and handle the event.
+    // The delivery is signed and fresh. Parse `body` and handle the event.
     204
 }
 ```
 
-A delivery sent twice passes both times, so ignore an event you have already handled. An empty secret never accepts a delivery.
+Lakeview signs each delivery twice, with the same secret:
+
+- `Lakeview-Signature` carries the time of sending and a signature over that time and the body. `verify` refuses it when the time is more than 5 minutes from your server's clock, earlier or later. So a delivery that someone captured stops passing 5 minutes after Lakeview sent it. Keep your server's clock right. `Check::default().tolerance(Duration::from_secs(120))` sets another limit.
+- `Signature` is a signature over the body alone. It carries no time, so it passes for ever.
+
+A delivery that has `Lakeview-Signature` is judged by it alone. A delivery without it still passes on `Signature`, and that gives no protection against a replay: someone who captured a delivery can send it again with the new header left out. Pass `Check::default().require_timestamp()` to refuse such a delivery. Lakeview plans to stop sending the body-only `Signature` header. It will give notice first; no date is set.
+
+Inside the 5 minutes a captured delivery still passes, and Lakeview itself can deliver an event twice. So keep the `meta.event_id` of each event you handle, and ignore one you have seen.
+
+`verify_signature(secrets, body, signature)` checks the `Signature` header alone and gives no protection against a replay. An empty secret never accepts a delivery.
 
 ### Everything else
 
