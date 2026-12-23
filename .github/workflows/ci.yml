@@ -1,0 +1,37 @@
+name: CI
+
+# Every check a merge needs. main requires "CI Gate" to pass.
+# It runs on a pull request that is ready for review, and again on each push to it.
+# A branch without a pull request, and a draft, run nothing.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces the run before it.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  gate:
+    name: CI Gate
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      # The shared hub is a private repo, so the gate skips that comparison here. A push makes it.
+      - name: Every check, on stable and on the minimum Rust version
+        run: bash scripts/gate.sh
