@@ -62,8 +62,7 @@ if [ "$publish" != true ]; then
 fi
 
 # The tag is pushed only after crates.io took the version, so a failed publish
-# leaves nothing on GitHub to take back. Pushing the tag runs the pre-push gate
-# once more; the signoff step signs nothing for it, because HEAD already is.
+# leaves nothing on GitHub to take back.
 git tag -a "$tag" -m "$tag"
 if ! cargo publish; then
   git tag -d "$tag" >/dev/null

@@ -11,9 +11,9 @@ The Rust SDK for Lakeview's `/api/v1`: the crate `lakeview`, async on reqwest wi
 
 ## Checks
 
-- `bash scripts/gate.sh` runs everything and stops at the first failure: the hub copies are in step (skipped with a note when `../lakeview-sdks` is not there), the generated code is in step, no GitHub Actions workflow exists, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo doc` with warnings denied, `cargo test` on stable, `cargo +1.85 test` for the declared minimum Rust version, `cargo package`, a check that the package holds only `src/` without `src/tests/`, `README.md`, `CHANGELOG.md`, `LICENSE` and the Cargo files, and `cargo test` on the package unpacked outside the repo.
-- `lefthook install` installs the hooks: a conventional subject and no `Co-Authored-By` on commit; before a push the gate, then `scripts/signoff-after-push.sh`, which posts the `signoff/tests` and `signoff/lint` statuses once the pushed commit lands.
-- No GitHub Actions. Every check runs in the pre-push gate.
+- `bash scripts/gate.sh` runs everything and stops at the first failure: the hub copies are in step (skipped with a note when `../lakeview-sdks` is not there), the generated code is in step, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo doc` with warnings denied, `cargo test` on stable, `cargo +1.85 test` for the declared minimum Rust version, `cargo package`, a check that the package holds only `src/` without `src/tests/`, `README.md`, `CHANGELOG.md`, `LICENSE` and the Cargo files, and `cargo test` on the package unpacked outside the repo.
+- `lefthook install` installs the hooks: a conventional subject and no `Co-Authored-By` on commit; before a push `cargo fmt --check` and `scripts/check-hub.sh`.
+- GitHub runs the gate on each pull request that is ready for review (`.github/workflows/ci.yml`). `main` requires it to pass.
 
 ## Rules
 

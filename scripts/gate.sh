@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 #
-# The whole gate. Every check runs here, on this machine, not on GitHub. It
-# stops at the first step that fails. lefthook runs it before every push, and
-# scripts/release.sh runs it before a release.
+# The whole gate. It stops at the first step that fails. GitHub runs it on each
+# pull request (.github/workflows/ci.yml), and scripts/release.sh runs it before
+# a release.
 #
 #   hub        api.json, openapi/v1.json, names.json, conformance/ and the two
 #              shared scripts equal the hub's copies. Skipped with a note when
 #              the hub checkout (lakeview-sdks) is not beside this one.
 #   generated  src/generated/ is what scripts/generate.py writes
-#   workflows  no GitHub Actions workflow exists
 #   fmt, clippy, doc, test
 #   tests ran  the crate's own tests were compiled in, not only the doc tests
 #   msrv       the tests pass on the Rust version Cargo.toml declares
@@ -20,25 +19,14 @@ cd "$(dirname "$0")/.."
 
 step() { printf '\ngate: %s\n' "$*"; }
 
-# Found through the shared git dir, so the hub beside the main checkout is
-# found from a worktree of this repo as well.
-beside="$(dirname "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")")"
-hub="$beside/lakeview-sdks"
-if [ -x "$hub/sync.sh" ]; then
-  step "hub copies are in step"
-  "$hub/sync.sh" --check "$PWD"
-else
-  step "SKIPPED the hub check: no checkout at $hub. Nothing copied from the hub was compared with it."
-fi
+step "hub copies are in step"
+bash scripts/check-hub.sh
 
 step "generated code is in step"
 python3 scripts/generate.py --check
 
 step "the generator hides a field marked secret"
 python3 scripts/test_generate.py
-
-step "no GitHub Actions"
-bash scripts/check-workflows.sh
 
 step "cargo fmt --check"
 cargo fmt --check
