@@ -1153,6 +1153,8 @@ impl Screenings<'_> {
     /// the pass is refused as `not_started`, and after one that does not loop has ended, as `ended`.
     /// `viewer_ref` is optional; each one that plays gets its own Viewer Row on the Video it watched.
     /// A playlist has no clock and no pass: it answers 409, and plays through its HLS links.
+    /// The Screening of an event that requires registration answers 403 `forbidden`: it plays only in
+    /// the event's room, for people who registered.
     pub async fn playback(&self, screening_id: &str) -> Result<models::ScreeningPlayback, Error> {
         self.client.send(ApiRequest::new("GET", format!("/screenings/{}/playback", enc(screening_id)))).await?.one()
     }
