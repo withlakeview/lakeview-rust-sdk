@@ -305,7 +305,7 @@ async fn tasks(lakeview: &lakeview::Client, video_id: &str, screening_id: &str) 
 - Videos: `get`, `list`, `create`, `update`, `delete`, `archive`, `move_to_folder`, `playback`, `renditions`, `replace_source`, `reprocess`, `retry_failed`, `retranscribe`, `transcribe_anyway`, `transcript`, `correct_transcript`, `export_transcript`, `request_caption_translations`, `replace_chapters`, `public_link`/`turn_on_public_link`/`turn_off_public_link`, `watch_links`/`create_watch_link`/`revoke_watch_link`, `tags`/`rename_tag`/`delete_tag`.
 - Folders: `list`, `get`, `create`, `update`, `r#move`, `delete`, `share_links`, `create_share_link`, `revoke_share_link`.
 - Captions: `assets().attach(video_id, &CreateCaption::new("en", lakeview::FilePart { name, bytes }))` and `assets().update(asset_id, &EditCaption::new(file))` send the file as multipart; also `for_video`, `get`, `delete`.
-- Live Events: `live_events()` has `create`, `list`, `get`, `update`, `reschedule`, `cancel`, `registrations`, `create_registration`, `get_registration`, `delete_registration`, `create_guest_link`, `revoke_guest_link`.
+- Live Events: `live_events()` has `create`, `list`, `get`, `update`, `reschedule`, `cancel`, `registrations`, `create_registration`, `get_registration`, `delete_registration`, `create_guest_link`, `revoke_guest_link`, and for PDFs shared with the viewers `files`, `add_file`, `share_file` (once the event is live), `replace_file`, `delete_file`.
 - Also: `screenings()`, `search().query(..)`, `stats()`, `team()` (usage, storage, overage budget, embed origins), `assets()`, `capabilities().list()`, `field_schemas().list()`, `api_tokens()`.
 
 The crate reference lists every call and type: https://docs.rs/lakeview

@@ -10,7 +10,7 @@ use std::path::Path;
 use std::time::{Duration, UNIX_EPOCH};
 
 /// How many cases the hub has. A copy with more or fewer is a runner that is out of step.
-const TOTAL: usize = 203;
+const TOTAL: usize = 215;
 
 /// Cases this runner believes are wrong, each with the reason. They are still played
 /// and still fail: only the hub can settle them.
@@ -38,6 +38,11 @@ fn api_kind(kind: ApiErrorKind) -> &'static str {
         ApiErrorKind::IdempotencyKeyReused => "idempotency_key_reused",
         ApiErrorKind::IdempotencyConflictInFlight => "idempotency_conflict_in_flight",
         ApiErrorKind::LiveStreamStateConflict => "live_stream_state_conflict",
+        ApiErrorKind::LiveEventNotLive => "live_event_not_live",
+        ApiErrorKind::EventFileWrongType => "event_file_wrong_type",
+        ApiErrorKind::EventFileTooLarge => "event_file_too_large",
+        ApiErrorKind::EventFileLimitReached => "event_file_limit_reached",
+        ApiErrorKind::EventFileInfected => "event_file_infected",
         ApiErrorKind::Conflict => "conflict",
         ApiErrorKind::RequestRejected => "request_rejected",
         ApiErrorKind::Forbidden => "forbidden",
@@ -55,6 +60,7 @@ fn api_kind(kind: ApiErrorKind) -> &'static str {
         ApiErrorKind::LiveCapacityUnavailable => "live_capacity_unavailable",
         ApiErrorKind::LiveBridgeDispatchFailed => "live_bridge_dispatch_failed",
         ApiErrorKind::UploadSizeUnverified => "upload_size_unverified",
+        ApiErrorKind::EventFileCheckUnavailable => "event_file_check_unavailable",
         ApiErrorKind::ServiceUnavailable => "service_unavailable",
         ApiErrorKind::ServerError => "server_error",
         ApiErrorKind::Unknown => "unknown",

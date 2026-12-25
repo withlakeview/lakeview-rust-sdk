@@ -4733,6 +4733,30 @@ impl ToWire for UpdateScreeningItem {
     }
 }
 
+/// Upload event file.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct UploadEventFile {
+    /// The file to share with viewers: a PDF of at most 20 MB. The type is read from the
+    /// content, not from the name. Viewers see the name the file is sent with.
+    pub file: crate::FilePart,
+}
+
+impl UploadEventFile {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(file: crate::FilePart) -> Self {
+        Self { file }
+    }
+}
+
+impl UploadEventFile {
+    pub(crate) fn to_form(&self) -> crate::http::Form {
+        let mut form = crate::http::Form::new();
+        form.file("file", &self.file);
+        form
+    }
+}
+
 /// A Video's editable metadata: its title, its description in Markdown, its tags, and an
 /// optional orientation that overrides how the player frames the Video.
 #[derive(Debug, Clone, PartialEq)]

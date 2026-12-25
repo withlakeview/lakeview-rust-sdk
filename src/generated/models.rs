@@ -5092,6 +5092,10 @@ pub struct AddedLiveEventRegistration {
     pub last_name: Option<String>,
     /// The person's email. Null once their details are erased.
     pub email: Option<String>,
+    /// Your own user ID for the person: the `sub` your site signed for the embed, or the ID
+    /// your SSO login gave. Null for a person who has only used the sign-up form or been
+    /// added through the API. It stays when their details are erased.
+    pub external_id: Option<String>,
     /// When the person registered.
     pub registered_at: String,
     /// Whether the person was in the room while the event was live, as the event's
@@ -5102,7 +5106,8 @@ pub struct AddedLiveEventRegistration {
     /// How long the person was in the room while the event was live, in minutes, to one
     /// decimal.
     pub minutes_watched: f64,
-    /// The person's own link into the event's room. It lets them in as this person, so send
+    /// The person's own link into the event: to its room on Lakeview, or to your own page when
+    /// the event has an embed page address. It lets them in as this person, so send
     /// it to them alone. It is shown only in this response: keep it if you send your own
     /// emails.
     pub join_url: crate::Secret,
@@ -5119,6 +5124,7 @@ impl FromWire for AddedLiveEventRegistration {
             first_name: wire::opt(a, "first_name")?,
             last_name: wire::opt(a, "last_name")?,
             email: wire::opt(a, "email")?,
+            external_id: wire::opt(a, "external_id")?,
             registered_at: wire::req(a, "registered_at")?,
             attended: wire::req(a, "attended")?,
             first_joined_at: wire::opt(a, "first_joined_at")?,
@@ -5706,6 +5712,50 @@ impl FromWire for DuplicateContentVideo {
         let o = wire::object(v)?;
         let _ = doc;
         Ok(Self { id: wire::req(o, "id")?, title: wire::req(o, "title")? })
+    }
+}
+
+/// Event file.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct EventFile {
+    /// The id.
+    pub id: String,
+    /// The live event the file belongs to.
+    pub live_event_id: String,
+    /// The name the file was sent with, which viewers see.
+    pub name: String,
+    /// The size of the file, in bytes.
+    pub size_bytes: i64,
+    /// The name of the Studio guest who added the file, as they typed it. Null when your
+    /// Team added it.
+    pub guest_name: Option<String>,
+    /// Whether viewers can see the file. A file that is not shared is prepared: only your
+    /// Team sees it.
+    pub is_shared: bool,
+    /// When the file was shared with viewers. Null until it is.
+    pub shared_at: Option<String>,
+    /// How many times viewers opened or downloaded the file, live and on the replay
+    /// together. One person who opens it three times counts as three. Opens by your Team
+    /// do not count.
+    pub opens_count: i64,
+}
+
+impl FromWire for EventFile {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let a = wire::attributes(o);
+        let _ = doc;
+        Ok(Self {
+            id: wire::req(o, "id")?,
+            live_event_id: wire::req(a, "live_event_id")?,
+            name: wire::req(a, "name")?,
+            size_bytes: wire::req(a, "size_bytes")?,
+            guest_name: wire::opt(a, "guest_name")?,
+            is_shared: wire::req(a, "is_shared")?,
+            shared_at: wire::opt(a, "shared_at")?,
+            opens_count: wire::req(a, "opens_count")?,
+        })
     }
 }
 
@@ -6397,8 +6447,11 @@ pub struct LiveEvent {
     pub ended_at: Option<String>,
     /// The page you send people to: the sign-up page while people can register, otherwise
     /// the watch page. It is on your Team's own address when you have
-    /// one. Null for a `failed` event, which has no page.
+    /// one. Null for a `failed` event, which has no page, and for an `embed_only` event,
+    /// which people watch on your own site.
     pub page_url: Option<String>,
+    /// Whether the event and its replay play only in embeds on your Team's allowed sites.
+    pub embed_only: bool,
     /// The Live Stream the event goes live on; go live and end with its calls. Null for a
     /// `video` event, which needs none, and for a `studio` event until the Studio first
     /// opens.
@@ -6428,6 +6481,7 @@ impl FromWire for LiveEvent {
             went_live_at: wire::opt(a, "went_live_at")?,
             ended_at: wire::opt(a, "ended_at")?,
             page_url: wire::opt(a, "page_url")?,
+            embed_only: wire::req(a, "embed_only")?,
             live_stream_id: wire::opt(a, "live_stream_id")?,
             replay_video_id: wire::opt(a, "replay_video_id")?,
             ingest: wire::opt(a, "ingest")?,
@@ -6471,6 +6525,10 @@ pub struct LiveEventRegistration {
     pub last_name: Option<String>,
     /// The person's email. Null once their details are erased.
     pub email: Option<String>,
+    /// Your own user ID for the person: the `sub` your site signed for the embed, or the ID
+    /// your SSO login gave. Null for a person who has only used the sign-up form or been
+    /// added through the API. It stays when their details are erased.
+    pub external_id: Option<String>,
     /// When the person registered.
     pub registered_at: String,
     /// Whether the person was in the room while the event was live, as the event's
@@ -6494,6 +6552,7 @@ impl FromWire for LiveEventRegistration {
             first_name: wire::opt(a, "first_name")?,
             last_name: wire::opt(a, "last_name")?,
             email: wire::opt(a, "email")?,
+            external_id: wire::opt(a, "external_id")?,
             registered_at: wire::req(a, "registered_at")?,
             attended: wire::req(a, "attended")?,
             first_joined_at: wire::opt(a, "first_joined_at")?,
@@ -6731,7 +6790,8 @@ pub struct LiveStream {
     /// The ID of the Video that holds the stream's recording. It is set once that Video
     /// exists, which can be while the stream is still `ended`, and is null before then.
     pub video_id: Option<String>,
-    /// The public watch page on the viewing address. Anyone with the link can open it.
+    /// The public watch page on the viewing address. Anyone with the link can open it. An
+    /// empty string for the stream of an event that is embed only, which has no such page.
     pub watch_url: String,
     /// The dashboard page of the recorded Video, for the signed-in User who owns it.
     /// Null until the stream reaches `archived`.
@@ -6927,7 +6987,8 @@ pub struct LiveStreamCredential {
     /// The ID of the Video that holds the stream's recording. It is set once that Video
     /// exists, which can be while the stream is still `ended`, and is null before then.
     pub video_id: Option<String>,
-    /// The public watch page on the viewing address. Anyone with the link can open it.
+    /// The public watch page on the viewing address. Anyone with the link can open it. An
+    /// empty string for the stream of an event that is embed only, which has no such page.
     pub watch_url: String,
     /// The dashboard page of the recorded Video, for the signed-in User who owns it.
     /// Null until the stream reaches `archived`.
@@ -8867,6 +8928,7 @@ pub(crate) const MODELS: &[ModelRow] = &[
             "first_name",
             "last_name",
             "email",
+            "external_id",
             "registered_at",
             "attended",
             "first_joined_at",
@@ -8940,6 +9002,11 @@ pub(crate) const MODELS: &[ModelRow] = &[
     ("DuplicateContentResource", &["id", "duplicate", "video"], |v| {
         DuplicateContent::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
     }),
+    (
+        "EventFileResource",
+        &["id", "live_event_id", "name", "size_bytes", "guest_name", "is_shared", "shared_at", "opens_count"],
+        |v| EventFile::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
+    ),
     ("ExportManifestResource", &["id", "export", "counts", "videos", "objects"], |v| {
         ExportManifest::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
     }),
@@ -9009,6 +9076,7 @@ pub(crate) const MODELS: &[ModelRow] = &[
             "went_live_at",
             "ended_at",
             "page_url",
+            "embed_only",
             "live_stream_id",
             "replay_video_id",
             "ingest",
@@ -9023,6 +9091,7 @@ pub(crate) const MODELS: &[ModelRow] = &[
             "first_name",
             "last_name",
             "email",
+            "external_id",
             "registered_at",
             "attended",
             "first_joined_at",

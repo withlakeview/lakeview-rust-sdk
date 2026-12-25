@@ -174,6 +174,28 @@ async fn run_a_webinar(lakeview: &lakeview::Client) -> Result<(), lakeview::Erro
 }
 ```
 
+Share PDFs with the viewers of an event. A file added before the event is seen by your Team only, until you share it once the event is live. A file added while the event is live, or after it, is shared straight away.
+
+```rust,no_run
+use lakeview::params::UploadEventFile;
+use lakeview::FilePart;
+
+async fn share_the_slides(lakeview: &lakeview::Client, event_id: &str, pdf: Vec<u8>) -> Result<(), lakeview::Error> {
+    let events = lakeview.live_events();
+    let slides = events.add_file(event_id, &UploadEventFile::new(FilePart::new("slides.pdf", pdf))).await?;
+
+    // Once the event is live:
+    events.share_file(event_id, &slides.id).await?;
+
+    for file in events.files(event_id).await? {
+        println!("{} {} {}", file.name, file.is_shared, file.opens_count);
+    }
+    Ok(())
+}
+```
+
+`replace_file` puts a new version in the place of a file, and `delete_file` removes it. Lakeview checks each file for viruses before it saves it.
+
 `update`, `reschedule` and `cancel` change a scheduled event. A `studio` event takes guest speakers backstage through `create_guest_link`, and `revoke_guest_link` turns the link off. The `live_event.*` and `registration.created` webhooks tell you when an event is scheduled, starts, ends, is cancelled or has its replay ready, and when someone signs up.
 
 ### Wait for an operation
@@ -283,7 +305,7 @@ async fn rename_screening(lakeview: &lakeview::Client, screening_id: &str) -> Re
 |---|---|
 | `Client::builder(token).base_url(url).build()` | The API address, version included. Defaults to `https://withlakeview.com/api/v1`. |
 
-A `Client` is cheap to clone, and the clones share one connection pool. An API request may take 8 seconds for its answer.
+A `Client` is cheap to clone, and the clones share one connection pool. An API request may take 8 seconds for its answer, and 300 seconds when it carries a file.
 
 ### Testing your app
 

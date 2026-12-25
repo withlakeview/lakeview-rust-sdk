@@ -6,7 +6,8 @@ use super::spec::sample_of;
 use super::{case, case_response, video_json, Answer, Fake, BASE_URL};
 use crate::generated::models::{ExportManifest, UploadSession};
 use crate::http::{jitter, ApiResponse, Target, API_TIME_LIMITS, STORAGE_TIME_LIMITS};
-use crate::{ApiErrorKind, Client, Error, PresignedUrl, Secret};
+use crate::params::UploadEventFile;
+use crate::{ApiErrorKind, Client, Error, FilePart, PresignedUrl, Secret};
 use futures_util::StreamExt;
 use serde_json::{json, Value};
 use std::collections::HashSet;
@@ -169,6 +170,40 @@ fn a_secret_and_a_presigned_url_do_not_print_themselves() {
 }
 
 // --- Idempotency ------------------------------------------------------------
+
+#[tokio::test]
+async fn an_event_file_goes_up_whole_on_every_try_with_more_time() {
+    let file = json!({ "id": "file-1", "type": "event-files", "attributes": {
+        "live_event_id": "event-1", "name": "slides.pdf", "size_bytes": 10, "guest_name": null,
+        "is_shared": false, "shared_at": null, "opens_count": 0,
+    } });
+    let unchecked = json!({ "errors": [{
+        "status": "503", "code": "event_file_check_unavailable", "meta": { "retryable": true },
+    }] });
+    let fake = Fake::new(vec![
+        Answer::json(503, unchecked),
+        Answer::json(201, json!({ "data": file })),
+        Answer::json(200, json!({ "data": file })),
+        Answer::json(200, json!({ "data": [file] })),
+    ]);
+    let client = fake.client();
+    let pdf = UploadEventFile::new(FilePart::new("slides.pdf", "%PDF-1.4 a"));
+
+    let added = client.live_events().add_file("event-1", &pdf).await.expect("the file is added");
+    client.live_events().replace_file("event-1", &added.id, &pdf).await.expect("the file is replaced");
+    client.live_events().files("event-1").await.expect("the files are listed");
+
+    assert_eq!(added.name, "slides.pdf");
+    let requests = fake.requests();
+    let methods: Vec<&str> = requests.iter().map(|sent| sent.method.as_str()).collect();
+    assert_eq!(methods, ["POST", "POST", "PUT", "GET"]);
+    for sent in &requests[..3] {
+        let body = String::from_utf8_lossy(sent.body.as_deref().expect("a body"));
+        assert!(body.contains("name=\"file\"; filename=\"slides.pdf\"") && body.contains("%PDF-1.4 a"), "{body}");
+        assert_eq!(sent.time_limit, Some(Duration::from_secs(300)));
+    }
+    assert_eq!(requests[3].time_limit, None);
+}
 
 #[tokio::test]
 async fn two_calls_never_share_an_idempotency_key() {
