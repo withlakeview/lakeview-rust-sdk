@@ -196,7 +196,7 @@ async fn share_the_slides(lakeview: &lakeview::Client, event_id: &str, pdf: Vec<
 
 `replace_file` puts a new version in the place of a file, and `delete_file` removes it. Lakeview checks each file for viruses before it saves it.
 
-`update`, `reschedule` and `cancel` change a scheduled event. A `studio` event takes guest speakers backstage through `create_guest_link`, and `revoke_guest_link` turns the link off. The `live_event.*` and `registration.created` webhooks tell you when an event is scheduled, starts, ends, is cancelled or has its replay ready, and when someone signs up.
+`update`, `reschedule` and `cancel` change a scheduled event. A `studio` event takes guest speakers backstage through `create_guest_link`, and `revoke_guest_link` turns the link off. The `live_event.*`, `registration.created` and `registration.cancelled` webhooks tell you when an event is scheduled, starts, ends, is cancelled or has its replay ready, and when someone signs up or cancels.
 
 ### Wait for an operation
 

@@ -3905,6 +3905,10 @@ impl ToWire for RequestCaptionTranslation {
 pub struct RescheduleLiveEvent {
     /// The new start, in the future, as an ISO 8601 time.
     pub scheduled_start_at: String,
+    /// How long you plan the event to last, in minutes. Omit to keep the length, or send
+    /// null to clear it: calendar entries then last an hour. When the length changes, each
+    /// registrant gets an email that updates their calendar entry.
+    pub planned_minutes: Option<Option<i64>>,
     /// The time zone the event's page shows its times in. The event keeps its own when left out.
     pub timezone: Option<String>,
     /// Omit to keep the estimate or send null to clear it. Available for meetings and unopened Studio events.
@@ -3914,7 +3918,19 @@ pub struct RescheduleLiveEvent {
 impl RescheduleLiveEvent {
     /// Starts from the fields the API requires; the methods below set the others.
     pub fn new(scheduled_start_at: impl Into<String>) -> Self {
-        Self { scheduled_start_at: scheduled_start_at.into(), timezone: None, expected_viewers: None }
+        Self {
+            scheduled_start_at: scheduled_start_at.into(),
+            planned_minutes: None,
+            timezone: None,
+            expected_viewers: None,
+        }
+    }
+
+    /// Sets `planned_minutes`. Pass `None` to send null.
+    #[must_use]
+    pub fn planned_minutes(mut self, value: Option<i64>) -> Self {
+        self.planned_minutes = Some(value);
+        self
     }
 
     /// Sets `timezone`.
@@ -3936,6 +3952,9 @@ impl ToWire for RescheduleLiveEvent {
     fn to_wire(&self) -> Value {
         let mut o = serde_json::Map::new();
         o.insert("scheduled_start_at".to_owned(), self.scheduled_start_at.to_wire());
+        if let Some(value) = &self.planned_minutes {
+            o.insert("planned_minutes".to_owned(), value.to_wire());
+        }
         if let Some(value) = &self.timezone {
             o.insert("timezone".to_owned(), value.to_wire());
         }
@@ -4131,6 +4150,10 @@ pub struct StoreLiveEvent {
     pub title: String,
     /// When the event starts, in the future, as an ISO 8601 time.
     pub scheduled_start_at: String,
+    /// How long you plan the event to last, in minutes. It sets the end of the entry in
+    /// your registrants' calendars, which is an hour after the start when left out.
+    /// Nothing stops or closes at that time.
+    pub planned_minutes: Option<Option<i64>>,
     /// The time zone the event's page shows its times in. UTC when left out.
     pub timezone: Option<String>,
     /// For a `meeting` event: the meeting link the Meeting Bot joins.
@@ -4163,6 +4186,7 @@ impl StoreLiveEvent {
             expected_viewers: None,
             title: title.into(),
             scheduled_start_at: scheduled_start_at.into(),
+            planned_minutes: None,
             timezone: None,
             meeting_url: None,
             layout: None,
@@ -4179,6 +4203,13 @@ impl StoreLiveEvent {
     #[must_use]
     pub fn expected_viewers(mut self, value: Option<i64>) -> Self {
         self.expected_viewers = Some(value);
+        self
+    }
+
+    /// Sets `planned_minutes`. Pass `None` to send null.
+    #[must_use]
+    pub fn planned_minutes(mut self, value: Option<i64>) -> Self {
+        self.planned_minutes = Some(value);
         self
     }
 
@@ -4255,6 +4286,9 @@ impl ToWire for StoreLiveEvent {
         }
         o.insert("title".to_owned(), self.title.to_wire());
         o.insert("scheduled_start_at".to_owned(), self.scheduled_start_at.to_wire());
+        if let Some(value) = &self.planned_minutes {
+            o.insert("planned_minutes".to_owned(), value.to_wire());
+        }
         if let Some(value) = &self.timezone {
             o.insert("timezone".to_owned(), value.to_wire());
         }

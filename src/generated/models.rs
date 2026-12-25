@@ -4944,6 +4944,8 @@ pub enum WebhookSubscription {
     LiveEventReplayReady,
     /// `registration.created`
     RegistrationCreated,
+    /// `registration.cancelled`
+    RegistrationCancelled,
     /// `operation.*`
     Operation,
     /// `operation.succeeded`
@@ -5002,6 +5004,7 @@ impl WebhookSubscription {
             Self::LiveEventCancelled => "live_event.cancelled",
             Self::LiveEventReplayReady => "live_event.replay_ready",
             Self::RegistrationCreated => "registration.created",
+            Self::RegistrationCancelled => "registration.cancelled",
             Self::Operation => "operation.*",
             Self::OperationSucceeded => "operation.succeeded",
             Self::OperationFailed => "operation.failed",
@@ -5063,6 +5066,7 @@ impl FromWire for WebhookSubscription {
             "live_event.cancelled" => Self::LiveEventCancelled,
             "live_event.replay_ready" => Self::LiveEventReplayReady,
             "registration.created" => Self::RegistrationCreated,
+            "registration.cancelled" => Self::RegistrationCancelled,
             "operation.*" => Self::Operation,
             "operation.succeeded" => Self::OperationSucceeded,
             "operation.failed" => Self::OperationFailed,
@@ -6439,6 +6443,10 @@ pub struct LiveEvent {
     pub state: LiveEventState,
     /// When the event is set to start.
     pub scheduled_start_at: String,
+    /// How long the event is planned to last, in minutes. It sets the end of the entry in
+    /// registrants' calendars. Null when no length was set: the entry then lasts an hour.
+    /// The event doesn't stop at that time.
+    pub planned_minutes: Option<i64>,
     /// The time zone the event's page shows its times in.
     pub timezone: String,
     /// When the event went live. Null until it does.
@@ -6477,6 +6485,7 @@ impl FromWire for LiveEvent {
             source: wire::req(a, "source")?,
             state: wire::req(a, "state")?,
             scheduled_start_at: wire::req(a, "scheduled_start_at")?,
+            planned_minutes: wire::opt(a, "planned_minutes")?,
             timezone: wire::req(a, "timezone")?,
             went_live_at: wire::opt(a, "went_live_at")?,
             ended_at: wire::opt(a, "ended_at")?,
@@ -9072,6 +9081,7 @@ pub(crate) const MODELS: &[ModelRow] = &[
             "source",
             "state",
             "scheduled_start_at",
+            "planned_minutes",
             "timezone",
             "went_live_at",
             "ended_at",
