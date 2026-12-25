@@ -16,10 +16,13 @@ All notable changes to this crate are listed here. The format follows [Keep a Ch
 - `RestreamDestination::delivery` (`applied`, `pending` or `refused`): whether Lakeview's current settings for the destination reached the live server, and `RestreamDestination::delivery_refusal` (`stale`, `too_many_destinations` or `None`), the reason for a refusal.
 - Event Files, the PDFs an event shares with its viewers: `live_events().files()`, `add_file()`, `share_file()`, `replace_file()` and `delete_file()`. Their error kinds are `LiveEventNotLive`, `EventFileWrongType`, `EventFileTooLarge`, `EventFileLimitReached`, `EventFileInfected` and `EventFileCheckUnavailable`.
 - `embed_only` on a Live Event, and `external_id` on a registration.
+- `planned_minutes` on `StoreLiveEvent`, `RescheduleLiveEvent` and a Live Event: how long you plan the event to last. It sets the end of the entry in registrants' calendars.
+- The `registration.cancelled` webhook event.
 
 ### Changed
 
 - A request that carries a file, such as captions, now has 300 seconds for its answer instead of 8.
+- `live_events().delete_registration()`: removing a registration works however the person registered. Before the event starts, Lakeview now emails them that it is cancelled, unless they were added with `notify` false.
 
 ### Removed
 
