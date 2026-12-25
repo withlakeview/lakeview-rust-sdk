@@ -607,6 +607,86 @@ impl LiveEvents<'_> {
         self.client.send(ApiRequest::new("POST", format!("/live-events/{}/cancel", enc(live_event_id)))).await?.one()
     }
 
+    /// Remove a file
+    ///
+    /// Deletes the file and takes it out of the viewers' list, also after the event. Links to it that
+    /// viewers already opened stop working too. Returns no content.
+    pub async fn delete_file(&self, live_event_id: &str, event_file_id: &str) -> Result<(), Error> {
+        self.client
+            .send(ApiRequest::new(
+                "DELETE",
+                format!("/live-events/{}/files/{}", enc(live_event_id), enc(event_file_id)),
+            ))
+            .await
+            .map(|_| ())
+    }
+
+    /// List a Live Event's files
+    ///
+    /// Returns every file of the event in one answer, oldest first: the shared ones, and the
+    /// prepared ones that viewers cannot see yet. Each has the number of times viewers opened it.
+    pub async fn files(&self, live_event_id: &str) -> Result<Vec<models::EventFile>, Error> {
+        self.client.send(ApiRequest::new("GET", format!("/live-events/{}/files", enc(live_event_id)))).await?.many()
+    }
+
+    /// Share a file
+    ///
+    /// Shows a prepared file to the event's viewers, who get a notice with the file's name and find
+    /// it in the Files tab. This works from the moment the event goes live: before that it is a 409
+    /// with the code `live_event_not_live`. After the event it works too: viewers find the file
+    /// beside the replay, or on the ended page when there is no replay, and get no notice. Once the
+    /// replay is deleted, viewers can no longer have files, and sharing is a 409 with the code
+    /// `conflict`. A shared file cannot be hidden again, only removed.
+    /// Sharing it twice changes nothing and sends no second notice.
+    pub async fn share_file(&self, live_event_id: &str, event_file_id: &str) -> Result<models::EventFile, Error> {
+        self.client
+            .send(ApiRequest::new(
+                "POST",
+                format!("/live-events/{}/files/{}/share", enc(live_event_id), enc(event_file_id)),
+            ))
+            .await?
+            .one()
+    }
+
+    /// Add a file
+    ///
+    /// Uploads a PDF of at most 20 MB, as `multipart/form-data`. An event can have 10 files. Before
+    /// the event is live the file is prepared, and viewers see it once you share it. While the event
+    /// is live it is shared straight away, and viewers get a notice. After the event it is shared
+    /// straight away too, beside the replay, and nobody gets a notice. Once the replay is deleted,
+    /// viewers can no longer have files, and an added file stays prepared. The file is checked for
+    /// viruses before it is saved. When files cannot be checked, the answer is a 503 with the code
+    /// `event_file_check_unavailable`: send the same request again after the `Retry-After` delay.
+    pub async fn add_file(&self, live_event_id: &str, body: &UploadEventFile) -> Result<models::EventFile, Error> {
+        self.client
+            .send(
+                ApiRequest::new("POST", format!("/live-events/{}/files", enc(live_event_id))).multipart(body.to_form()),
+            )
+            .await?
+            .one()
+    }
+
+    /// Replace a file
+    ///
+    /// Puts another PDF in the place of this one, with the same limits and virus check as adding.
+    /// The file keeps its id, its place in the list, whether it is shared and its open count.
+    /// Viewers get no new notice, and the next time they open the file they get the new version.
+    /// A link to the old version that a viewer has just opened works for a few more minutes.
+    pub async fn replace_file(
+        &self,
+        live_event_id: &str,
+        event_file_id: &str,
+        body: &UploadEventFile,
+    ) -> Result<models::EventFile, Error> {
+        self.client
+            .send(
+                ApiRequest::new("PUT", format!("/live-events/{}/files/{}", enc(live_event_id), enc(event_file_id)))
+                    .multipart(body.to_form()),
+            )
+            .await?
+            .one()
+    }
+
     /// List the caller's Live Events
     ///
     /// Returns your Team's live events in cursor pages, latest start first, in every state and
@@ -1154,7 +1234,8 @@ impl Screenings<'_> {
     /// `viewer_ref` is optional; each one that plays gets its own Viewer Row on the Video it watched.
     /// A playlist has no clock and no pass: it answers 409, and plays through its HLS links.
     /// The Screening of an event that requires registration answers 403 `forbidden`: it plays only in
-    /// the event's room, for people who registered.
+    /// the event's room, for people who registered. So does the Screening of an event that is embed
+    /// only: it plays only in embeds on your team's allowed sites.
     pub async fn playback(&self, screening_id: &str) -> Result<models::ScreeningPlayback, Error> {
         self.client.send(ApiRequest::new("GET", format!("/screenings/{}/playback", enc(screening_id)))).await?.one()
     }
@@ -1751,7 +1832,8 @@ impl Videos<'_> {
     /// Get a Video's public link
     ///
     /// Returns the Video's public link with its `url`. Unlike a watch link, a public link can be
-    /// read again at any time. Returns 404 while the Video has no public link.
+    /// read again at any time. Returns 404 while the Video has no public link, and for the replay
+    /// of an event that is embed only.
     pub async fn public_link(&self, video_id: &str) -> Result<models::PublicLink, Error> {
         self.client.send(ApiRequest::new("GET", format!("/videos/{}/public-link", enc(video_id)))).await?.one()
     }
@@ -1760,7 +1842,8 @@ impl Videos<'_> {
     ///
     /// Gives the Video one public link that never expires and shows no viewer watermark. Anyone
     /// who has the link can watch without signing in. Calling this again returns the same link.
-    /// On the Free plan it is refused with 422, because links there last 24 hours at most.
+    /// On the Free plan it is refused with 422, because links there last 24 hours at most. The
+    /// replay of an event that is embed only takes no links and answers 403 `forbidden`.
     pub async fn turn_on_public_link(&self, video_id: &str) -> Result<models::PublicLink, Error> {
         self.client.send(ApiRequest::new("PUT", format!("/videos/{}/public-link", enc(video_id)))).await?.one()
     }
@@ -2115,7 +2198,8 @@ impl Videos<'_> {
     /// List a Video's watch links
     ///
     /// Returns the Video's watch links that are still active, newest first. Revoked and expired
-    /// links are left out. A listed link has no `url`: it is shown only once, when created.
+    /// links are left out. A listed link has no `url`: it is shown only once, when created. The
+    /// list is empty for the replay of an event that is embed only.
     pub async fn watch_links(&self, video_id: &str) -> Result<Vec<models::WatchLink>, Error> {
         self.client.send(ApiRequest::new("GET", format!("/videos/{}/watch-links", enc(video_id)))).await?.many()
     }
@@ -2124,7 +2208,8 @@ impl Videos<'_> {
     ///
     /// Creates a link that lets anyone who has it watch this Video without signing in. `expiry`
     /// is one of `1h`, `24h`, `7d`, `30d` or `none`. The response is the only time the link's
-    /// `url` is shown, because the server keeps only a hash of it.
+    /// `url` is shown, because the server keeps only a hash of it. The replay of an event that is
+    /// embed only takes no links and answers 403 `forbidden`.
     pub async fn create_watch_link(
         &self,
         video_id: &str,
@@ -2285,6 +2370,11 @@ pub(crate) const OPERATIONS: &[(&str, &str, &str, &str)] = &[
     ("v1.imports.show", "GET", "/imports/{import}", "imports.get"),
     ("v1.imports.store", "POST", "/imports", "imports.createFromUrl"),
     ("v1.live-events.cancel", "POST", "/live-events/{liveEvent}/cancel", "liveEvents.cancel"),
+    ("v1.live-events.files.destroy", "DELETE", "/live-events/{liveEvent}/files/{eventFile}", "liveEvents.deleteFile"),
+    ("v1.live-events.files.index", "GET", "/live-events/{liveEvent}/files", "liveEvents.files"),
+    ("v1.live-events.files.share", "POST", "/live-events/{liveEvent}/files/{eventFile}/share", "liveEvents.shareFile"),
+    ("v1.live-events.files.store", "POST", "/live-events/{liveEvent}/files", "liveEvents.addFile"),
+    ("v1.live-events.files.update", "PUT", "/live-events/{liveEvent}/files/{eventFile}", "liveEvents.replaceFile"),
     ("v1.live-events.index", "GET", "/live-events", "liveEvents.list"),
     (
         "v1.live-events.registrations.destroy",

@@ -31,7 +31,8 @@ pub const DEFAULT_BASE_URL: &str = "https://withlakeview.com/api/v1";
 ///
 /// # Time limits
 ///
-/// The client allows 3 seconds to connect to the API and 8 seconds for its answer.
+/// The client allows 3 seconds to connect to the API and 8 seconds for its answer,
+/// or 300 seconds when the request carries a file.
 /// The upload of one part may take 300 seconds.
 #[derive(Clone)]
 pub struct Client {

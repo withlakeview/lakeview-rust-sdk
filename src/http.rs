@@ -28,6 +28,8 @@ pub(crate) struct HttpRequest {
     pub url: String,
     pub headers: Vec<(&'static str, String)>,
     pub body: Option<Vec<u8>>,
+    /// The time for the whole answer, when it is not the target's usual one.
+    pub time_limit: Option<Duration>,
 }
 
 pub(crate) struct HttpResponse {
@@ -63,7 +65,10 @@ impl Sleeper for TokioSleeper {
 
 /// Seconds to connect to the API, and for its whole answer.
 pub(crate) const API_TIME_LIMITS: (u64, u64) = (3, 8);
-/// The same for a part upload to storage.
+/// For the whole answer to an API request that carries a file: the file has to travel,
+/// and Lakeview may check it before it answers.
+const API_FILE_TIME_LIMIT: Duration = Duration::from_secs(300);
+/// Seconds to connect to storage, and for the whole upload of a part.
 pub(crate) const STORAGE_TIME_LIMITS: (u64, u64) = (10, 300);
 /// Two reqwest clients, because the API and part uploads have different time
 /// limits. Neither follows redirects: a redirect must never carry the API token to
@@ -114,6 +119,9 @@ impl Transport for ReqwestTransport {
             }
             if let Some(body) = request.body {
                 builder = builder.body(body);
+            }
+            if let Some(limit) = request.time_limit {
+                builder = builder.timeout(limit);
             }
             let response = builder.send().await.map_err(|e| NoAnswer(describe(&e.without_url())))?;
             let headers = response
@@ -367,7 +375,15 @@ impl Connection {
                 }
                 None => None,
             };
-            let sent = HttpRequest { target: Target::Api, method: request.method, url: url.clone(), headers, body };
+            let time_limit = matches!(request.body, Some(ApiBody::Multipart(_))).then_some(API_FILE_TIME_LIMIT);
+            let sent = HttpRequest {
+                target: Target::Api,
+                method: request.method,
+                url: url.clone(),
+                headers,
+                body,
+                time_limit,
+            };
             let wait = match self.transport.send(sent).await {
                 Ok(response) => {
                     let body = serde_json::from_slice(&response.body).unwrap_or(Value::Null);
@@ -399,7 +415,14 @@ impl Connection {
             tries += 1;
             let headers = vec![("Content-Type", "application/octet-stream".to_owned())];
             let body = Some(bytes.to_vec());
-            let sent = HttpRequest { target: Target::Storage, method: "PUT", url: url.to_owned(), headers, body };
+            let sent = HttpRequest {
+                target: Target::Storage,
+                method: "PUT",
+                url: url.to_owned(),
+                headers,
+                body,
+                time_limit: None,
+            };
             let status = match self.transport.send(sent).await {
                 // Without an ETag the part cannot be named when the upload is finalized.
                 Ok(response) if (200..300).contains(&response.status) => match response.header("etag") {

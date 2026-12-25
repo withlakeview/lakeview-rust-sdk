@@ -23,6 +23,7 @@ pub(crate) struct Sent {
     pub url: String,
     pub headers: Vec<(String, String)>,
     pub body: Option<Vec<u8>>,
+    pub time_limit: Option<Duration>,
 }
 
 impl Sent {
@@ -126,6 +127,7 @@ impl Transport for Fake {
             url: request.url,
             headers: request.headers.into_iter().map(|(name, value)| (name.to_owned(), value)).collect(),
             body: request.body,
+            time_limit: request.time_limit,
         };
         let mut script = self.0.lock().unwrap();
         script.events.push(Event::Request(sent));

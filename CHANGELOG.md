@@ -14,6 +14,12 @@ All notable changes to this crate are listed here. The format follows [Keep a Ch
 - `LiveStream::ingest_server_url` and `LiveStreamCredential::ingest_server_url`: the RTMP server address to enter in your encoder. Read it again after moving the scheduled start.
 - `recording_source` on `LiveStreamBridge` and `LiveStreamCredentialBridge`: which recording the replay came from. `OperationError::message`: a short explanation for the customer.
 - `RestreamDestination::delivery` (`applied`, `pending` or `refused`): whether Lakeview's current settings for the destination reached the live server, and `RestreamDestination::delivery_refusal` (`stale`, `too_many_destinations` or `None`), the reason for a refusal.
+- Event Files, the PDFs an event shares with its viewers: `live_events().files()`, `add_file()`, `share_file()`, `replace_file()` and `delete_file()`. Their error kinds are `LiveEventNotLive`, `EventFileWrongType`, `EventFileTooLarge`, `EventFileLimitReached`, `EventFileInfected` and `EventFileCheckUnavailable`.
+- `embed_only` on a Live Event, and `external_id` on a registration.
+
+### Changed
+
+- A request that carries a file, such as captions, now has 300 seconds for its answer instead of 8.
 
 ### Removed
 
