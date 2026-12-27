@@ -5,8 +5,14 @@ use super::conformance::{play, Played};
 use super::spec::sample_of;
 use super::{case, case_response, video_json, Answer, Fake, BASE_URL};
 use crate::generated::models::{ExportManifest, UploadSession};
-use crate::http::{jitter, ApiResponse, Target, API_TIME_LIMITS, STORAGE_TIME_LIMITS};
-use crate::params::UploadEventFile;
+use crate::http::{
+    jitter, ApiResponse, BoxFuture, HttpRequest, HttpResponse, NoAnswer, Target, Transport, API_TIME_LIMITS,
+    STORAGE_TIME_LIMITS,
+};
+use crate::params::{
+    FinalizeAudioTrackUpload, FinalizeAudioTrackUploadPart, FinalizeUploadSession, FinalizeUploadSessionPart,
+    ReplaceVideoSource, ReplaceVideoSourcePart, UploadEventFile,
+};
 use crate::{ApiErrorKind, Client, Error, FilePart, PresignedUrl, Secret};
 use futures_util::StreamExt;
 use serde_json::{json, Value};
@@ -306,6 +312,51 @@ async fn a_part_is_sent_under_storages_time_limits_and_an_api_request_under_the_
     outcome.expect("the upload completes");
     let targets: Vec<Target> = fake.requests().iter().map(|sent| sent.target).collect();
     assert_eq!(targets, [Target::Api, Target::Storage, Target::Storage, Target::Storage, Target::Api]);
+}
+
+/// An API that takes this long for every answer, so a request with less time gets none.
+struct SlowApi {
+    takes: Duration,
+    answers: Fake,
+}
+
+impl Transport for SlowApi {
+    fn send(&self, request: HttpRequest) -> BoxFuture<'_, Result<HttpResponse, NoAnswer>> {
+        let limit = request.time_limit.unwrap_or(Duration::from_secs(API_TIME_LIMITS.1));
+        let answer = self.answers.send(request);
+        Box::pin(async move {
+            if limit < self.takes {
+                return Err(NoAnswer("operation timed out".to_owned()));
+            }
+            answer.await
+        })
+    }
+}
+
+#[tokio::test]
+async fn only_a_call_that_finishes_an_upload_waits_for_a_slow_answer() {
+    // Lakeview may take 25 seconds to finalize a large upload.
+    let fake = Fake::new((0..6).map(|_| video_answer("vid-1")).collect());
+    let slow = SlowApi { takes: Duration::from_secs(26), answers: fake.clone() };
+    let client = Client::over(BASE_URL, SECRET_TOKEN, Box::new(slow), Box::new(fake.clone()));
+
+    let parts = vec![FinalizeUploadSessionPart::new(1, "\"a\"")];
+    let video = client.uploads().finalize("u-1", &FinalizeUploadSession::new(parts)).await.expect("the Video");
+    assert_eq!(video.id, "vid-1");
+    // The answer is no Audio Track, so reading it may fail. That it arrived on the first try is the point.
+    let parts = vec![FinalizeAudioTrackUploadPart::new(1, "\"a\"")];
+    let track = client.audio_tracks().finalize_upload("vid-1", "u-2", &FinalizeAudioTrackUpload::new(parts, 9)).await;
+    assert!(!matches!(track, Err(Error::Transport { .. })), "{track:?}");
+    let source = ReplaceVideoSource::new("u-3", vec![ReplaceVideoSourcePart::new(1, "\"a\"")]);
+    let operation = client.videos().replace_source("vid-1", &source).await;
+    assert!(!matches!(operation, Err(Error::Transport { .. })), "{operation:?}");
+    let other = client.videos().get("vid-1").await;
+    assert!(matches!(other, Err(Error::Transport { .. })), "{other:?}");
+
+    let paths: Vec<String> = fake.requests().iter().map(|sent| sent.url.replace(BASE_URL, "")).collect();
+    let get = "/videos/vid-1";
+    let track = "/videos/vid-1/audio-track-uploads/u-2/finalize";
+    assert_eq!(paths, ["/uploads/u-1/finalize", track, "/videos/vid-1/replace-source", get, get, get]);
 }
 
 #[test]
