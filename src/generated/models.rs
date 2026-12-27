@@ -6444,8 +6444,9 @@ pub struct LiveEvent {
     /// When the event is set to start.
     pub scheduled_start_at: String,
     /// How long the event is planned to last, in minutes. It sets the end of the entry in
-    /// registrants' calendars. Null when no length was set: the entry then lasts an hour.
-    /// The event doesn't stop at that time.
+    /// registrants' calendars. Null when no length was set, for example for an event that
+    /// started at once: the entry then lasts an hour. An `encoder`, `meeting` or `studio`
+    /// event booked for later is cut off 2 hours after its planned end.
     pub planned_minutes: Option<i64>,
     /// The time zone the event's page shows its times in.
     pub timezone: String,
@@ -6835,8 +6836,8 @@ pub struct LiveStream {
     /// can tell which planned start failed.
     pub scheduled_start_at: Option<String>,
     /// How long the stream is planned to run, in minutes, from its scheduled start. A
-    /// stream booked for later holds room on a live server for this long. Null for a
-    /// stream with no scheduled start.
+    /// stream booked for later holds room on a live server for this long and 2 hours more, and is then
+    /// cut off. Null for a stream with no scheduled start.
     pub planned_minutes: Option<i64>,
     /// Whether the stream's live server is ready for the encoder. `state` is `not_prepared`,
     /// `preparing`, `ready` or `unable`. `prepares_at` says when an unprepared stream is
@@ -7032,8 +7033,8 @@ pub struct LiveStreamCredential {
     /// can tell which planned start failed.
     pub scheduled_start_at: Option<String>,
     /// How long the stream is planned to run, in minutes, from its scheduled start. A
-    /// stream booked for later holds room on a live server for this long. Null for a
-    /// stream with no scheduled start.
+    /// stream booked for later holds room on a live server for this long and 2 hours more, and is then
+    /// cut off. Null for a stream with no scheduled start.
     pub planned_minutes: Option<i64>,
     /// Whether the stream's live server is ready for the encoder. `state` is `not_prepared`,
     /// `preparing`, `ready` or `unable`. `prepares_at` says when an unprepared stream is
