@@ -1482,8 +1482,7 @@ impl ToWire for AddLiveEventRegistration {
     }
 }
 
-/// A place the Live Stream's feed is also pushed to. The change takes effect the next time the
-/// feed connects.
+/// A place the Live Stream's feed is also pushed to.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct AddRestreamDestination {
@@ -1574,7 +1573,7 @@ impl ToWire for AudioTrackRelabel {
     }
 }
 
-/// Send only the fields that change. The change takes effect the next time the feed connects.
+/// Send only the fields that change.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct ChangeRestreamDestination {
@@ -1873,13 +1872,13 @@ impl ToWire for CreateHlsLink {
 pub struct CreateImport {
     /// The address to pull the video from: an `http` or `https` URL of at most 1024
     /// characters. An address on a private or internal network is refused.
-    pub url: String,
+    pub url: crate::Secret,
 }
 
 impl CreateImport {
     /// Starts from the fields the API requires; the methods below set the others.
-    pub fn new(url: impl Into<String>) -> Self {
-        Self { url: url.into() }
+    pub fn new(url: crate::Secret) -> Self {
+        Self { url }
     }
 }
 
@@ -1907,7 +1906,7 @@ pub struct CreateMeetingBridge {
     pub title: String,
     /// The meeting's join link: a Zoom, Microsoft Teams or Google Meet link of at most 2048
     /// characters. Any other link returns a 422.
-    pub meeting_url: String,
+    pub meeting_url: crate::Secret,
     /// How the meeting is shown: `speaker` shows whoever is talking, `gallery` shows everyone
     /// in a grid. It can't be changed once the stream is running.
     pub layout: MeetingBridgeLayout,
@@ -1928,6 +1927,12 @@ pub struct CreateMeetingBridge {
     /// only an English call gets a transcript while it is live. Captions for any other
     /// call are made from the recording afterwards, in the language spoken.
     pub in_english: bool,
+    /// Confirms that the people in the call are told that it is
+    /// recorded and shown live. Lakeview keeps who confirmed it and when, and the bot also
+    /// writes it in the call's chat when it joins. Send `true` once you have told them, or
+    /// will before the call. `false` returns a 422. A booking without this field still
+    /// works and counts as not confirmed.
+    pub participants_told: Option<bool>,
     /// The id of an earlier Live Stream of yours. Its restream destinations are copied to
     /// the new stream, stream keys included, so a moved event keeps pushing to the same
     /// places. The earlier stream may have ended. One with no destinations copies nothing.
@@ -1949,20 +1954,21 @@ impl CreateMeetingBridge {
     /// Starts from the fields the API requires; the methods below set the others.
     pub fn new(
         title: impl Into<String>,
-        meeting_url: impl Into<String>,
+        meeting_url: crate::Secret,
         layout: MeetingBridgeLayout,
         start: MeetingStart,
         in_english: bool,
     ) -> Self {
         Self {
             title: title.into(),
-            meeting_url: meeting_url.into(),
+            meeting_url,
             layout,
             start,
             scheduled_start_at: None,
             planned_minutes: None,
             expected_viewers: None,
             in_english,
+            participants_told: None,
             restream_from: None,
             screen_share: None,
             field_schema_id: None,
@@ -1988,6 +1994,13 @@ impl CreateMeetingBridge {
     #[must_use]
     pub fn expected_viewers(mut self, value: Option<i64>) -> Self {
         self.expected_viewers = Some(value);
+        self
+    }
+
+    /// Sets `participants_told`.
+    #[must_use]
+    pub fn participants_told(mut self, value: bool) -> Self {
+        self.participants_told = Some(value);
         self
     }
 
@@ -2037,6 +2050,9 @@ impl ToWire for CreateMeetingBridge {
             o.insert("expected_viewers".to_owned(), value.to_wire());
         }
         o.insert("in_english".to_owned(), self.in_english.to_wire());
+        if let Some(value) = &self.participants_told {
+            o.insert("participants_told".to_owned(), value.to_wire());
+        }
         if let Some(value) = &self.restream_from {
             o.insert("restream_from".to_owned(), value.to_wire());
         }
@@ -3982,8 +3998,8 @@ pub struct ReserveLiveStream {
     /// Studio streams start from the Studio, not through the API.
     pub source: Option<LiveStreamReserveSource>,
     /// How far behind the source viewers are. `normal`, the default, is HLS, about 15 to 20
-    /// seconds behind, and the only tier your own encoder may use. `realtime` is WebRTC,
-    /// about 2 to 4 seconds behind, and only for meeting and Studio streams.
+    /// seconds behind, and the only tier your own encoder may use. `realtime` is only
+    /// for meeting and Studio streams. Its viewers are about 22 seconds behind.
     pub latency_tier: Option<String>,
     /// The id of the field schema the Live Stream's custom fields follow, from
     /// `GET /v1/field-schemas`. Leave it out to use your Team's default schema.
@@ -4161,7 +4177,7 @@ pub struct StoreLiveEvent {
     /// The time zone the event's page shows its times in. UTC when left out.
     pub timezone: Option<String>,
     /// For a `meeting` event: the meeting link the Meeting Bot joins.
-    pub meeting_url: Option<String>,
+    pub meeting_url: Option<crate::Secret>,
     /// For a `meeting` event: `speaker` shows whoever talks, `gallery` shows everyone. `speaker`
     /// when left out.
     pub layout: Option<MeetingLayout>,
@@ -4169,6 +4185,12 @@ pub struct StoreLiveEvent {
     pub screen_share: Option<ScreenShareLayout>,
     /// For a `meeting` event: whether the meeting is held in English. True when left out.
     pub in_english: Option<bool>,
+    /// For a `meeting` event: confirms that the people in the call are told that it is
+    /// recorded and shown live. Lakeview keeps who confirmed it and when, and the bot also
+    /// writes it in the call's chat when it joins. Send `true` once you have told them, or
+    /// will before the call. `false` returns a 422. A booking without this field still
+    /// works and counts as not confirmed.
+    pub participants_told: Option<bool>,
     /// For an `encoder` event: whether the stream lands in your library as a Video when it ends.
     /// True when left out.
     pub keep_recording: Option<bool>,
@@ -4196,6 +4218,7 @@ impl StoreLiveEvent {
             layout: None,
             screen_share: None,
             in_english: None,
+            participants_told: None,
             keep_recording: None,
             video_id: None,
             prerecorded_label: None,
@@ -4226,8 +4249,8 @@ impl StoreLiveEvent {
 
     /// Sets `meeting_url`.
     #[must_use]
-    pub fn meeting_url(mut self, value: impl Into<String>) -> Self {
-        self.meeting_url = Some(value.into());
+    pub fn meeting_url(mut self, value: crate::Secret) -> Self {
+        self.meeting_url = Some(value);
         self
     }
 
@@ -4249,6 +4272,13 @@ impl StoreLiveEvent {
     #[must_use]
     pub fn in_english(mut self, value: bool) -> Self {
         self.in_english = Some(value);
+        self
+    }
+
+    /// Sets `participants_told`.
+    #[must_use]
+    pub fn participants_told(mut self, value: bool) -> Self {
+        self.participants_told = Some(value);
         self
     }
 
@@ -4307,6 +4337,9 @@ impl ToWire for StoreLiveEvent {
         }
         if let Some(value) = &self.in_english {
             o.insert("in_english".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.participants_told {
+            o.insert("participants_told".to_owned(), value.to_wire());
         }
         if let Some(value) = &self.keep_recording {
             o.insert("keep_recording".to_owned(), value.to_wire());
@@ -4367,7 +4400,8 @@ impl ToWire for TeamUpdateOverageBudgetCents {
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct UpdateLiveEvent {
-    /// The event's name, shown on its page.
+    /// The event's name, shown on its page, in its emails and on its replay. Registrants are
+    /// not told of a new one.
     pub title: Option<String>,
     /// What the event is about, shown on its page. Null clears it.
     pub description: Option<Option<String>>,
@@ -4375,6 +4409,12 @@ pub struct UpdateLiveEvent {
     /// them to sign in with one of your Team's SSO connections. Once someone has registered,
     /// how they register can no longer change.
     pub registration_mode: Option<UpdateLiveEventRegistrationMode>,
+    /// How many people can register, or null for no limit. Once that many are registered, the
+    /// sign-up page says that all places are taken, and adding a registration is a 409. A
+    /// place comes free when somebody cancels or you remove a registration. A limit below
+    /// the number already registered removes nobody. Sent on its own, it can be changed in
+    /// every state.
+    pub registration_limit: Option<Option<i64>>,
     /// For `sso`: the codes of the SSO connections people may sign in with.
     pub sso_connections: Option<Vec<String>>,
     /// The room's features to switch on or off: `chat`, `qa`, `polls`, `reactions`, `cta`
@@ -4395,6 +4435,7 @@ impl UpdateLiveEvent {
             title: None,
             description: None,
             registration_mode: None,
+            registration_limit: None,
             sso_connections: None,
             room_features: None,
             custom_fields: None,
@@ -4419,6 +4460,13 @@ impl UpdateLiveEvent {
     #[must_use]
     pub fn registration_mode(mut self, value: UpdateLiveEventRegistrationMode) -> Self {
         self.registration_mode = Some(value);
+        self
+    }
+
+    /// Sets `registration_limit`. Pass `None` to send null.
+    #[must_use]
+    pub fn registration_limit(mut self, value: Option<i64>) -> Self {
+        self.registration_limit = Some(value);
         self
     }
 
@@ -4461,6 +4509,9 @@ impl ToWire for UpdateLiveEvent {
         }
         if let Some(value) = &self.registration_mode {
             o.insert("registration_mode".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.registration_limit {
+            o.insert("registration_limit".to_owned(), value.to_wire());
         }
         if let Some(value) = &self.sso_connections {
             o.insert("sso_connections".to_owned(), value.to_wire());

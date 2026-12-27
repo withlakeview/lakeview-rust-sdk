@@ -1,7 +1,7 @@
-//! Uploading a Video file in parts.
+//! Uploading a file in parts: a Video or an audio track.
 
-use crate::generated::models::{UploadSession, Video};
-use crate::generated::resources::Uploads;
+use crate::generated::models::{AudioTrack, UploadSession, Video};
+use crate::generated::resources::{AudioTracks, Uploads};
 use crate::http::{ApiRequest, BoxFuture};
 use crate::wire::enc;
 use crate::{Client, Error, Flow};
@@ -106,11 +106,12 @@ impl<'a> Upload<'a> {
 
     async fn run(mut self) -> Result<UploadResult, Error> {
         let client = self.client;
+        refuse_own_key(client)?;
         let size = file_size(&self.file).await?;
         let session: UploadSession = match &self.resume {
             Some(id) => client.send(ApiRequest::new("POST", format!("/uploads/{}/resume", enc(id)))).await?.one()?,
             None => {
-                let body = create_body(&self.file, size, self.content_type.as_deref())?;
+                let body = create_body(&self.file, size, self.content_type.as_deref(), VIDEO_TYPES)?;
                 client.send(ApiRequest::new("POST", "/uploads".to_owned()).json(body)).await?.one()?
             }
         };
@@ -176,6 +177,52 @@ impl<'a> Uploads<'a> {
     }
 }
 
+impl AudioTracks<'_> {
+    /// Uploads an aac, mp3 or wav file in parts as another audio track of the Video.
+    /// `duration_seconds` is the file's length: Lakeview refuses the upload when it is too
+    /// far from the Video's own.
+    ///
+    /// ```no_run
+    /// # async fn run(lakeview: lakeview::Client, video_id: &str) -> Result<(), lakeview::Error> {
+    /// let track = lakeview.audio_tracks().upload(video_id, "spanish.mp3", 142).await?;
+    /// println!("{}", track.id);
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub async fn upload(
+        &self,
+        video_id: &str,
+        file: impl AsRef<Path>,
+        duration_seconds: i64,
+    ) -> Result<AudioTrack, Error> {
+        let client = self.client;
+        let file = file.as_ref();
+        refuse_own_key(client)?;
+        let size = file_size(file).await?;
+        let body = create_body(file, size, None, AUDIO_TYPES)?;
+        let path = format!("/videos/{}/audio-track-uploads", enc(video_id));
+        let session: UploadSession = client.send(ApiRequest::new("POST", path.clone()).json(body)).await?.one()?;
+        // Without a callback nothing pauses it.
+        let parts = send_parts(client, file, size, &session, None).await?.unwrap_or_default();
+        let body = json!({ "declared_duration_seconds": duration_seconds, "parts": parts });
+        let path = format!("{path}/{}/finalize", enc(&session.id));
+        client.send(ApiRequest::new("POST", path).json(body)).await?.one()
+    }
+}
+
+/// An upload is more than one write, and the API refuses one key for two different ones.
+fn refuse_own_key(client: &Client) -> Result<(), Error> {
+    match client.idempotency_key {
+        None => Ok(()),
+        Some(_) => Err(invalid(
+            "an upload is more than one write, and one key cannot stand for them all; use the client without a key"
+                .to_owned(),
+        )),
+    }
+}
+
+const AUDIO_TYPES: &[(&str, &str)] = &[("aac", "audio/aac"), ("mp3", "audio/mpeg"), ("wav", "audio/wav")];
+
 const VIDEO_TYPES: &[(&str, &str)] = &[
     ("mp4", "video/mp4"),
     ("webm", "video/webm"),
@@ -199,17 +246,23 @@ async fn file_size(file: &Path) -> Result<u64, Error> {
     }
 }
 
-fn create_body(file: &Path, size: u64, content_type: Option<&str>) -> Result<Value, Error> {
+fn create_body(file: &Path, size: u64, content_type: Option<&str>, types: &[(&str, &str)]) -> Result<Value, Error> {
     let name = file.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
     let content_type = match content_type {
         Some(given) => given.to_owned(),
         None => {
             let ending =
                 file.extension().map(|ending| ending.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
-            let found = VIDEO_TYPES.iter().find(|(known, _)| *known == ending);
-            found
-                .map(|(_, kind)| (*kind).to_owned())
-                .ok_or_else(|| invalid(format!("no content type is known for the ending of {name}; pass one")))?
+            let found = types.iter().find(|(known, _)| *known == ending);
+            found.map(|(_, kind)| (*kind).to_owned()).ok_or_else(|| {
+                invalid({
+                    let endings: Vec<&str> = types.iter().map(|(known, _)| *known).collect();
+                    format!(
+                        "no content type is known for the ending of {name}; the known ones are {}",
+                        endings.join(", ")
+                    )
+                })
+            })?
         }
     };
     Ok(json!({ "file_name": name, "file_size": size, "content_type": content_type }))

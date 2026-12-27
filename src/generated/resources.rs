@@ -105,6 +105,11 @@ impl Client {
         Videos { client: self }
     }
 
+    /// The `viewers` calls.
+    pub fn viewers(&self) -> Viewers<'_> {
+        Viewers { client: self }
+    }
+
     /// The `webhookEndpoints` calls.
     pub fn webhook_endpoints(&self) -> WebhookEndpoints<'_> {
         WebhookEndpoints { client: self }
@@ -740,6 +745,21 @@ impl LiveEvents<'_> {
         )
     }
 
+    /// Send a registrant their link again
+    ///
+    /// Emails the person the confirmation again, with the same join link, to the address on the
+    /// registration. Works once a minute for each person: sooner is a 429. A person added with
+    /// `"notify": false`, and an event nobody can join any more, are a 409. Returns no content.
+    pub async fn send_registration_link(&self, live_event_id: &str, registration_id: &str) -> Result<(), Error> {
+        self.client
+            .send(ApiRequest::new(
+                "POST",
+                format!("/live-events/{}/registrations/{}/link", enc(live_event_id), enc(registration_id)),
+            ))
+            .await
+            .map(|_| ())
+    }
+
     /// Read a registration
     ///
     /// Returns the person and their attendance. Their join link is shown only when they are added.
@@ -762,7 +782,7 @@ impl LiveEvents<'_> {
     /// Signs a person up for the event and returns their join link. Lakeview emails them the
     /// confirmation and the reminders before the start, as it does for the sign-up page, unless
     /// you send `"notify": false`. Adding an email already signed up returns that registration
-    /// with a 200 and sends nothing. An event that is open to everyone, that people join with an
+    /// with a 200 and sends nothing. An event that has reached its `registration_limit`, is open to everyone, that people join with an
     /// SSO login, or that is cancelled or over is a 409.
     pub async fn create_registration(
         &self,
@@ -844,10 +864,11 @@ impl LiveEvents<'_> {
 
     /// Edit a Live Event
     ///
-    /// Changes a scheduled event's title, description, how people register and which room features
-    /// are on. Fields left out keep their value. Once someone has registered, how they register can
-    /// no longer change. A `video` event takes its room setup from the event whose replay it plays,
-    /// so it can't be edited here. An event that is no longer scheduled is a 409.
+    /// Changes a scheduled event's title, description, how people register, how many can, and which
+    /// room features are on. Fields left out keep their value. Once someone has registered, how they
+    /// register can no longer change. A `video` event takes its room setup from the event whose
+    /// replay it plays, so only its `title` and `registration_limit` change here. An event that is
+    /// no longer scheduled is a 409, unless you send `registration_limit` on its own.
     pub async fn update(&self, live_event_id: &str, body: &UpdateLiveEvent) -> Result<models::LiveEvent, Error> {
         self.client
             .send(ApiRequest::new("PATCH", format!("/live-events/{}", enc(live_event_id))).json(body.to_wire()))
@@ -1009,7 +1030,8 @@ impl LiveStreams<'_> {
 
     /// Remove a restream destination
     ///
-    /// The feed stops going there the next time it connects. Returns no content.
+    /// A stream that Lakeview Engine sends stops going there within seconds, any other the next time
+    /// its feed connects. Returns no content.
     pub async fn remove_restream_destination(
         &self,
         live_stream_id: &str,
@@ -1037,8 +1059,10 @@ impl LiveStreams<'_> {
     /// Add a restream destination
     ///
     /// Pushes the stream's feed to another platform too, such as LinkedIn, YouTube or Facebook.
-    /// Every kind of live stream can have up to 5. A 6th is a 422. The change takes effect the next
-    /// time the feed connects.
+    /// Every kind of live stream can have up to 5. A 6th is a 422, and so is a stream of a team with
+    /// dedicated live machines, or of any team while Lakeview does not send live events on. A stream
+    /// that Lakeview Engine sends takes the change within seconds, any other the next time its feed
+    /// connects.
     pub async fn add_restream_destination(
         &self,
         live_stream_id: &str,
@@ -1055,8 +1079,9 @@ impl LiveStreams<'_> {
 
     /// Change a restream destination
     ///
-    /// Changes its label, its address or its stream key. Send only the fields that change. The
-    /// change takes effect the next time the feed connects.
+    /// Changes its label, its address or its stream key. Send only the fields that change. A
+    /// stream that Lakeview Engine sends takes the change within seconds, any other the next time
+    /// its feed connects.
     pub async fn change_restream_destination(
         &self,
         live_stream_id: &str,
@@ -1365,7 +1390,8 @@ impl Stats<'_> {
     /// on another day counts again. A Play without that hash counts as one viewer. The totals are
     /// counted each night for finished UTC days, so today's viewing is not in them yet, unless
     /// Lakeview counted today early by hand. A Video that was not recorded from a live answers in
-    /// the same shape, with an empty `live` part.
+    /// the same shape, with an empty `live` part. The totals stay after the Video is deleted, and
+    /// this call still returns them.
     pub async fn totals(&self, video_id: &str) -> Result<models::VideoTotals, Error> {
         self.client.send(ApiRequest::new("GET", format!("/videos/{}/totals", enc(video_id)))).await?.one()
     }
@@ -1378,8 +1404,10 @@ impl Stats<'_> {
     /// viewer, however often and on however many devices it was played. Viewing without a
     /// `viewer_ref` has no row. The rows are counted each night for finished UTC days, so today's
     /// viewing is not in them yet, unless Lakeview counted today early by hand. Pass `filter\[viewer_ref\]` for one viewer, or
-    /// `filter\[changed_since\]` for the rows that changed since your last read. To get a percent,
-    /// divide the seconds by the Video's `duration`.
+    /// `filter\[changed_since\]` for the rows that changed since your last read. For a share
+    /// of the Video, divide `on_demand_seconds_watched` by its `duration`. For a share of the live,
+    /// divide `live_seconds_watched` by the time the Live Stream was on air. Never add the two.
+    /// The rows stay after the Video is deleted, and this call still returns them.
     pub fn viewers(&self, video_id: &str) -> ListStream<models::ViewerRow> {
         list::cursor(self.client.clone(), ApiRequest::new("GET", format!("/videos/{}/viewers", enc(video_id))))
     }
@@ -1392,8 +1420,10 @@ impl Stats<'_> {
     /// viewer, however often and on however many devices it was played. Viewing without a
     /// `viewer_ref` has no row. The rows are counted each night for finished UTC days, so today's
     /// viewing is not in them yet, unless Lakeview counted today early by hand. Pass `filter\[viewer_ref\]` for one viewer, or
-    /// `filter\[changed_since\]` for the rows that changed since your last read. To get a percent,
-    /// divide the seconds by the Video's `duration`.
+    /// `filter\[changed_since\]` for the rows that changed since your last read. For a share
+    /// of the Video, divide `on_demand_seconds_watched` by its `duration`. For a share of the live,
+    /// divide `live_seconds_watched` by the time the Live Stream was on air. Never add the two.
+    /// The rows stay after the Video is deleted, and this call still returns them.
     ///
     /// Takes filters.
     pub fn viewers_with(&self, video_id: &str, query: &StatsViewersQuery) -> ListStream<models::ViewerRow> {
@@ -1501,7 +1531,6 @@ impl TestAccounts<'_> {
     /// token and no body. The account can upload, caption, search and embed on localhost only,
     /// every Video carries a TEST mark, and the account is deleted with everything in it when
     /// it expires, unless a person opens `claim_url` first and keeps it as a Free account.
-    /// Making one accepts the acceptable use policy.
     pub async fn create(&self) -> Result<models::TestAccount, Error> {
         self.client.send(ApiRequest::new("POST", "/test-accounts".to_owned())).await?.one()
     }
@@ -1723,8 +1752,10 @@ impl Videos<'_> {
 
     /// Delete a Video
     ///
-    /// Deletes the Video and all its files, including the Source, and stops any processing still
-    /// running. The files can't be recovered. Returns no content.
+    /// The Video leaves the library at once, stops playing within about a minute, stops counting as
+    /// storage, and any processing still running stops. It can't be brought back. Lakeview deletes
+    /// its files, including the Source, 7 days later, unless it must keep them as evidence. Returns
+    /// no content.
     pub async fn delete(&self, video_id: &str) -> Result<(), Error> {
         self.client.send(ApiRequest::new("DELETE", format!("/videos/{}", enc(video_id)))).await.map(|_| ())
     }
@@ -2237,6 +2268,26 @@ impl Videos<'_> {
     }
 }
 
+/// The `viewers` calls, from [`Client::viewers`].
+#[derive(Debug, Clone, Copy)]
+pub struct Viewers<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl Viewers<'_> {
+    /// Delete a viewer
+    ///
+    /// Removes one person from the record of who watched, for example when they ask you to erase
+    /// their data: their Viewer Row on every Video of your Team, deleted Videos included, and
+    /// their minutes of every live. Plays and minutes watched stay in the totals, without the
+    /// person. This cannot be undone. A viewer nobody recorded answers the same way, so the call
+    /// is safe to repeat. If the person watches again with the same `viewer_ref`, a new row
+    /// starts. Returns no content.
+    pub async fn delete(&self, viewer_ref_id: &str) -> Result<(), Error> {
+        self.client.send(ApiRequest::new("DELETE", format!("/viewers/{}", enc(viewer_ref_id)))).await.map(|_| ())
+    }
+}
+
 /// The `webhookEndpoints` calls, from [`Client::webhook_endpoints`].
 #[derive(Debug, Clone, Copy)]
 pub struct WebhookEndpoints<'a> {
@@ -2389,6 +2440,12 @@ pub(crate) const OPERATIONS: &[(&str, &str, &str, &str)] = &[
     ),
     ("v1.live-events.registrations.index", "GET", "/live-events/{liveEvent}/registrations", "liveEvents.registrations"),
     (
+        "v1.live-events.registrations.link",
+        "POST",
+        "/live-events/{liveEvent}/registrations/{registration}/link",
+        "liveEvents.sendRegistrationLink",
+    ),
+    (
         "v1.live-events.registrations.show",
         "GET",
         "/live-events/{liveEvent}/registrations/{registration}",
@@ -2536,6 +2593,7 @@ pub(crate) const OPERATIONS: &[(&str, &str, &str, &str)] = &[
     ("v1.videos.watch-links.index", "GET", "/videos/{video}/watch-links", "videos.watchLinks"),
     ("v1.videos.watch-links.store", "POST", "/videos/{video}/watch-links", "videos.createWatchLink"),
     ("v1.watch-links.destroy", "DELETE", "/watch-links/{watchLink}", "videos.revokeWatchLink"),
+    ("v1.viewers.destroy", "DELETE", "/viewers/{viewerRef}", "viewers.delete"),
     ("v1.team.webhook.dead-letters.index", "GET", "/team/webhook/dead-letters", "webhookEndpoints.deadLetters"),
     (
         "v1.team.webhook.dead-letters.replay",

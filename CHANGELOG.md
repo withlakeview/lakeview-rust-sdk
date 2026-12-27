@@ -2,6 +2,20 @@
 
 All notable changes to this crate are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org). While the version is 0.x, a breaking change raises the minor version.
 
+## [Unreleased]
+
+### Added
+
+- `Client::with_idempotency_key` gives a write your own idempotency key, so the same call made again, from another process too, is not applied twice.
+- `audio_tracks().upload()` uploads an aac, mp3 or wav file in parts as another audio track of a Video.
+- `live_events().send_registration_link()` emails a registrant their join link again. `viewers().delete()` removes one person from the record of who watched.
+- `Operation::subject`: the Video the work is for, when the call asks for it with `include`.
+- `registration_limit` on a Live Event, and `participants_told` when a meeting is booked: you confirm that the people in the call know that it is recorded and shown live.
+
+### Changed
+
+- Breaking: `meeting_url` on `CreateMeetingBridge` and `StoreLiveEvent`, and `url` on `CreateImport`, are a `Secret`, so they stay out of debug output: a meeting link can hold the passcode, and an import address its signature. Pass `Secret::new(url)`.
+
 ## [0.4.0] - 2026-12-26
 
 Event Files, a planned length for events, preparing a live stream early, and a webhook check that refuses an old delivery. One error kind is gone; see "Removed".

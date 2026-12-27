@@ -27,7 +27,8 @@ pub const DEFAULT_BASE_URL: &str = "https://withlakeview.com/api/v1";
 /// The client waits 250 ms before the second try and 500 ms before the third, plus
 /// the time the server asks for, at most 300 seconds. Only the last failure is
 /// returned. Every write sends one idempotency key for all its tries, and two
-/// separate calls never share a key.
+/// separate calls never share a key, unless you give one with
+/// [`with_idempotency_key`](Client::with_idempotency_key).
 ///
 /// # Time limits
 ///
@@ -37,6 +38,8 @@ pub const DEFAULT_BASE_URL: &str = "https://withlakeview.com/api/v1";
 #[derive(Clone)]
 pub struct Client {
     pub(crate) connection: Arc<Connection>,
+    /// The caller's own key for a write, checked already.
+    pub(crate) idempotency_key: Option<Arc<str>>,
 }
 
 impl fmt::Debug for Client {
@@ -64,8 +67,34 @@ impl Client {
         &self.connection.base_url
     }
 
+    /// This client with a key of your own for a write, in place of the one the SDK makes
+    /// for each call. Make the same call with the same key again, from another process
+    /// too, and Lakeview does not apply it twice.
+    ///
+    /// ```no_run
+    /// # async fn run(lakeview: lakeview::Client, video_id: &str) -> Result<(), lakeview::Error> {
+    /// lakeview.with_idempotency_key(format!("remove-{video_id}"))?.videos().delete(video_id).await?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    ///
+    /// Use the client it returns for one write: two different ones cannot share a key. An
+    /// upload in parts is more than one write, so it takes none. A read ignores the key, and
+    /// so do the few writes that Lakeview reads no key for, such as making a test account.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InvalidArgument`] when the key is not 1 to 255 printable ASCII characters.
+    pub fn with_idempotency_key(&self, key: impl Into<String>) -> Result<Self, Error> {
+        let key = key.into();
+        if key.len() > 255 || key.trim().is_empty() || !key.bytes().all(|b| matches!(b, b' '..=b'~')) {
+            return Err(Error::InvalidArgument("an idempotency key is 1 to 255 printable ASCII characters".to_owned()));
+        }
+        Ok(Self { connection: Arc::clone(&self.connection), idempotency_key: Some(key.into()) })
+    }
+
     pub(crate) async fn send(&self, request: ApiRequest) -> Result<ApiResponse, Error> {
-        self.connection.send(request).await
+        self.connection.send(request, self.idempotency_key.as_deref()).await
     }
 
     /// A client over a transport and a sleep the tests control.
@@ -75,7 +104,7 @@ impl Client {
     }
 
     fn assemble(base_url: String, token: Secret, transport: Box<dyn Transport>, sleeper: Box<dyn Sleeper>) -> Self {
-        Self { connection: Arc::new(Connection { base_url, token, transport, sleeper }) }
+        Self { connection: Arc::new(Connection { base_url, token, transport, sleeper }), idempotency_key: None }
     }
 }
 
