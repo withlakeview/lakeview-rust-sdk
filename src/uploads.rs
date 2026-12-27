@@ -111,7 +111,11 @@ impl<'a> Upload<'a> {
         let session: UploadSession = match &self.resume {
             Some(id) => client.send(ApiRequest::new("POST", format!("/uploads/{}/resume", enc(id)))).await?.one()?,
             None => {
-                let body = create_body(&self.file, size, self.content_type.as_deref(), VIDEO_TYPES)?;
+                let name = file_name(&self.file);
+                let content_type = self.content_type.take().or_else(|| known_type(&self.file, VIDEO_TYPES));
+                let content_type = content_type
+                    .ok_or_else(|| invalid(format!("no content type is known for the ending of {name}; pass one")))?;
+                let body = json!({ "file_name": name, "file_size": size, "content_type": content_type });
                 client.send(ApiRequest::new("POST", "/uploads".to_owned()).json(body)).await?.one()?
             }
         };
@@ -199,11 +203,15 @@ impl AudioTracks<'_> {
         let file = file.as_ref();
         refuse_own_key(client)?;
         let size = file_size(file).await?;
-        let body = create_body(file, size, None, AUDIO_TYPES)?;
+        let name = file_name(file);
+        let content_type = known_type(file, AUDIO_TYPES)
+            .ok_or_else(|| invalid(format!("{name} cannot be an audio track: Lakeview accepts aac, mp3 and wav")))?;
+        let body = json!({ "file_name": name, "file_size": size, "content_type": content_type });
         let path = format!("/videos/{}/audio-track-uploads", enc(video_id));
         let session: UploadSession = client.send(ApiRequest::new("POST", path.clone()).json(body)).await?.one()?;
-        // Without a callback nothing pauses it.
-        let parts = send_parts(client, file, size, &session, None).await?.unwrap_or_default();
+        // Only a callback pauses an upload, and there is none.
+        let parts = send_parts(client, file, size, &session, None).await?;
+        let parts = parts.ok_or_else(|| invalid("the upload was paused".to_owned()))?;
         let body = json!({ "declared_duration_seconds": duration_seconds, "parts": parts });
         let path = format!("{path}/{}/finalize", enc(&session.id));
         client.send(ApiRequest::new("POST", path).json(body)).await?.one()
@@ -246,26 +254,14 @@ async fn file_size(file: &Path) -> Result<u64, Error> {
     }
 }
 
-fn create_body(file: &Path, size: u64, content_type: Option<&str>, types: &[(&str, &str)]) -> Result<Value, Error> {
-    let name = file.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
-    let content_type = match content_type {
-        Some(given) => given.to_owned(),
-        None => {
-            let ending =
-                file.extension().map(|ending| ending.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
-            let found = types.iter().find(|(known, _)| *known == ending);
-            found.map(|(_, kind)| (*kind).to_owned()).ok_or_else(|| {
-                invalid({
-                    let endings: Vec<&str> = types.iter().map(|(known, _)| *known).collect();
-                    format!(
-                        "no content type is known for the ending of {name}; the known ones are {}",
-                        endings.join(", ")
-                    )
-                })
-            })?
-        }
-    };
-    Ok(json!({ "file_name": name, "file_size": size, "content_type": content_type }))
+/// The content type that goes with the file's ending.
+fn known_type(file: &Path, types: &[(&str, &str)]) -> Option<String> {
+    let ending = file.extension()?.to_string_lossy().to_ascii_lowercase();
+    types.iter().find(|(known, _)| *known == ending).map(|(_, kind)| (*kind).to_owned())
+}
+
+fn file_name(file: &Path) -> String {
+    file.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
 /// Sends the parts the session still misses, in the order the API lists them, and
