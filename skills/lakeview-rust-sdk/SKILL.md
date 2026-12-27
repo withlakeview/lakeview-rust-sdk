@@ -27,7 +27,7 @@ fn make_client() -> Result<lakeview::Client, lakeview::Error> {
 }
 ```
 
-- Each group of calls is a method of the client: `api_tokens()`, `assets()`, `audio_tracks()`, `capabilities()`, `exports()`, `field_schemas()`, `folders()`, `imports()`, `live_events()`, `live_streams()`, `operations()`, `renditions()`, `screenings()`, `search()`, `stats()`, `team()`, `test_accounts()`, `uploads()`, `videos()`, `webhook_endpoints()`.
+- Each group of calls is a method of the client: `api_tokens()`, `assets()`, `audio_tracks()`, `capabilities()`, `exports()`, `field_schemas()`, `folders()`, `imports()`, `live_events()`, `live_streams()`, `operations()`, `renditions()`, `screenings()`, `search()`, `stats()`, `team()`, `test_accounts()`, `uploads()`, `videos()`, `viewers()`, `webhook_endpoints()`.
 - A `Client` is cheap to clone; clones share one connection pool. An API request may take 8 seconds for its answer.
 - Every call returns `Result<_, lakeview::Error>`. Ids are `&str` in and `String` out.
 - Answers are in `lakeview::models`, request bodies and filters in `lakeview::params`. A params type starts from the required fields as the arguments of `new` and has one method per optional field; an unset field is left out, and a method taking an `Option` sends null for `None`, which clears the field.
@@ -82,8 +82,8 @@ async fn upload(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> {
 - `UploadResult` has `complete`, `session_id`, `video: Option<Video>` and `video_id()`.
 - Other upload calls: `uploads().get(session_id)`, `uploads().cancel(session_id)`, `uploads().check_duplicate(content_hash)`.
 - The single steps, when you send the parts yourself: `uploads().create_session(&CreateUploadSession::new(file_name, file_size, VideoMimeType::VideoMp4))`, `uploads().resume_session(session_id)`, `uploads().finalize(session_id, &FinalizeUploadSession::new(parts))`. A session's `presigned_urls` say where each part goes.
-- From a URL instead: `imports().create_from_url(&CreateImport::new(url))`, then poll `imports().get(id)` (its `video_ids` are the new videos); `imports().retry(id)` retries one that failed.
-- An audio track has no upload helper: `audio_tracks().create_upload(video_id, &CreateAudioTrackUpload::new(..))` returns the Upload Session, you PUT each part to its presigned URL, then `audio_tracks().finalize_upload(video_id, session_id, &FinalizeAudioTrackUpload::new(parts, duration_seconds))`.
+- From a URL instead: `imports().create_from_url(&CreateImport::new(Secret::new(url)))`, then poll `imports().get(id)` (its `video_ids` are the new videos); `imports().retry(id)` retries one that failed.
+- An audio track: `audio_tracks().upload(video_id, "spanish.mp3", duration_seconds)`, for an aac, mp3 or wav file.
 
 ### Waiting for the video
 
@@ -233,7 +233,7 @@ async fn show_title(lakeview: &lakeview::Client, video_id: &str) -> Result<(), E
 ## Retries and idempotency
 
 - A request is tried up to 3 times when the API says the error can be retried, or when no answer arrives. Only the last failure is returned. Do not add your own retry loop around a call.
-- Every write carries one idempotency key across its tries, so a retry never applies a change twice. The key is the SDK's own; a second call is a second change.
+- Every write carries one idempotency key across its tries, so a retry never applies a change twice. A second call is a second change, unless both carry the same key of your own: `lakeview.with_idempotency_key("order-42")?.videos().delete(id)` (1 to 255 printable ASCII characters). One key is for one write; the uploads in parts are several and refuse it.
 
 ## Lists and pagination
 
@@ -305,7 +305,8 @@ async fn tasks(lakeview: &lakeview::Client, video_id: &str, screening_id: &str) 
 - Videos: `get`, `list`, `create`, `update`, `delete`, `archive`, `move_to_folder`, `playback`, `renditions`, `replace_source`, `reprocess`, `retry_failed`, `retranscribe`, `transcribe_anyway`, `transcript`, `correct_transcript`, `export_transcript`, `request_caption_translations`, `replace_chapters`, `public_link`/`turn_on_public_link`/`turn_off_public_link`, `watch_links`/`create_watch_link`/`revoke_watch_link`, `tags`/`rename_tag`/`delete_tag`.
 - Folders: `list`, `get`, `create`, `update`, `r#move`, `delete`, `share_links`, `create_share_link`, `revoke_share_link`.
 - Captions: `assets().attach(video_id, &CreateCaption::new("en", lakeview::FilePart { name, bytes }))` and `assets().update(asset_id, &EditCaption::new(file))` send the file as multipart; also `for_video`, `get`, `delete`.
-- Live Events: `live_events()` has `create`, `list`, `get`, `update`, `reschedule`, `cancel`, `registrations`, `create_registration`, `get_registration`, `delete_registration`, `create_guest_link`, `revoke_guest_link`, and for PDFs shared with the viewers `files`, `add_file`, `share_file` (once the event is live), `replace_file`, `delete_file`.
+- Live Events: `live_events()` has `create`, `list`, `get`, `update`, `reschedule`, `cancel`, `registrations`, `create_registration`, `get_registration`, `delete_registration`, `send_registration_link` (emails the join link again), `create_guest_link`, `revoke_guest_link`, and for PDFs shared with the viewers `files`, `add_file`, `share_file` (once the event is live), `replace_file`, `delete_file`.
+- `viewers().delete(viewer_ref)` removes one person from the record of who watched. It cannot be undone.
 - Also: `screenings()`, `search().query(..)`, `stats()`, `team()` (usage, storage, overage budget, embed origins), `assets()`, `capabilities().list()`, `field_schemas().list()`, `api_tokens()`.
 
 The crate reference lists every call and type: https://docs.rs/lakeview

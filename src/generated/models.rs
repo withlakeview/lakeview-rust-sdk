@@ -2397,7 +2397,7 @@ impl ToWire for OperationStatus {
     }
 }
 
-/// Why unfinished work is waiting, for example for processing capacity, so a poll that stays at 0% is not mistaken for a stuck one. Null when there is nothing to explain, and always null once the Operation has finished.
+/// Always null: Lakeview gives no reason why work waits, and never sends the words listed here. Poll until `status` is final. The field and its words stay so that existing clients and SDKs keep working.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum OperationStatusReason {
@@ -6350,7 +6350,9 @@ pub struct ImportOperation {
     /// while nothing has failed. The reasons: `blocked_address` (the URL points at a
     /// private or internal address), `unreadable` (the source refused the file or has
     /// none there, such as a 403 or a 404), `too_large`, `empty`, `interrupted`,
-    /// `storage_full`, `reconnect_required` and `unexpected`.
+    /// `too_slow` (the download took almost an hour), `server_full` (Lakeview had no
+    /// room to receive the file; try again later), `storage_full`, `reconnect_required`,
+    /// `vimeo_file_unavailable` and `unexpected`.
     pub failures: Vec<ImportOperationFailure>,
     /// How many seconds to wait before polling again. Null once the import has succeeded or
     /// failed, when there is nothing more to wait for.
@@ -6461,6 +6463,8 @@ pub struct LiveEvent {
     pub page_url: Option<String>,
     /// Whether the event and its replay play only in embeds on your Team's allowed sites.
     pub embed_only: bool,
+    /// How many people can register for the event. Null for no limit.
+    pub registration_limit: Option<i64>,
     /// The Live Stream the event goes live on; go live and end with its calls. Null for a
     /// `video` event, which needs none, and for a `studio` event until the Studio first
     /// opens.
@@ -6492,6 +6496,7 @@ impl FromWire for LiveEvent {
             ended_at: wire::opt(a, "ended_at")?,
             page_url: wire::opt(a, "page_url")?,
             embed_only: wire::req(a, "embed_only")?,
+            registration_limit: wire::opt(a, "registration_limit")?,
             live_stream_id: wire::opt(a, "live_stream_id")?,
             replay_video_id: wire::opt(a, "replay_video_id")?,
             ingest: wire::opt(a, "ingest")?,
@@ -6821,8 +6826,8 @@ pub struct LiveStream {
     /// for a Video deleted before the stream was archived, so there is no need to poll it.
     pub recording_pending: bool,
     /// How far behind the source viewers are. `normal` plays over HLS, about 15 to 20
-    /// seconds behind. `realtime` plays over WebRTC, about 2 to 4 seconds behind, and is
-    /// only available on meeting streams and Studio streams.
+    /// seconds behind. `realtime` is only available on meeting streams and Studio streams. At
+    /// present its viewers are about 22 seconds behind.
     pub latency_tier: LiveStreamLatencyTier,
     /// Whether the feed is arriving right now. Losing the feed does not change `status`,
     /// so a `live` stream can briefly have no feed.
@@ -6871,11 +6876,12 @@ pub struct LiveStream {
     /// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
     /// `in_english` says whether the call was booked as English, which gives it a live
     /// transcript. `recording_source` says which recording the replay came from:
-    /// `meeting_provider` or `engine`, and null until one is picked.
+    /// `meeting_provider` or `engine`, and null until one is picked. `participants_told_at`
+    /// is when you confirmed that the people in the call are told it is recorded, and
+    /// `chat_notice` says whether the bot's own message in the chat was `sent` or `failed`.
     pub bridge: Option<LiveStreamBridge>,
     /// Where else the stream's feed is pushed, oldest first, at most 5. Each has the same
-    /// fields as a restream destination, with its `id`. A change takes effect the next
-    /// time the feed connects.
+    /// fields as a restream destination, with its `id`.
     pub restream_destinations: Vec<serde_json::Map<String, serde_json::Value>>,
 }
 
@@ -6925,7 +6931,9 @@ impl FromWire for LiveStream {
 /// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
 /// `in_english` says whether the call was booked as English, which gives it a live
 /// transcript. `recording_source` says which recording the replay came from:
-/// `meeting_provider` or `engine`, and null until one is picked.
+/// `meeting_provider` or `engine`, and null until one is picked. `participants_told_at`
+/// is when you confirmed that the people in the call are told it is recorded, and
+/// `chat_notice` says whether the bot's own message in the chat was `sent` or `failed`.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct LiveStreamBridge {
@@ -6945,6 +6953,13 @@ pub struct LiveStreamBridge {
     /// service's recording) or `engine` (Engine's own recording of the broadcast, used when
     /// the meeting service had none). Null until a recording is picked.
     pub recording_source: Option<String>,
+    /// When you confirmed, with `participants_told`, that the people in the call are told
+    /// it is recorded and shown live. Null when nobody confirmed it.
+    pub participants_told_at: Option<String>,
+    /// What became of the message the bot writes in the call's chat when it joins, which
+    /// says that the call is recorded and shown live: `sent` or `failed`. `sent` means the
+    /// meeting service took it, not that everyone saw it. Null until the bot is in the call.
+    pub chat_notice: Option<String>,
 }
 
 impl FromWire for LiveStreamBridge {
@@ -6958,6 +6973,8 @@ impl FromWire for LiveStreamBridge {
             platform: wire::req(o, "platform")?,
             in_english: wire::req(o, "in_english")?,
             recording_source: wire::opt(o, "recording_source")?,
+            participants_told_at: wire::opt(o, "participants_told_at")?,
+            chat_notice: wire::opt(o, "chat_notice")?,
         })
     }
 }
@@ -7018,8 +7035,8 @@ pub struct LiveStreamCredential {
     /// for a Video deleted before the stream was archived, so there is no need to poll it.
     pub recording_pending: bool,
     /// How far behind the source viewers are. `normal` plays over HLS, about 15 to 20
-    /// seconds behind. `realtime` plays over WebRTC, about 2 to 4 seconds behind, and is
-    /// only available on meeting streams and Studio streams.
+    /// seconds behind. `realtime` is only available on meeting streams and Studio streams. At
+    /// present its viewers are about 22 seconds behind.
     pub latency_tier: LiveStreamLatencyTier,
     /// Whether the feed is arriving right now. Losing the feed does not change `status`,
     /// so a `live` stream can briefly have no feed.
@@ -7068,11 +7085,12 @@ pub struct LiveStreamCredential {
     /// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
     /// `in_english` says whether the call was booked as English, which gives it a live
     /// transcript. `recording_source` says which recording the replay came from:
-    /// `meeting_provider` or `engine`, and null until one is picked.
+    /// `meeting_provider` or `engine`, and null until one is picked. `participants_told_at`
+    /// is when you confirmed that the people in the call are told it is recorded, and
+    /// `chat_notice` says whether the bot's own message in the chat was `sent` or `failed`.
     pub bridge: Option<LiveStreamCredentialBridge>,
     /// Where else the stream's feed is pushed, oldest first, at most 5. Each has the same
-    /// fields as a restream destination, with its `id`. A change takes effect the next
-    /// time the feed connects.
+    /// fields as a restream destination, with its `id`.
     pub restream_destinations: Vec<serde_json::Map<String, serde_json::Value>>,
     /// Where your encoder sends the feed: the RTMP server address and the stream key.
     /// Only this response returns the key, so store it now.
@@ -7126,7 +7144,9 @@ impl FromWire for LiveStreamCredential {
 /// explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and
 /// `in_english` says whether the call was booked as English, which gives it a live
 /// transcript. `recording_source` says which recording the replay came from:
-/// `meeting_provider` or `engine`, and null until one is picked.
+/// `meeting_provider` or `engine`, and null until one is picked. `participants_told_at`
+/// is when you confirmed that the people in the call are told it is recorded, and
+/// `chat_notice` says whether the bot's own message in the chat was `sent` or `failed`.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct LiveStreamCredentialBridge {
@@ -7146,6 +7166,13 @@ pub struct LiveStreamCredentialBridge {
     /// service's recording) or `engine` (Engine's own recording of the broadcast, used when
     /// the meeting service had none). Null until a recording is picked.
     pub recording_source: Option<String>,
+    /// When you confirmed, with `participants_told`, that the people in the call are told
+    /// it is recorded and shown live. Null when nobody confirmed it.
+    pub participants_told_at: Option<String>,
+    /// What became of the message the bot writes in the call's chat when it joins, which
+    /// says that the call is recorded and shown live: `sent` or `failed`. `sent` means the
+    /// meeting service took it, not that everyone saw it. Null until the bot is in the call.
+    pub chat_notice: Option<String>,
 }
 
 impl FromWire for LiveStreamCredentialBridge {
@@ -7159,6 +7186,8 @@ impl FromWire for LiveStreamCredentialBridge {
             platform: wire::req(o, "platform")?,
             in_english: wire::req(o, "in_english")?,
             recording_source: wire::opt(o, "recording_source")?,
+            participants_told_at: wire::opt(o, "participants_told_at")?,
+            chat_notice: wire::opt(o, "chat_notice")?,
         })
     }
 }
@@ -7211,7 +7240,7 @@ pub struct Operation {
     pub r#type: String,
     /// Where the work stands. `succeeded`, `failed` and `cancelled` are final; poll until you see one of them.
     pub status: OperationStatus,
-    /// Why unfinished work is waiting, for example for processing capacity, so a poll that stays at 0% is not mistaken for a stuck one. Null when there is nothing to explain, and always null once the Operation has finished.
+    /// Always null: Lakeview gives no reason why work waits, and never sends the words listed here. Poll until `status` is final. The field and its words stay so that existing clients and SDKs keep working.
     pub status_reason: Option<OperationStatusReason>,
     /// How far the work has got, overall and for each stage.
     pub progress: OperationProgress,
@@ -7227,6 +7256,8 @@ pub struct Operation {
     pub cost: Option<OperationCost>,
     /// Only in the answer to a replace-source call: how many captions a person wrote or uploaded were kept by the replace. The new Source may not match their timings, so they may need a review. Null in every other answer, also when the same Operation is polled later.
     pub preserved_caption_count: Option<i64>,
+    /// The Video the work is for. Only in the answer to a call with `include=subject`.
+    pub subject: Option<Box<Video>>,
 }
 
 impl FromWire for Operation {
@@ -7246,6 +7277,7 @@ impl FromWire for Operation {
             partial: wire::req(a, "partial")?,
             cost: wire::opt(a, "cost")?,
             preserved_caption_count: wire::opt(a, "preserved_caption_count")?,
+            subject: wire::related_one(o, "subject", doc)?,
         })
     }
 }
@@ -8692,9 +8724,10 @@ pub struct ViewerRow {
     pub id: String,
     /// The id your page passed to the player for this viewer, as it was sent.
     pub viewer_ref: String,
-    /// The seconds this viewer watched of the Live Stream the Video was recorded from: 60
-    /// for each minute of the live they watched, a minute counted once. 0 for a Video that
-    /// was not recorded from a live.
+    /// The seconds this viewer watched of the Live Stream the Video was recorded from. Each
+    /// minute of the live they watched any part of counts as 60 seconds, once. 0 for a Video
+    /// that was not recorded from a live. Do not add it to `on_demand_seconds_watched`: the
+    /// same part can be in both.
     pub live_seconds_watched: i64,
     /// The seconds of the Video this viewer has played, in any session or on any device.
     /// A part played again counts once. Exact to one hundredth of the Video's duration.
@@ -9088,6 +9121,7 @@ pub(crate) const MODELS: &[ModelRow] = &[
             "ended_at",
             "page_url",
             "embed_only",
+            "registration_limit",
             "live_stream_id",
             "replay_video_id",
             "ingest",
@@ -9223,6 +9257,7 @@ pub(crate) const MODELS: &[ModelRow] = &[
             "partial",
             "cost",
             "preserved_caption_count",
+            "relationships.subject",
         ],
         |v| Operation::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
     ),

@@ -343,10 +343,15 @@ pub(crate) struct Connection {
 
 impl Connection {
     /// Sends an API request, trying up to three times. Every try of a write carries
-    /// the same idempotency key, so a retry after a lost answer cannot do it twice.
-    pub(crate) async fn send(&self, request: ApiRequest) -> Result<ApiResponse, Error> {
+    /// the same idempotency key, the caller's own or a new one, so a retry after a lost
+    /// answer cannot do it twice.
+    pub(crate) async fn send(&self, request: ApiRequest, own_key: Option<&str>) -> Result<ApiResponse, Error> {
         request.check()?;
-        let key = if request.method == "GET" { None } else { Some(idempotency_key()?) };
+        let key = match own_key {
+            _ if request.method == "GET" => None,
+            Some(own) => Some(own.to_owned()),
+            None => Some(idempotency_key()?),
+        };
         let url = request.url(&self.base_url);
         let mut tries = 0;
         loop {

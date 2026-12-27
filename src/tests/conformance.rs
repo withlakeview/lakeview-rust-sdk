@@ -10,7 +10,7 @@ use std::path::Path;
 use std::time::{Duration, UNIX_EPOCH};
 
 /// How many cases the hub has. A copy with more or fewer is a runner that is out of step.
-const TOTAL: usize = 215;
+const TOTAL: usize = 218;
 
 /// Cases this runner believes are wrong, each with the reason. They are still played
 /// and still fail: only the hub can settle them.
@@ -283,7 +283,18 @@ async fn make_call(
     let name = format!("{}.{}", text(&call["resource"], "resource"), text(&call["method"], "method"));
     match name.as_str() {
         "videos.get" => Ok(json!({ "id": client.videos().get(arg("video_id")).await?.id })),
-        "videos.delete" => client.videos().delete(arg("video_id")).await.map(|()| Value::Null),
+        "videos.delete" => {
+            let client = match args.get("idempotency_key") {
+                Some(key) => client.with_idempotency_key(text(key, "idempotency_key"))?,
+                None => client.clone(),
+            };
+            client.videos().delete(arg("video_id")).await.map(|()| Value::Null)
+        }
+        "audioTracks.upload" => {
+            let file = folder.join("in").join(arg("file"));
+            let duration = args["duration_seconds"].as_i64().expect("duration_seconds is a whole number");
+            Ok(json!({ "id": client.audio_tracks().upload(arg("video_id"), file, duration).await?.id }))
+        }
         "videos.renditions" => Ok(ids(&client.videos().renditions(arg("video_id")).await?, |rendition| &rendition.id)),
         "videos.list" => {
             let mut query = VideosListQuery::new();

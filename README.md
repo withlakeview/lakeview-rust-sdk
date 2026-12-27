@@ -272,6 +272,16 @@ Folders, search, screenings, imports, stats, captions and cost previews work the
 
 A request is tried up to 3 times when the API says the error can be retried, or when no answer arrives. Every write carries one idempotency key across its tries, so a retry never applies a change twice. Only the last failure is returned.
 
+When a retry can come from a new call, such as a queued job that runs twice, give the write your own key:
+
+```rust,no_run
+async fn remove(lakeview: &lakeview::Client, video_id: &str) -> Result<(), lakeview::Error> {
+    lakeview.with_idempotency_key(format!("remove-{video_id}"))?.videos().delete(video_id).await
+}
+```
+
+A key is for one write, not for an upload in parts, which is several.
+
 ### Trace ids
 
 Lakeview gives every request a trace id. A failed call has it in `error.trace_id()` and in its message: quote it when you write to support.

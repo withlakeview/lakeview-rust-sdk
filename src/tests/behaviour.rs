@@ -225,6 +225,35 @@ async fn two_calls_never_share_an_idempotency_key() {
     }
 }
 
+#[test]
+fn a_key_of_the_callers_own_that_cannot_be_sent_is_refused() {
+    let client = Fake::new(vec![]).client();
+    let too_long = "k".repeat(256);
+    for key in ["", "  ", "a\nb", "clé", too_long.as_str()] {
+        let refused = client.with_idempotency_key(key);
+        assert!(matches!(refused, Err(Error::InvalidArgument(_))), "{key:?}");
+    }
+    assert!(client.with_idempotency_key("k".repeat(255)).is_ok());
+}
+
+#[tokio::test]
+async fn an_upload_takes_no_key_of_the_callers_own() {
+    let fake = Fake::new(vec![]);
+    let client = fake.client().with_idempotency_key("my-key").expect("the key can be sent");
+    let failures = [
+        client.uploads().start("Cargo.toml").content_type("video/mp4").await.err(),
+        client.uploads().resume("u-1", "Cargo.toml").await.err(),
+        client.audio_tracks().upload("vid-1", "Cargo.toml", 142).await.err(),
+    ];
+    for failure in failures {
+        assert!(
+            matches!(&failure, Some(Error::InvalidArgument(message)) if message.contains("one key")),
+            "{failure:?}"
+        );
+    }
+    assert!(fake.requests().is_empty(), "nothing is sent");
+}
+
 // --- Waits ------------------------------------------------------------------
 
 #[test]
