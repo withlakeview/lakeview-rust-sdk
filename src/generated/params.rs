@@ -1917,9 +1917,10 @@ pub struct CreateMeetingBridge {
     /// `scheduled`.
     pub scheduled_start_at: Option<Option<String>>,
     /// How long you plan to stream, in minutes, from `scheduled_start_at`, when `start` is `scheduled`. A booking holds
-    /// room on a live server for this long, and moving or lengthening it checks that room
+    /// room on a live server for this long and 2 hours more, and moving or lengthening it checks that room
     /// again. Defaults to 60, and can be no longer than the longest recording your plan
-    /// keeps. A stream that runs past it carries on.
+    /// keeps. A stream still live after those 2 hours, or after that longest
+    /// recording, is cut off.
     pub planned_minutes: Option<Option<i64>>,
     /// Expected concurrent viewers for a scheduled meeting, up to your Team's realtime limit.
     pub expected_viewers: Option<Option<i64>>,
@@ -3905,9 +3906,10 @@ impl ToWire for RequestCaptionTranslation {
 pub struct RescheduleLiveEvent {
     /// The new start, in the future, as an ISO 8601 time.
     pub scheduled_start_at: String,
-    /// How long you plan the event to last, in minutes. Omit to keep the length, or send
-    /// null to clear it: calendar entries then last an hour. When the length changes, each
-    /// registrant gets an email that updates their calendar entry.
+    /// How long you plan the event to last, in minutes, up to the longest your plan allows.
+    /// Omit to keep the length, or send null for the default of 60. The new length also
+    /// moves the time the event is cut off, 2 hours after its planned end. When the length
+    /// changes, each registrant gets an email that updates their calendar entry.
     pub planned_minutes: Option<Option<i64>>,
     /// The time zone the event's page shows its times in. The event keeps its own when left out.
     pub timezone: Option<String>,
@@ -3997,9 +3999,10 @@ pub struct ReserveLiveStream {
     /// live when you press Go Live, earlier or later.
     pub scheduled_start_at: Option<Option<String>>,
     /// How long you plan to stream, in minutes, from `scheduled_start_at`. A booking holds
-    /// room on a live server for this long, and moving or lengthening it checks that room
+    /// room on a live server for this long and 2 hours more, and moving or lengthening it checks that room
     /// again. Defaults to 60, and can be no longer than the longest recording your plan
-    /// keeps. A stream that runs past it carries on.
+    /// keeps. A stream still live after those 2 hours, or after that longest
+    /// recording, is cut off.
     pub planned_minutes: Option<Option<i64>>,
 }
 
@@ -4150,9 +4153,10 @@ pub struct StoreLiveEvent {
     pub title: String,
     /// When the event starts, in the future, as an ISO 8601 time.
     pub scheduled_start_at: String,
-    /// How long you plan the event to last, in minutes. It sets the end of the entry in
-    /// your registrants' calendars, which is an hour after the start when left out.
-    /// Nothing stops or closes at that time.
+    /// How long you plan the event to last, in minutes, up to the longest your plan allows.
+    /// 60 when left out. It sets the end of the entry in your registrants' calendars. An
+    /// `encoder`, `meeting` or `studio` event can run up to 2 hours past its planned end,
+    /// and is then cut off. A `video` event ends when its Video does.
     pub planned_minutes: Option<Option<i64>>,
     /// The time zone the event's page shows its times in. UTC when left out.
     pub timezone: Option<String>,
@@ -4621,9 +4625,10 @@ pub struct UpdateLiveStreamScheduledStart {
     /// change it: a meeting stream's bot is booked for its planned time.
     pub scheduled_start_at: Option<String>,
     /// How long you plan to stream, in minutes, from `scheduled_start_at`. A booking holds
-    /// room on a live server for this long, and moving or lengthening it checks that room
+    /// room on a live server for this long and 2 hours more, and moving or lengthening it checks that room
     /// again. Leave it out to keep the current length. It can be no longer than the longest
-    /// recording your plan keeps. A stream that runs past it carries on.
+    /// recording your plan keeps. A stream still live after those 2 hours, or after that longest
+    /// recording, is cut off.
     pub planned_minutes: Option<Option<i64>>,
 }
 
