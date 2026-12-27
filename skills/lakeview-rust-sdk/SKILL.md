@@ -28,7 +28,7 @@ fn make_client() -> Result<lakeview::Client, lakeview::Error> {
 ```
 
 - Each group of calls is a method of the client: `api_tokens()`, `assets()`, `audio_tracks()`, `capabilities()`, `exports()`, `field_schemas()`, `folders()`, `imports()`, `live_events()`, `live_streams()`, `operations()`, `renditions()`, `screenings()`, `search()`, `stats()`, `team()`, `test_accounts()`, `uploads()`, `videos()`, `viewers()`, `webhook_endpoints()`.
-- A `Client` is cheap to clone; clones share one connection pool. An API request may take 8 seconds for its answer.
+- A `Client` is cheap to clone; clones share one connection pool. An API request may take 8 seconds for its answer, and 30 seconds when it finalizes an upload.
 - Every call returns `Result<_, lakeview::Error>`. Ids are `&str` in and `String` out.
 - Answers are in `lakeview::models`, request bodies and filters in `lakeview::params`. A params type starts from the required fields as the arguments of `new` and has one method per optional field; an unset field is left out, and a method taking an `Option` sends null for `None`, which clears the field.
 - Enums with a closed set of values (`VideoStatus`, `OperationStatus`, ...) have an `Unknown(String)` variant for values added later; keep a catch-all arm.

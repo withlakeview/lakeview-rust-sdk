@@ -12,6 +12,10 @@ All notable changes to this crate are listed here. The format follows [Keep a Ch
 - `Operation::subject`: the Video the work is for, when the call asks for it with `include`.
 - `registration_limit` on a Live Event, and `participants_told` when a meeting is booked: you confirm that the people in the call know that it is recorded and shown live.
 
+### Fixed
+
+- A call that finalizes an upload now has 30 seconds for its answer instead of 8. Lakeview can take 25 seconds to finalize a large file, and the SDK could report a failure although the Video was made.
+
 ### Changed
 
 - Breaking: `meeting_url` on `CreateMeetingBridge` and `StoreLiveEvent`, and `url` on `CreateImport`, are a `Secret`, so they stay out of debug output: a meeting link can hold the passcode, and an import address its signature. Pass `Secret::new(url)`.
