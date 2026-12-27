@@ -6630,7 +6630,7 @@ pub struct LivePlayback {
     /// stream is live and for a short time after it ends, so players can finish the last
     /// segments. For a `realtime` stream it is a low-latency HLS URL, set only while the
     /// stream is live. When a `realtime` stream is at its limit of people watching, it is
-    /// the stream's normal-latency HLS instead (about 15 seconds behind), with `whep_url`
+    /// the stream's normal-latency HLS instead (about 20 seconds behind), with `whep_url`
     /// null. Ask again at the next renewal: a viewer gets low latency once a place frees.
     pub master_url: Option<crate::Secret>,
     /// The WebRTC (WHEP) playback URL for a live `realtime` stream. Play this first and
@@ -6825,7 +6825,7 @@ pub struct LiveStream {
     /// `livestream.archived` or `livestream.archive_failed` webhook, or with `video.deleted`
     /// for a Video deleted before the stream was archived, so there is no need to poll it.
     pub recording_pending: bool,
-    /// How far behind the source viewers are. `normal` plays over HLS, about 15 to 20
+    /// How far behind the source viewers are. `normal` plays over HLS, about 20
     /// seconds behind. `realtime` is only available on meeting streams and Studio streams. At
     /// present its viewers are about 22 seconds behind.
     pub latency_tier: LiveStreamLatencyTier,
@@ -7034,7 +7034,7 @@ pub struct LiveStreamCredential {
     /// `livestream.archived` or `livestream.archive_failed` webhook, or with `video.deleted`
     /// for a Video deleted before the stream was archived, so there is no need to poll it.
     pub recording_pending: bool,
-    /// How far behind the source viewers are. `normal` plays over HLS, about 15 to 20
+    /// How far behind the source viewers are. `normal` plays over HLS, about 20
     /// seconds behind. `realtime` is only available on meeting streams and Studio streams. At
     /// present its viewers are about 22 seconds behind.
     pub latency_tier: LiveStreamLatencyTier,
