@@ -3997,9 +3997,9 @@ pub struct ReserveLiveStream {
     /// What sends the feed. `encoder`, the default, is your own encoder. `studio` is refused:
     /// Studio streams start from the Studio, not through the API.
     pub source: Option<LiveStreamReserveSource>,
-    /// How far behind the source viewers are. `normal`, the default, is HLS, about 15 to 20
-    /// seconds behind, and the only tier your own encoder may use. `realtime` is only
-    /// for meeting and Studio streams. Its viewers are about 22 seconds behind.
+    /// How far behind the source viewers are. `normal`, the default, is HLS, about 20 seconds
+    /// behind, and the only tier your own encoder may use. `realtime` is only for
+    /// meeting and Studio streams. Its viewers are about 22 seconds behind.
     pub latency_tier: Option<String>,
     /// The id of the field schema the Live Stream's custom fields follow, from
     /// `GET /v1/field-schemas`. Leave it out to use your Team's default schema.
