@@ -104,7 +104,7 @@ async fn wait_until_processed(lakeview: &lakeview::Client, video_id: &str) -> Re
 }
 ```
 
-In a server, the `upload.completed` and `video.updated` webhooks avoid the polling.
+In a server, the `video.updated` webhook avoids the polling: the video is ready when `data.attributes.status` is `ready`, and `data.id` is its ID. Every later change to the video sends `video.updated` too, so handle repeats. `processing.completed` carries the processing job, not the video's ID.
 
 ## Operations
 
