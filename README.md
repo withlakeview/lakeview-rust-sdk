@@ -329,7 +329,7 @@ Install the SDK's agent skill into your project with `npx skills add withlakevie
 
 ## Versioning and support
 
-Releases follow [Semantic Versioning](https://semver.org) and are listed in the [changelog](https://github.com/withlakeview/lakeview-rust-sdk/blob/main/CHANGELOG.md). While the version is 0.x, a breaking change raises the minor version, so `lakeview = "0.3"` takes fixes and new features only. Raising the minimum Rust version is a breaking change too.
+Releases follow [Semantic Versioning](https://semver.org) and are listed in the [changelog](https://github.com/withlakeview/lakeview-rust-sdk/blob/main/CHANGELOG.md). While the version is 0.x, a breaking change raises the minor version, so the requirement that `cargo add` writes takes fixes and new features only. Raising the minimum Rust version is a breaking change too.
 
 Report a bug or ask a question in [GitHub issues](https://github.com/withlakeview/lakeview-rust-sdk/issues). For your Lakeview account, write to support@withlakeview.com.
 
