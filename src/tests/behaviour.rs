@@ -11,7 +11,7 @@ use crate::http::{
 };
 use crate::params::{
     FinalizeAudioTrackUpload, FinalizeAudioTrackUploadPart, FinalizeUploadSession, FinalizeUploadSessionPart,
-    UploadEventFile,
+    ReplaceVideoSource, ReplaceVideoSourcePart, UploadEventFile,
 };
 use crate::{ApiErrorKind, Client, Error, FilePart, PresignedUrl, Secret};
 use futures_util::StreamExt;
@@ -334,9 +334,9 @@ impl Transport for SlowApi {
 }
 
 #[tokio::test]
-async fn only_a_finalize_call_waits_for_a_slow_answer() {
+async fn only_a_call_that_finishes_an_upload_waits_for_a_slow_answer() {
     // Lakeview may take 25 seconds to finalize a large upload.
-    let fake = Fake::new((0..5).map(|_| video_answer("vid-1")).collect());
+    let fake = Fake::new((0..6).map(|_| video_answer("vid-1")).collect());
     let slow = SlowApi { takes: Duration::from_secs(26), answers: fake.clone() };
     let client = Client::over(BASE_URL, SECRET_TOKEN, Box::new(slow), Box::new(fake.clone()));
 
@@ -347,12 +347,16 @@ async fn only_a_finalize_call_waits_for_a_slow_answer() {
     let parts = vec![FinalizeAudioTrackUploadPart::new(1, "\"a\"")];
     let track = client.audio_tracks().finalize_upload("vid-1", "u-2", &FinalizeAudioTrackUpload::new(parts, 9)).await;
     assert!(!matches!(track, Err(Error::Transport { .. })), "{track:?}");
+    let source = ReplaceVideoSource::new("u-3", vec![ReplaceVideoSourcePart::new(1, "\"a\"")]);
+    let operation = client.videos().replace_source("vid-1", &source).await;
+    assert!(!matches!(operation, Err(Error::Transport { .. })), "{operation:?}");
     let other = client.videos().get("vid-1").await;
     assert!(matches!(other, Err(Error::Transport { .. })), "{other:?}");
 
     let paths: Vec<String> = fake.requests().iter().map(|sent| sent.url.replace(BASE_URL, "")).collect();
     let get = "/videos/vid-1";
-    assert_eq!(paths, ["/uploads/u-1/finalize", "/videos/vid-1/audio-track-uploads/u-2/finalize", get, get, get]);
+    let track = "/videos/vid-1/audio-track-uploads/u-2/finalize";
+    assert_eq!(paths, ["/uploads/u-1/finalize", track, "/videos/vid-1/replace-source", get, get, get]);
 }
 
 #[test]

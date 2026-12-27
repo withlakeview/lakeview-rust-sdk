@@ -14,7 +14,7 @@ All notable changes to this crate are listed here. The format follows [Keep a Ch
 
 ### Fixed
 
-- A call that finalizes an upload now has 30 seconds for its answer instead of 8. Lakeview can take 25 seconds to finalize a large file, and the SDK could report a failure although the Video was made.
+- A call that finalizes an upload or replaces a Video's Source now has 30 seconds for its answer instead of 8. Lakeview can take 25 seconds to finalize a large file, and the SDK could report a failure although the Video was made.
 
 ### Changed
 
