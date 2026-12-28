@@ -283,6 +283,38 @@ fn receive_webhook(body: &[u8], signature: Option<&str>, timestamped_signature: 
 - A delivery can arrive twice inside the tolerance: ignore a `meta.event_id` you already handled.
 - Manage endpoints with `webhook_endpoints()`: `create(&WebhookEndpointInput::new(url, vec![WebhookSubscription::VideoCreated, WebhookSubscription::UploadCompleted]))`, `list`, `get`, `update`, `delete`, `rotate_secret`, `delivery_attempts`, `dead_letters`, `replay_dead_letter`. Group variants such as `Video` (`video.*`) and `V` (`*`) subscribe to many events.
 
+## Links that allow downloads
+
+A watch link opens one Video and a Folder share link opens a Folder. Both are for watching only, unless you allow downloads:
+
+```rust,no_run
+use lakeview::models::WatchLinkExpiry;
+use lakeview::params::{AllowsDownload, CreateFolderShareLink, CreateWatchLink};
+
+async fn share(lakeview: &lakeview::Client, video_id: &str, folder_id: &str) -> Result<(), lakeview::Error> {
+    let link = lakeview
+        .videos()
+        .create_watch_link(video_id, &CreateWatchLink::new(WatchLinkExpiry::V7d).allows_download(true))
+        .await?;
+    println!("{} {}", link.url.expose(), link.allows_download); // the url is in this answer only
+
+    let shared = lakeview
+        .folders()
+        .create_share_link(folder_id, &CreateFolderShareLink::new(WatchLinkExpiry::V7d).allows_download(true))
+        .await?;
+
+    // Change the choice on a link that was already sent. Its address stays the same.
+    lakeview.videos().update_watch_link(&link.id, &AllowsDownload::new(false)).await?;
+    lakeview.folders().update_share_link(&shared.id, &AllowsDownload::new(false)).await?;
+    Ok(())
+}
+```
+
+- Anyone who has such a link can save the source file, with no login. Some recordings are for watching only through every link.
+- Allowing downloads needs a paid plan, and a watch link with a `viewer_watermark` cannot have it: both answer `ValidationFailed`. Turning it off works on every plan.
+- After you turn it off, a download address that someone already got works for up to 24 hours.
+- `allows_download` is also on each link of `watch_links` and `share_links`. A revoked or expired link cannot be changed.
+
 ## Quick reference
 
 ```rust,no_run
@@ -302,8 +334,8 @@ async fn tasks(lakeview: &lakeview::Client, video_id: &str, screening_id: &str) 
 }
 ```
 
-- Videos: `get`, `list`, `create`, `update`, `delete`, `archive`, `move_to_folder`, `playback`, `renditions`, `replace_source`, `reprocess`, `retry_failed`, `retranscribe`, `transcribe_anyway`, `transcript`, `correct_transcript`, `export_transcript`, `request_caption_translations`, `replace_chapters`, `public_link`/`turn_on_public_link`/`turn_off_public_link`, `watch_links`/`create_watch_link`/`revoke_watch_link`, `tags`/`rename_tag`/`delete_tag`.
-- Folders: `list`, `get`, `create`, `update`, `r#move`, `delete`, `share_links`, `create_share_link`, `revoke_share_link`.
+- Videos: `get`, `list`, `create`, `update`, `delete`, `archive`, `move_to_folder`, `playback`, `renditions`, `replace_source`, `reprocess`, `retry_failed`, `retranscribe`, `transcribe_anyway`, `transcript`, `correct_transcript`, `export_transcript`, `request_caption_translations`, `replace_chapters`, `public_link`/`turn_on_public_link`/`turn_off_public_link`, `watch_links`/`create_watch_link`/`update_watch_link`/`revoke_watch_link`, `tags`/`rename_tag`/`delete_tag`.
+- Folders: `list`, `get`, `create`, `update`, `r#move`, `delete`, `share_links`, `create_share_link`, `update_share_link`, `revoke_share_link`.
 - Captions: `assets().attach(video_id, &CreateCaption::new("en", lakeview::FilePart { name, bytes }))` and `assets().update(asset_id, &EditCaption::new(file))` send the file as multipart; also `for_video`, `get`, `delete`.
 - Live Events: `live_events()` has `create`, `list`, `get`, `update`, `reschedule`, `cancel`, `registrations`, `create_registration`, `get_registration`, `delete_registration`, `send_registration_link` (emails the join link again), `create_guest_link`, `revoke_guest_link`, and for PDFs shared with the viewers `files`, `add_file`, `share_file` (once the event is live), `replace_file`, `delete_file`.
 - `viewers().delete(viewer_ref)` removes one person from the record of who watched. It cannot be undone.
