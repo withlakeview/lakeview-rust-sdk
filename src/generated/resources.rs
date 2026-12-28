@@ -383,6 +383,24 @@ impl Folders<'_> {
             .map(|_| ())
     }
 
+    /// Change a Folder share link
+    ///
+    /// Turns `allows_download` on or off for a link that was already sent. The link's address stays
+    /// the same and is not in the answer. After it is turned off, a download address that someone
+    /// already got works for up to 24 hours. Turning it on needs a paid plan. A revoked or expired
+    /// link answers 409. A watch link id answers 403; change it through
+    /// `PATCH /watch-links/{watchLink}`.
+    pub async fn update_share_link(
+        &self,
+        share_link_id: &str,
+        body: &AllowsDownload,
+    ) -> Result<models::FolderShareLink, Error> {
+        self.client
+            .send(ApiRequest::new("PATCH", format!("/folder-share-links/{}", enc(share_link_id))).json(body.to_wire()))
+            .await?
+            .one()
+    }
+
     /// Delete a Folder
     ///
     /// The Folders and Videos directly inside it move up to its parent, so nothing inside is
@@ -2266,6 +2284,24 @@ impl Videos<'_> {
     pub async fn revoke_watch_link(&self, watch_link_id: &str) -> Result<(), Error> {
         self.client.send(ApiRequest::new("DELETE", format!("/watch-links/{}", enc(watch_link_id)))).await.map(|_| ())
     }
+
+    /// Change a watch link
+    ///
+    /// Turns `allows_download` on or off for a link that was already sent. The link's address stays
+    /// the same and is not in the answer. After it is turned off, a download address that someone
+    /// already got works for up to 24 hours. Turning it on needs a paid plan, and a link with a
+    /// `viewer_watermark` answers 422. A revoked or expired link answers 409. A Folder share link, a
+    /// Public Link and an HLS link answer 403.
+    pub async fn update_watch_link(
+        &self,
+        watch_link_id: &str,
+        body: &AllowsDownload,
+    ) -> Result<models::WatchLink, Error> {
+        self.client
+            .send(ApiRequest::new("PATCH", format!("/watch-links/{}", enc(watch_link_id))).json(body.to_wire()))
+            .await?
+            .one()
+    }
 }
 
 /// The `viewers` calls, from [`Client::viewers`].
@@ -2414,6 +2450,7 @@ pub(crate) const OPERATIONS: &[(&str, &str, &str, &str)] = &[
     ("v1.videos.export", "GET", "/videos/{video}/export", "exports.manifestForVideo"),
     ("v1.field-schemas.index", "GET", "/field-schemas", "fieldSchemas.list"),
     ("v1.folder-share-links.destroy", "DELETE", "/folder-share-links/{shareLink}", "folders.revokeShareLink"),
+    ("v1.folder-share-links.update", "PATCH", "/folder-share-links/{shareLink}", "folders.updateShareLink"),
     ("v1.folders.destroy", "DELETE", "/folders/{folder}", "folders.delete"),
     ("v1.folders.index", "GET", "/folders", "folders.list"),
     ("v1.folders.parent.update", "PATCH", "/folders/{folder}/parent", "folders.move"),
@@ -2593,6 +2630,7 @@ pub(crate) const OPERATIONS: &[(&str, &str, &str, &str)] = &[
     ("v1.videos.watch-links.index", "GET", "/videos/{video}/watch-links", "videos.watchLinks"),
     ("v1.videos.watch-links.store", "POST", "/videos/{video}/watch-links", "videos.createWatchLink"),
     ("v1.watch-links.destroy", "DELETE", "/watch-links/{watchLink}", "videos.revokeWatchLink"),
+    ("v1.watch-links.update", "PATCH", "/watch-links/{watchLink}", "videos.updateWatchLink"),
     ("v1.viewers.destroy", "DELETE", "/viewers/{viewerRef}", "viewers.delete"),
     ("v1.team.webhook.dead-letters.index", "GET", "/team/webhook/dead-letters", "webhookEndpoints.deadLetters"),
     (

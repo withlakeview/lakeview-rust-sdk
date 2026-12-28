@@ -1519,6 +1519,31 @@ impl ToWire for AddRestreamDestination {
     }
 }
 
+/// The Allow download choice of a link that was already made. Nothing else on a link can be changed.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct AllowsDownload {
+    /// True lets anyone who has the link also save the source file of each Video it covers,
+    /// with no login. It needs a paid plan, and a link with a `viewer_watermark` cannot have
+    /// it. False makes the link for watching only, and is accepted on every plan.
+    pub allows_download: bool,
+}
+
+impl AllowsDownload {
+    /// Starts from the fields the API requires; the methods below set the others.
+    pub fn new(allows_download: bool) -> Self {
+        Self { allows_download }
+    }
+}
+
+impl ToWire for AllowsDownload {
+    fn to_wire(&self) -> Value {
+        let mut o = serde_json::Map::new();
+        o.insert("allows_download".to_owned(), self.allows_download.to_wire());
+        Value::Object(o)
+    }
+}
+
 /// The display label and language of one of a Video's audio tracks. Changing them changes
 /// nothing else: the fields that identify the track (`key`, `source_stream_index`,
 /// `is_primary`) can't be set here, and the track's files stay where they are.
@@ -1797,6 +1822,11 @@ pub struct CreateFolderShareLink {
     /// A name for the Folder Share Link, to tell your links apart. At most 255 characters, or null for
     /// no name.
     pub label: Option<Option<String>>,
+    /// True lets anyone who has the link also save the source file of each Video in the Folder
+    /// and in the Folders inside it, with no login. Defaults to false, which is for watching
+    /// only. It needs a paid plan. A recording whose file can hold more than viewers saw is for
+    /// watching only through every link.
+    pub allows_download: Option<bool>,
     /// How long the link keeps opening, counted from now: `1h`, `24h`, `7d` or `30d`, or
     /// `none` for a link that never expires. It is a preset choice, not a date. On the Free
     /// plan only `1h` and `24h` are accepted.
@@ -1806,13 +1836,20 @@ pub struct CreateFolderShareLink {
 impl CreateFolderShareLink {
     /// Starts from the fields the API requires; the methods below set the others.
     pub fn new(expiry: WatchLinkExpiry) -> Self {
-        Self { label: None, expiry }
+        Self { label: None, allows_download: None, expiry }
     }
 
     /// Sets `label`. Pass `None` to send null.
     #[must_use]
     pub fn label(mut self, value: Option<String>) -> Self {
         self.label = Some(value);
+        self
+    }
+
+    /// Sets `allows_download`.
+    #[must_use]
+    pub fn allows_download(mut self, value: bool) -> Self {
+        self.allows_download = Some(value);
         self
     }
 }
@@ -1822,6 +1859,9 @@ impl ToWire for CreateFolderShareLink {
         let mut o = serde_json::Map::new();
         if let Some(value) = &self.label {
             o.insert("label".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.allows_download {
+            o.insert("allows_download".to_owned(), value.to_wire());
         }
         o.insert("expiry".to_owned(), self.expiry.to_wire());
         Value::Object(o)
@@ -2390,6 +2430,10 @@ pub struct CreateWatchLink {
     /// recording shows who the link was given to. At most 255 characters, or null for no
     /// watermark.
     pub viewer_watermark: Option<Option<String>>,
+    /// True lets anyone who has the link also save the Video's source file, with no login.
+    /// Defaults to false, which is for watching only. It needs a paid plan, and a link with a
+    /// `viewer_watermark` cannot have it.
+    pub allows_download: Option<bool>,
     /// How long the link keeps opening, counted from now: `1h`, `24h`, `7d` or `30d`, or
     /// `none` for a link that never expires. It is a preset choice, not a date. On the Free
     /// plan only `1h` and `24h` are accepted.
@@ -2399,7 +2443,7 @@ pub struct CreateWatchLink {
 impl CreateWatchLink {
     /// Starts from the fields the API requires; the methods below set the others.
     pub fn new(expiry: WatchLinkExpiry) -> Self {
-        Self { label: None, viewer_watermark: None, expiry }
+        Self { label: None, viewer_watermark: None, allows_download: None, expiry }
     }
 
     /// Sets `label`. Pass `None` to send null.
@@ -2415,6 +2459,13 @@ impl CreateWatchLink {
         self.viewer_watermark = Some(value);
         self
     }
+
+    /// Sets `allows_download`.
+    #[must_use]
+    pub fn allows_download(mut self, value: bool) -> Self {
+        self.allows_download = Some(value);
+        self
+    }
 }
 
 impl ToWire for CreateWatchLink {
@@ -2425,6 +2476,9 @@ impl ToWire for CreateWatchLink {
         }
         if let Some(value) = &self.viewer_watermark {
             o.insert("viewer_watermark".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.allows_download {
+            o.insert("allows_download".to_owned(), value.to_wire());
         }
         o.insert("expiry".to_owned(), self.expiry.to_wire());
         Value::Object(o)

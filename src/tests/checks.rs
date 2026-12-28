@@ -1,7 +1,8 @@
 //! What the client checks before it sends, and what it keeps out of sight.
 
+use super::spec::sample_of;
 use super::{case_response, video_json, Answer, Fake};
-use crate::params::{LiveStreamsPlaybackQuery, SearchQuery};
+use crate::params::{AllowsDownload, LiveStreamsPlaybackQuery, SearchQuery};
 use crate::{Client, Error};
 use serde_json::json;
 use std::sync::Mutex;
@@ -60,6 +61,29 @@ async fn a_client_without_a_token_sends_no_authorization_header() {
     let fake = Fake::new(vec![Answer::json(200, json!({ "data": video_json("vid-1") }))]);
     fake.client().videos().get("vid-1").await.expect("the Video is read");
     assert_eq!(fake.requests()[0].header("Authorization"), Some("Bearer test-token"));
+}
+
+#[tokio::test]
+async fn turning_downloads_off_on_a_link_sends_false_and_reads_the_changed_link() {
+    let answer = |schema, id| {
+        let mut link = sample_of(schema, id);
+        link["attributes"]["allows_download"] = json!(false);
+        Answer::json(200, json!({ "data": link }))
+    };
+    let fake = Fake::new(vec![answer("WatchLinkResource", "wl-1"), answer("FolderShareLinkResource", "sl-1")]);
+    let client = fake.client();
+    let off = AllowsDownload::new(false);
+
+    let watch_link = client.videos().update_watch_link("wl-1", &off).await.expect("the watch link is changed");
+    let share_link = client.folders().update_share_link("sl-1", &off).await.expect("the share link is changed");
+
+    assert_eq!((watch_link.id.as_str(), watch_link.allows_download), ("wl-1", false));
+    assert_eq!((share_link.id.as_str(), share_link.allows_download), ("sl-1", false));
+    let sent = fake.requests();
+    for (request, path) in sent.iter().zip(["/watch-links/wl-1", "/folder-share-links/sl-1"]) {
+        assert_eq!((request.method.as_str(), request.url.clone()), ("PATCH", format!("{}{path}", super::BASE_URL)));
+        assert_eq!(request.body.as_deref(), Some(br#"{"allows_download":false}"#.as_slice()));
+    }
 }
 
 #[tokio::test]
