@@ -11,6 +11,7 @@ All notable changes to this crate are listed here. The format follows [Keep a Ch
 - `live_events().send_registration_link()` emails a registrant their join link again. `viewers().delete()` removes one person from the record of who watched.
 - `Operation::subject`: the Video the work is for, when the call asks for it with `include`.
 - `registration_limit` on a Live Event, and `participants_told` when a meeting is booked: you confirm that the people in the call know that it is recorded and shown live.
+- `allows_download` on watch links and Folder share links: set it when you make a link to let anyone who has it save the source file, and read it on created and listed links. `videos().update_watch_link()` and `folders().update_share_link()` change it on a link that was already sent.
 
 ### Fixed
 

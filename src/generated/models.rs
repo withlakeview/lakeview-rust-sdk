@@ -5540,6 +5540,11 @@ pub struct CreatedFolderShareLink {
     /// The name you gave the Folder Share Link, to tell your links apart, or null if none was
     /// given.
     pub label: Option<String>,
+    /// True when anyone who has the link may also save the source file of each Video it covers,
+    /// except a recording whose file can hold more than viewers saw. False when the link is for
+    /// watching only. The choice stays true after the team moves to the Free plan, but the link
+    /// gives no download there.
+    pub allows_download: bool,
     /// `active` while the link opens, `expired` once `expires_at` has passed, and `revoked`
     /// once it has been revoked.
     pub status: CreatedFolderShareLinkStatus,
@@ -5565,6 +5570,7 @@ impl FromWire for CreatedFolderShareLink {
             team_id: wire::req(a, "team_id")?,
             created_by: wire::opt(a, "created_by")?,
             label: wire::opt(a, "label")?,
+            allows_download: wire::req(a, "allows_download")?,
             status: wire::req(a, "status")?,
             expires_at: wire::opt(a, "expires_at")?,
             last_accessed_at: wire::opt(a, "last_accessed_at")?,
@@ -5591,6 +5597,10 @@ pub struct CreatedWatchLink {
     /// Text drawn over the player for everyone who watches through this link, so a leaked
     /// recording shows who the link was given to. Null when there is no watermark.
     pub viewer_watermark: Option<String>,
+    /// True when anyone who has the link may also save the Video's source file. False when
+    /// the link is for watching only. The choice stays true after the team moves to the Free
+    /// plan, but the link gives no download there.
+    pub allows_download: bool,
     /// `active` while the link opens, `expired` once `expires_at` has passed, and `revoked`
     /// once it has been revoked.
     pub status: CreatedWatchLinkStatus,
@@ -5617,6 +5627,7 @@ impl FromWire for CreatedWatchLink {
             created_by: wire::opt(a, "created_by")?,
             label: wire::opt(a, "label")?,
             viewer_watermark: wire::opt(a, "viewer_watermark")?,
+            allows_download: wire::req(a, "allows_download")?,
             status: wire::req(a, "status")?,
             expires_at: wire::opt(a, "expires_at")?,
             last_accessed_at: wire::opt(a, "last_accessed_at")?,
@@ -6238,6 +6249,11 @@ pub struct FolderShareLink {
     /// The name you gave the Folder Share Link, to tell your links apart, or null if none was
     /// given.
     pub label: Option<String>,
+    /// True when anyone who has the link may also save the source file of each Video it covers,
+    /// except a recording whose file can hold more than viewers saw. False when the link is for
+    /// watching only. The choice stays true after the team moves to the Free plan, but the link
+    /// gives no download there.
+    pub allows_download: bool,
     /// `active` while the link opens, `expired` once `expires_at` has passed, and `revoked`
     /// once it has been revoked.
     pub status: FolderShareLinkStatus,
@@ -6259,6 +6275,7 @@ impl FromWire for FolderShareLink {
             team_id: wire::req(a, "team_id")?,
             created_by: wire::opt(a, "created_by")?,
             label: wire::opt(a, "label")?,
+            allows_download: wire::req(a, "allows_download")?,
             status: wire::req(a, "status")?,
             expires_at: wire::opt(a, "expires_at")?,
             last_accessed_at: wire::opt(a, "last_accessed_at")?,
@@ -8768,6 +8785,10 @@ pub struct WatchLink {
     /// Text drawn over the player for everyone who watches through this link, so a leaked
     /// recording shows who the link was given to. Null when there is no watermark.
     pub viewer_watermark: Option<String>,
+    /// True when anyone who has the link may also save the Video's source file. False when
+    /// the link is for watching only. The choice stays true after the team moves to the Free
+    /// plan, but the link gives no download there.
+    pub allows_download: bool,
     /// `active` while the link opens, `expired` once `expires_at` has passed, and `revoked`
     /// once it has been revoked.
     pub status: WatchLinkStatus,
@@ -8790,6 +8811,7 @@ impl FromWire for WatchLink {
             created_by: wire::opt(a, "created_by")?,
             label: wire::opt(a, "label")?,
             viewer_watermark: wire::opt(a, "viewer_watermark")?,
+            allows_download: wire::req(a, "allows_download")?,
             status: wire::req(a, "status")?,
             expires_at: wire::opt(a, "expires_at")?,
             last_accessed_at: wire::opt(a, "last_accessed_at")?,
@@ -9005,7 +9027,18 @@ pub(crate) const MODELS: &[ModelRow] = &[
     ),
     (
         "CreatedFolderShareLinkResource",
-        &["id", "team_id", "created_by", "label", "status", "expires_at", "last_accessed_at", "created_at", "url"],
+        &[
+            "id",
+            "team_id",
+            "created_by",
+            "label",
+            "allows_download",
+            "status",
+            "expires_at",
+            "last_accessed_at",
+            "created_at",
+            "url",
+        ],
         |v| CreatedFolderShareLink::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
     ),
     (
@@ -9016,6 +9049,7 @@ pub(crate) const MODELS: &[ModelRow] = &[
             "created_by",
             "label",
             "viewer_watermark",
+            "allows_download",
             "status",
             "expires_at",
             "last_accessed_at",
@@ -9081,7 +9115,17 @@ pub(crate) const MODELS: &[ModelRow] = &[
     ),
     (
         "FolderShareLinkResource",
-        &["id", "team_id", "created_by", "label", "status", "expires_at", "last_accessed_at", "created_at"],
+        &[
+            "id",
+            "team_id",
+            "created_by",
+            "label",
+            "allows_download",
+            "status",
+            "expires_at",
+            "last_accessed_at",
+            "created_at",
+        ],
         |v| FolderShareLink::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
     ),
     (
@@ -9420,6 +9464,7 @@ pub(crate) const MODELS: &[ModelRow] = &[
             "created_by",
             "label",
             "viewer_watermark",
+            "allows_download",
             "status",
             "expires_at",
             "last_accessed_at",
