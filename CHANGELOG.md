@@ -2,7 +2,9 @@
 
 All notable changes to this crate are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org). While the version is 0.x, a breaking change raises the minor version.
 
-## [Unreleased]
+## [0.6.0] - 2026-12-29
+
+A webhook delivery without `Lakeview-Signature` is now refused by default. See "Changed".
 
 ### Changed
 
