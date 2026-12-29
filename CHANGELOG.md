@@ -6,6 +6,7 @@ All notable changes to this crate are listed here. The format follows [Keep a Ch
 
 ### Added
 
+- `skipped` on an Export Manifest: each video whose requested files were refused on this read, with its `video_id`, `title` and `reason` (`video_archived`, `no_edition` or `video_deleted`).
 - `ApiErrorKind::OverageLimitReached`, the kind of a 402 error answer (category `Quota`): the action would pass the most Overage the plan allows in a billing period. Lakeview support can raise that limit, or it resets with the next period.
 
 ## [0.6.0] - 2026-12-29

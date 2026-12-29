@@ -853,6 +853,55 @@ impl ToWire for ExportManifestObjectKind {
     }
 }
 
+/// One of the values the API names for `export_manifest_skipped_reason`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ExportManifestSkippedReason {
+    /// `video_archived`
+    VideoArchived,
+    /// `no_edition`
+    NoEdition,
+    /// `video_deleted`
+    VideoDeleted,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl ExportManifestSkippedReason {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::VideoArchived => "video_archived",
+            Self::NoEdition => "no_edition",
+            Self::VideoDeleted => "video_deleted",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for ExportManifestSkippedReason {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for ExportManifestSkippedReason {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "video_archived" => Self::VideoArchived,
+            "no_edition" => Self::NoEdition,
+            "video_deleted" => Self::VideoDeleted,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for ExportManifestSkippedReason {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
 /// `rejected` when Lakeview turned the export down. Null when it failed for an
 /// unexpected reason.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -1076,6 +1125,55 @@ impl FromWire for ExportOperationManifestObjectKind {
 }
 
 impl ToWire for ExportOperationManifestObjectKind {
+    fn to_wire(&self) -> Value {
+        Value::String(self.as_str().to_owned())
+    }
+}
+
+/// One of the values the API names for `export_operation_manifest_skipped_reason`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ExportOperationManifestSkippedReason {
+    /// `video_archived`
+    VideoArchived,
+    /// `no_edition`
+    NoEdition,
+    /// `video_deleted`
+    VideoDeleted,
+    /// A value this version of the SDK does not know.
+    Unknown(String),
+}
+
+impl ExportOperationManifestSkippedReason {
+    /// The value as the API writes it.
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::VideoArchived => "video_archived",
+            Self::NoEdition => "no_edition",
+            Self::VideoDeleted => "video_deleted",
+            Self::Unknown(value) => value,
+        }
+    }
+}
+
+impl std::fmt::Display for ExportOperationManifestSkippedReason {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromWire for ExportOperationManifestSkippedReason {
+    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
+        Ok(match wire::text(v)? {
+            "video_archived" => Self::VideoArchived,
+            "no_edition" => Self::NoEdition,
+            "video_deleted" => Self::VideoDeleted,
+            other => Self::Unknown(other.to_owned()),
+        })
+    }
+}
+
+impl ToWire for ExportOperationManifestSkippedReason {
     fn to_wire(&self) -> Value {
         Value::String(self.as_str().to_owned())
     }
@@ -5479,7 +5577,7 @@ pub struct CostEstimate {
     pub would_cross_budget: bool,
     /// Whether the work may go ahead: `allowed`, `allowed_with_overage` (it goes ahead and is billed as overage), or `denied`.
     pub verdict: CostEstimateVerdict,
-    /// Why the work was denied: `storage_quota_exceeded`, `feature_not_on_plan`, `provider_budget_exhausted`, `allowance_exceeded` or `overage_budget_exceeded`. Null unless `verdict` is `denied`.
+    /// Why the work was denied: `storage_quota_exceeded`, `feature_not_on_plan`, `provider_budget_exhausted`, `allowance_exceeded`, `overage_limit_reached` or `overage_budget_exceeded`. Null unless `verdict` is `denied`.
     pub reason: Option<String>,
     /// The quantities in `meters` priced at overage rates, in whole cents, or null when none of the meters has a price yet. It prices the whole quantity, not only the part past the Plan, and is an estimate; the invoice sets the final amount.
     pub estimated_cost: Option<i64>,
@@ -5788,6 +5886,8 @@ pub struct ExportManifest {
     pub videos: Vec<ExportManifestVideo>,
     /// One entry per stored file, each with a presigned download URL.
     pub objects: Vec<ExportManifestObject>,
+    /// Videos for which Engine refused requested files on this read. Empty when no files were skipped.
+    pub skipped: Vec<ExportManifestSkipped>,
 }
 
 impl FromWire for ExportManifest {
@@ -5801,6 +5901,7 @@ impl FromWire for ExportManifest {
             counts: wire::req(a, "counts")?,
             videos: wire::req(a, "videos")?,
             objects: wire::req(a, "objects")?,
+            skipped: wire::req(a, "skipped")?,
         })
     }
 }
@@ -5877,6 +5978,26 @@ impl FromWire for ExportManifestObject {
             key: wire::req(o, "key")?,
             url: wire::req(o, "url")?,
         })
+    }
+}
+
+/// Export manifest skipped.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ExportManifestSkipped {
+    /// `video_id`
+    pub video_id: String,
+    /// `title`
+    pub title: String,
+    /// `reason`
+    pub reason: ExportManifestSkippedReason,
+}
+
+impl FromWire for ExportManifestSkipped {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { video_id: wire::req(o, "video_id")?, title: wire::req(o, "title")?, reason: wire::req(o, "reason")? })
     }
 }
 
@@ -5982,6 +6103,8 @@ pub struct ExportOperationManifest {
     pub videos: Vec<ExportOperationManifestVideo>,
     /// One entry per stored file, each with a presigned download URL.
     pub objects: Vec<ExportOperationManifestObject>,
+    /// Videos for which Engine refused requested files on this read. Empty when no files were skipped.
+    pub skipped: Vec<ExportOperationManifestSkipped>,
 }
 
 impl FromWire for ExportOperationManifest {
@@ -5993,6 +6116,7 @@ impl FromWire for ExportOperationManifest {
             counts: wire::req(o, "counts")?,
             videos: wire::req(o, "videos")?,
             objects: wire::req(o, "objects")?,
+            skipped: wire::req(o, "skipped")?,
         })
     }
 }
@@ -6069,6 +6193,26 @@ impl FromWire for ExportOperationManifestObject {
             key: wire::req(o, "key")?,
             url: wire::req(o, "url")?,
         })
+    }
+}
+
+/// Export operation manifest skipped.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ExportOperationManifestSkipped {
+    /// `video_id`
+    pub video_id: String,
+    /// `title`
+    pub title: String,
+    /// `reason`
+    pub reason: ExportOperationManifestSkippedReason,
+}
+
+impl FromWire for ExportOperationManifestSkipped {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { video_id: wire::req(o, "video_id")?, title: wire::req(o, "title")?, reason: wire::req(o, "reason")? })
     }
 }
 
@@ -6368,7 +6512,7 @@ pub struct ImportOperation {
     /// private or internal address), `unreadable` (the source refused the file or has
     /// none there, such as a 403 or a 404), `too_large`, `empty`, `interrupted`,
     /// `too_slow` (the download took almost an hour), `server_full` (Lakeview had no
-    /// room to receive the file; try again later), `storage_full`, `reconnect_required`,
+    /// room to receive the file; try again later), `storage_full`, `overage_limit_reached`, `reconnect_required`,
     /// `vimeo_file_unavailable` and `unexpected`.
     pub failures: Vec<ImportOperationFailure>,
     /// How many seconds to wait before polling again. Null once the import has succeeded or
@@ -7311,7 +7455,7 @@ pub struct OperationCost {
     pub would_cross_budget: bool,
     /// Whether the work may go ahead: `allowed`, `allowed_with_overage` (it goes ahead and is billed as overage), or `denied`.
     pub verdict: OperationCostVerdict,
-    /// Why the work was denied: `storage_quota_exceeded`, `feature_not_on_plan`, `provider_budget_exhausted`, `allowance_exceeded` or `overage_budget_exceeded`. Null unless `verdict` is `denied`.
+    /// Why the work was denied: `storage_quota_exceeded`, `feature_not_on_plan`, `provider_budget_exhausted`, `allowance_exceeded`, `overage_limit_reached` or `overage_budget_exceeded`. Null unless `verdict` is `denied`.
     pub reason: Option<String>,
     /// The quantities in `meters` priced at overage rates, in whole cents, or null when none of the meters has a price yet. It prices the whole quantity, not only the part past the Plan, and is an estimate; the invoice sets the final amount.
     pub estimated_cost: Option<i64>,
@@ -9084,7 +9228,7 @@ pub(crate) const MODELS: &[ModelRow] = &[
         &["id", "live_event_id", "name", "size_bytes", "guest_name", "is_shared", "shared_at", "opens_count"],
         |v| EventFile::from_wire(v, &Doc::none()).map(|model| format!("{model:?}")),
     ),
-    ("ExportManifestResource", &["id", "export", "counts", "videos", "objects"], |v| {
+    ("ExportManifestResource", &["id", "export", "counts", "videos", "objects", "skipped"], |v| {
         ExportManifest::from_wire(v, &Doc::none()).map(|model| format!("{model:?}"))
     }),
     (
