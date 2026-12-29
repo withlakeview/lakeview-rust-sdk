@@ -13,8 +13,8 @@ pub const SIGNATURE_HEADER: &str = "Signature";
 pub const TIMESTAMPED_SIGNATURE_HEADER: &str = "Lakeview-Signature";
 
 /// How [`verify`] judges a delivery. `Check::default()` allows the delivery's time
-/// to be 5 minutes from the clock and lets a delivery without the
-/// `Lakeview-Signature` header pass on its `Signature` header.
+/// to be 5 minutes from the clock and refuses a delivery without the
+/// `Lakeview-Signature` header.
 #[derive(Debug, Clone)]
 pub struct Check {
     tolerance: Duration,
@@ -24,7 +24,7 @@ pub struct Check {
 
 impl Default for Check {
     fn default() -> Self {
-        Self { tolerance: Duration::from_secs(300), require_timestamp: false, now: None }
+        Self { tolerance: Duration::from_secs(300), require_timestamp: true, now: None }
     }
 }
 
@@ -35,10 +35,19 @@ impl Check {
         self
     }
 
-    /// Refuse a delivery that has no `Lakeview-Signature` header. Turn it on to stop
-    /// a replay: someone who sends a captured delivery again can leave the header out.
+    /// Refuse a delivery that has no `Lakeview-Signature` header. This is the default.
     pub fn require_timestamp(mut self) -> Self {
         self.require_timestamp = true;
+        self
+    }
+
+    /// Accept a delivery without `Lakeview-Signature` on its `Signature` alone,
+    /// as in [`verify_signature`]. A captured delivery can pass at any time.
+    #[deprecated(
+        note = "This option exists only so receivers can move over to Lakeview-Signature. It will be removed in a later release."
+    )]
+    pub fn allow_missing_timestamp(mut self) -> Self {
+        self.require_timestamp = false;
         self
     }
 
@@ -82,8 +91,9 @@ pub fn verify_signature<S: AsRef<[u8]>>(secrets: &[S], body: &[u8], signature: O
 /// time, a dot and the body, and the time at most the tolerance from the clock. A
 /// good `Signature` never makes up for a bad one.
 ///
-/// A delivery without it passes on `Signature` alone, as in [`verify_signature`],
-/// unless the check requires the timestamp.
+/// By default, [`verify`] refuses a delivery without `Lakeview-Signature`.
+/// With [`Check::allow_missing_timestamp`], it checks that delivery's `Signature`
+/// alone, as in [`verify_signature`].
 ///
 /// A captured delivery still passes inside the tolerance, so make your handler
 /// ignore an event id it has already handled.

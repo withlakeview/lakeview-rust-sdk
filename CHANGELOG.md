@@ -2,6 +2,12 @@
 
 All notable changes to this crate are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org). While the version is 0.x, a breaking change raises the minor version.
 
+## [Unreleased]
+
+### Changed
+
+- Breaking: `webhooks::verify` refuses deliveries without `Lakeview-Signature` by default. If you rely on `Signature` alone, pass `&Check::default().allow_missing_timestamp()` while you move over. This option will be removed in a later release.
+
 ## [0.5.0] - 2026-12-28
 
 Your own idempotency key, audio track uploads, a registrant's link again, deleting a viewer, and more time for a call that finishes an upload. A meeting or import address is now a `Secret`; see "Changed".

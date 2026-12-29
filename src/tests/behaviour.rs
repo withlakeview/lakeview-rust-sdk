@@ -507,10 +507,20 @@ fn a_timestamped_webhook_is_valid_only_while_it_is_fresh() {
         &Check::default()
     ));
     assert!(!verify(&["whsec_current"], body, Some(&body_only), Some(""), &Check::default()));
+}
 
-    // Without the timestamped header the body-only signature decides, until the timestamp is required.
-    assert!(verify(&["whsec_current"], body, Some(&body_only), None, &Check::default()));
-    assert!(!verify(&["whsec_current"], body, Some(&body_only), None, &Check::default().require_timestamp()));
+#[test]
+fn a_body_only_webhook_needs_an_explicit_opt_out() {
+    use crate::webhooks::{verify, Check};
+
+    let body = br#"{"event":"operation.succeeded","data":{}}"#;
+    let body_only = signature("whsec_current", body);
+    let accepts = |check: Check| verify(&["whsec_current"], body, Some(&body_only), None, &check);
+    assert!(!accepts(Check::default()));
+    #[allow(deprecated)]
+    let optional = Check::default().allow_missing_timestamp();
+    assert!(accepts(optional.clone()));
+    assert!(!accepts(optional.require_timestamp()));
 }
 
 // --- Lists ------------------------------------------------------------------
