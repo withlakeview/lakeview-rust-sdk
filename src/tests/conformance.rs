@@ -10,7 +10,7 @@ use std::path::Path;
 use std::time::{Duration, UNIX_EPOCH};
 
 /// How many cases the hub has. A copy with more or fewer is a runner that is out of step.
-const TOTAL: usize = 218;
+const TOTAL: usize = 219;
 
 /// Cases this runner believes are wrong, each with the reason. They are still played
 /// and still fail: only the hub can settle them.
@@ -469,8 +469,11 @@ fn play_delivery(case: &Value) -> Vec<String> {
     if let Some(seconds) = case["tolerance_seconds"].as_u64() {
         check = check.tolerance(Duration::from_secs(seconds));
     }
-    if case["require_timestamp"] == Value::Bool(true) {
-        check = check.require_timestamp();
+    if case["require_timestamp"] == Value::Bool(false) {
+        #[allow(deprecated)]
+        {
+            check = check.allow_missing_timestamp();
+        }
     }
     let valid = crate::webhooks::verify(
         &secrets,
