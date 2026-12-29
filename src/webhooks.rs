@@ -43,8 +43,10 @@ impl Check {
 
     /// Accept a delivery without `Lakeview-Signature` on its `Signature` alone,
     /// as in [`verify_signature`]. A captured delivery can pass at any time.
+    /// Use this only until you fix a proxy that drops `Lakeview-Signature`
+    /// or test fixtures signed with `Signature` alone.
     #[deprecated(
-        note = "This option exists only so receivers can move over to Lakeview-Signature. It will be removed in a later release."
+        note = "Use only until all deliveries include `Lakeview-Signature`. This option will be removed in a later release."
     )]
     pub fn allow_missing_timestamp(mut self) -> Self {
         self.require_timestamp = false;

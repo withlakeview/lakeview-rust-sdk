@@ -6,7 +6,7 @@ All notable changes to this crate are listed here. The format follows [Keep a Ch
 
 ### Changed
 
-- Breaking: `webhooks::verify` refuses deliveries without `Lakeview-Signature` by default. If you rely on `Signature` alone, pass `&Check::default().allow_missing_timestamp()` while you move over. This option will be removed in a later release.
+- Breaking: `webhooks::verify` refuses deliveries without `Lakeview-Signature` by default. If a proxy drops `Lakeview-Signature` or test fixtures use `Signature` alone, pass `&Check::default().allow_missing_timestamp()` to `verify` until you fix the proxy or fixtures. This option will be removed in a later release.
 
 ## [0.5.0] - 2026-12-28
 

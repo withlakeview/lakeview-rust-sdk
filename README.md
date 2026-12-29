@@ -256,9 +256,9 @@ Lakeview signs each delivery twice, with the same secret:
 - `Lakeview-Signature` carries the time of sending and a signature over that time and the body. `verify` refuses it when the time is more than 5 minutes from your server's clock, earlier or later. So a delivery that someone captured stops passing 5 minutes after Lakeview sent it. Keep your server's clock right. `Check::default().tolerance(Duration::from_secs(120))` sets another limit.
 - `Signature` is a signature over the body alone. It carries no time, so it passes for ever.
 
-Lakeview sends `Lakeview-Signature` with every delivery. When present, that header alone decides whether the delivery passes. By default, `verify` refuses a delivery without it. Without the time, the delivery could be a captured one sent again.
+Lakeview sends `Lakeview-Signature` with every delivery. When present, that header alone decides whether the delivery passes. By default, `verify` refuses a delivery without `Lakeview-Signature`. Without the time, the delivery could be a captured one sent again.
 
-If your receiver still needs to accept deliveries on `Signature` alone, pass `&Check::default().allow_missing_timestamp()` to `verify`. This option exists only so receivers can move over to `Lakeview-Signature` and will be removed in a later release.
+If a proxy drops `Lakeview-Signature` or test fixtures use `Signature` alone, pass `&Check::default().allow_missing_timestamp()` to `verify` until you fix the proxy or fixtures. This option will be removed in a later release.
 
 Lakeview plans to stop sending the body-only `Signature` header. It will give notice first; no date is set.
 
