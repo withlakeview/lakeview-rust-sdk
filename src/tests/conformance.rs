@@ -10,7 +10,7 @@ use std::path::Path;
 use std::time::{Duration, UNIX_EPOCH};
 
 /// How many cases the hub has. A copy with more or fewer is a runner that is out of step.
-const TOTAL: usize = 219;
+const TOTAL: usize = 221;
 
 /// Cases this runner believes are wrong, each with the reason. They are still played
 /// and still fail: only the hub can settle them.
@@ -54,6 +54,7 @@ fn api_kind(kind: ApiErrorKind) -> &'static str {
         ApiErrorKind::FeatureNotOnPlan => "feature_not_on_plan",
         ApiErrorKind::AllowanceExceeded => "allowance_exceeded",
         ApiErrorKind::OverageBudgetExceeded => "overage_budget_exceeded",
+        ApiErrorKind::OverageLimitReached => "overage_limit_reached",
         ApiErrorKind::LiveAllowanceExhausted => "live_allowance_exhausted",
         ApiErrorKind::LiveConcurrencyLimitReached => "live_concurrency_limit_reached",
         ApiErrorKind::ProviderBudgetExhausted => "provider_budget_exhausted",

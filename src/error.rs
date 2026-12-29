@@ -234,6 +234,7 @@ kinds! {
     FeatureNotOnPlan "feature_not_on_plan" Quota,
     AllowanceExceeded "allowance_exceeded" Quota,
     OverageBudgetExceeded "overage_budget_exceeded" Quota,
+    OverageLimitReached "overage_limit_reached" Quota,
     LiveAllowanceExhausted "live_allowance_exhausted" Quota,
     LiveConcurrencyLimitReached "live_concurrency_limit_reached" Quota,
     ProviderBudgetExhausted "provider_budget_exhausted" Provider,

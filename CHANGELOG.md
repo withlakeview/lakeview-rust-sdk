@@ -2,6 +2,12 @@
 
 All notable changes to this crate are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org). While the version is 0.x, a breaking change raises the minor version.
 
+## [Unreleased]
+
+### Added
+
+- `ApiErrorKind::OverageLimitReached`, the kind of a 402 error answer (category `Quota`): the action would pass the most Overage the plan allows in a billing period. Lakeview support can raise that limit, or it resets with the next period.
+
 ## [0.6.0] - 2026-12-29
 
 A webhook delivery without `Lakeview-Signature` is now refused by default. See "Changed".

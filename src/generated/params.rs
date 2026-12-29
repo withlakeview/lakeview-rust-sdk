@@ -2258,9 +2258,11 @@ pub struct CreateUploadSession {
     /// file that is clearly over your Plan's limits before you upload it, and never approves a
     /// file. Zero counts as not sent.
     pub declared_frame_rate: Option<Option<f64>>,
-    /// The length your client read from the file, in whole seconds. Optional. It is used only
-    /// to refuse a file that is clearly over your Plan's limits before you upload it, and never
-    /// approves a file. Zero counts as not sent.
+    /// The length your client read from the file, in whole seconds. Optional. It refuses a
+    /// file that is clearly over your Plan's limits before you upload it, and never approves a
+    /// file. When your Team cannot go past its processing allowance, the upload holds back this
+    /// length plus a tenth (at least 30 seconds) of processing, and a longer file fails
+    /// processing. Zero counts as not sent.
     pub declared_duration_seconds: Option<Option<i64>>,
     /// The SHA-256 of the file, as 64 lowercase hex characters. Optional. The Video keeps it.
     pub content_hash: Option<Option<String>>,
