@@ -79,6 +79,7 @@ class Gen:
         self.structs = {}  # name -> dict(schema, modes, schema_name, fields, doc, meta)
         self.enums = {}  # name -> dict(values, doc)
         self.pending = []
+        self.queries = {}  # name -> the operation whose filters it holds
 
     # --- types -------------------------------------------------------------
 
@@ -146,6 +147,19 @@ class Gen:
         if field.get("presigned"):
             return "crate::PresignedUrl"
         return self.ty(field, owner + pascal(key), mode)
+
+    def check_names(self):
+        """Stops when two things would be printed under one name. The compiler would refuse
+        some of these and quietly merge none, but its message would name the output, not the
+        two parts of api.json that met."""
+        for name in self.structs:
+            if name in self.enums:
+                raise SystemExit(f"a struct and an enum both want the name {name}")
+        for name, op_id in self.queries.items():
+            if name in self.structs or name in self.enums:
+                raise SystemExit(f"the filters of {op_id} and a model both want the name {name}")
+        for name, entry in self.structs.items():
+            unique_fields(name, entry["fields"])
 
     def resolve(self):
         """Works out the fields of every struct, and the structs those need."""
@@ -365,6 +379,7 @@ class Gen:
         return fields
 
     def render_query(self, name, fields, summary):
+        unique_fields(name, fields)
         lines = [f"/// The filters of: {summary.rstrip('.')}.\n#[derive(Debug, Clone, PartialEq)]\n#[non_exhaustive]\npub struct {name} {{\n"]
         for f in fields:
             lines.append(doc(f["doc"], "    ") or f"    /// `{f['wire']}`\n")
@@ -398,17 +413,19 @@ class Gen:
 
     def render_resources(self):
         resources = {}
+        method_names = {}  # resource -> method name -> the operation that has it
         params_out = [HEADER, "#[allow(unused_imports)]\nuse super::models::*;\n#[allow(unused_imports)]\nuse crate::wire::{self, ToWire};\nuse serde_json::Value;\n\n"]
         registry = []
         for op in sorted(API["operations"], key=lambda row: (row["resource"], row["operation_id"])):
             op_id = op["operation_id"]
             methods = resources.setdefault(op["resource"], [])
+            taken = method_names.setdefault(op["resource"], {})
             registry.append((op_id, op["http_method"], op["path"], f"{op['resource']}.{op['method']}"))
             answer = op.get("answer", {})
             form = answer.get("form")
             # A model can have the name of a group of calls (`Search`), so it is named with its module.
             result = "models::" + self.named(answer["model"], "read") if answer else None
-            methods.append(self.render_method(op, form, result, params_out))
+            methods.append(self.render_method(op, form, result, params_out, taken))
         out = [HEADER, "use crate::http::ApiRequest;\nuse crate::list::{self, ListStream};\nuse crate::wire::{enc, ToWire};\nuse crate::{Client, Error};\n#[allow(unused_imports)]\nuse super::models::{self, *};\n#[allow(unused_imports)]\nuse super::params::*;\n\n"]
         out.append("impl Client {\n")
         for resource in sorted(resources):
@@ -425,7 +442,7 @@ class Gen:
         out.append("];\n")
         return "".join(out), params_out
 
-    def render_method(self, op, form, result, params_out):
+    def render_method(self, op, form, result, params_out, taken):
         method = ident(op["method"])
         args, path_args = [], []
         for name in op["path_params"]:
@@ -445,6 +462,9 @@ class Gen:
                 args.append(f"{ident(f['key'])}: {'&str' if f['base'] == 'String' else '&' + f['base']}")
                 steps.append(f".query(vec![({json.dumps(f['wire'])}.to_owned(), {ident(f['key'])}.to_string())])")
         elif fields:
+            if name in self.queries:
+                raise SystemExit(f"the filters of {self.queries[name]} and of {op['operation_id']} both want the name {name}")
+            self.queries[name] = op["operation_id"]
             params_out.append(self.render_query(name, fields, op["summary"]))
             args.append(f"query: &{name}")
             steps.append(".query(query.to_query())")
@@ -464,7 +484,13 @@ class Gen:
         arg_list = "".join(", " + a for a in args)
         out = []
 
+        def claim(name):
+            if name in taken:
+                raise SystemExit(f"{taken[name]} and {op['operation_id']} both want the method {op['resource']}.{name}")
+            taken[name] = op["operation_id"]
+
         def emit(name, arg_list, request, lead=""):
+            claim(name)
             if form in ("pages", "cursor"):
                 out.append(f"{summary}{lead}    pub fn {name}(&self{arg_list}) -> ListStream<{result}> {{\n        list::{form}(self.client.clone(), {request})\n    }}\n")
             else:
@@ -477,14 +503,51 @@ class Gen:
             plain_request = request.replace(".query(query.to_query())", "")
             emit(method, plain_args, plain_request)
             emit(method + "_with", arg_list, request, "    ///\n    /// Takes filters.\n")
-            # A preview answers with a cost and no record, so filters that are all optional have nothing to say to it.
+            # A dry run answers with a cost and no record, so filters that are all optional have nothing to say to it.
             arg_list, request = plain_args, plain_request
         else:
             emit(method, arg_list, request)
         if op["dry_run"]:
             cost = "models::" + self.named(op["dry_run_answer"]["model"], "read")
-            out.append(f"    /// What `{method}` would cost, without doing it.\n    pub async fn preview_{snake(op['method'])}(&self{arg_list}) -> Result<{cost}, Error> {{\n        self.client.send({request}.dry_run()).await?.one()\n    }}\n")
+            dry_run = snake(op["method"]) + "_dry_run"
+            claim(dry_run)
+            out.append(f"    /// What `{method}` would cost, without doing it.\n    pub async fn {dry_run}(&self{arg_list}) -> Result<{cost}, Error> {{\n        self.client.send({request}.dry_run()).await?.one()\n    }}\n")
         return "\n".join(out)
+
+
+def unique_fields(owner, fields):
+    """Stops when two fields of one struct would be printed under one name: a filter
+    `filter[x]` beside a parameter `x`, or two wire names that differ only in their casing."""
+    seen = {}
+    for field in fields:
+        name, wire = ident(field["key"]), field.get("wire", field["key"])
+        if name in seen:
+            raise SystemExit(f"{owner}: `{seen[name]}` and `{wire}` both want the field {name}")
+        seen[name] = wire
+
+
+def render_error_kinds():
+    """The kind of an API error: one variant for each code of the spec's `ApiError`."""
+    entry = next(f for f in SCHEMAS["ApiError"]["fields"] if f["name"] == "errors")["items"]
+    codes = next(f for f in entry["fields"] if f["name"] == "code")["enum"]
+    variants = {}
+    for code in codes:
+        variant = pascal(code)
+        if variant in variants or variant == "Unknown":
+            raise SystemExit(f"the error codes {variants.get(variant, 'unknown')} and {code} both want the kind {variant}")
+        variants[variant] = code
+    lines = [HEADER, "/// The error codes of the API.\n#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]\n#[non_exhaustive]\npub enum ApiErrorKind {\n"]
+    for variant, code in variants.items():
+        lines.append(f"    /// `{code}`\n    {variant},\n")
+    lines.append("    /// A code this version of the SDK does not know, no code, or an answer\n    /// that is not an error document.\n    Unknown,\n}\n\n")
+    lines.append("impl ApiErrorKind {\n    /// Every code of the spec with its kind.\n    pub(crate) const ALL: &'static [(&'static str, ApiErrorKind)] = &[\n")
+    for variant, code in variants.items():
+        lines.append(f"        ({json.dumps(code)}, ApiErrorKind::{variant}),\n")
+    lines.append("    ];\n\n    /// The code as the API writes it; `unknown` for [`ApiErrorKind::Unknown`].\n    pub fn as_str(&self) -> &'static str {\n        match self {\n")
+    for variant, code in variants.items():
+        lines.append(f"            Self::{variant} => {json.dumps(code)},\n")
+    lines.append("            Self::Unknown => \"unknown\",\n        }\n    }\n}\n")
+    return "".join(lines)
 
 
 def wire_path(field):
@@ -508,8 +571,10 @@ def main():
     gen = Gen()
     resources, params_out = gen.render_resources()
     gen.resolve()
+    gen.check_names()
     models = gen.render_models()
     files = {
+        "src/generated/errors.rs": render_error_kinds(),
         "src/generated/models.rs": models,
         "src/generated/params.rs": "".join(params_out + gen.written),
         "src/generated/resources.rs": resources,

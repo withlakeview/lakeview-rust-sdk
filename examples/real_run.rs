@@ -7,34 +7,42 @@
 
 use lakeview::models::OperationStatus;
 use lakeview::params::CreateVideo;
-use lakeview::{Client, Error, Flow};
+use lakeview::{Client, Error};
+
+/// A client builder at `LAKEVIEW_BASE_URL`, or at Lakeview's own address without it.
+fn builder(token: &str) -> lakeview::ClientBuilder {
+    match std::env::var("LAKEVIEW_BASE_URL") {
+        Ok(base_url) => Client::builder(token).base_url(base_url),
+        Err(_) => Client::builder(token),
+    }
+}
 
 #[tokio::main]
 async fn main() -> Result<(), Error> {
-    let file = std::env::args().nth(1).expect("pass the path of a small video file");
-    let base_url = std::env::var("LAKEVIEW_BASE_URL").unwrap_or_else(|_| lakeview::DEFAULT_BASE_URL.to_owned());
+    let mut args = std::env::args().skip(1);
+    let file = args.next().expect("pass the path of a small video file, then its content type");
+    let content_type = args.next().expect("pass the file's content type after its path, such as video/mp4");
     let token = match std::env::var("LAKEVIEW_API_TOKEN") {
         Ok(token) if !token.is_empty() => token,
         _ => {
-            let account = Client::builder("").base_url(&base_url).build()?.test_accounts().create().await?;
+            let account = builder("").build()?.test_accounts().create().await?;
             println!("test account {} made, expires {}", account.id, account.expires_at);
             account.token.expose().to_owned()
         }
     };
-    let lakeview = Client::builder(token).base_url(&base_url).build()?;
+    let lakeview = builder(&token).build()?;
 
     let created = lakeview.videos().create(&CreateVideo::new("Rust SDK real run")).await?;
     println!("created {} ({})", created.id, created.status);
 
     let upload = lakeview
         .uploads()
-        .start(&file)
+        .start(&file, content_type)
         .on_progress(|progress| {
             println!("uploaded part {}/{}", progress.parts_completed, progress.total_parts);
-            Flow::Continue
         })
         .await?;
-    let video_id = upload.video_id().expect("a finished upload has a Video").to_owned();
+    let video_id = upload.video.id;
     println!("uploaded {video_id}, session {}", upload.session_id);
 
     let video = lakeview.videos().get(&video_id).await?;

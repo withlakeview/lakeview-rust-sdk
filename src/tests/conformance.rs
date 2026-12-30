@@ -3,14 +3,14 @@
 use super::{load_cases, same_json, Answer, Event, Fake, Sent};
 use crate::params::{AddLiveEventRegistration, VideosListQuery};
 use crate::wire::{Doc, FromWire};
-use crate::{ApiErrorKind, Client, Error, Flow};
+use crate::{ApiErrorKind, Client, Error};
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::time::{Duration, UNIX_EPOCH};
 
 /// How many cases the hub has. A copy with more or fewer is a runner that is out of step.
-const TOTAL: usize = 221;
+const TOTAL: usize = 214;
 
 /// Cases this runner believes are wrong, each with the reason. They are still played
 /// and still fail: only the hub can settle them.
@@ -269,18 +269,7 @@ async fn make_call(
 ) -> Result<Value, Error> {
     let args = &call["args"];
     let arg = |name: &str| text(&args[name], name);
-    let pause_after = args.get("pause_after").and_then(Value::as_u64);
-    // The callback writes the event down and asks to pause at event `pause_after`.
-    let mut seen = progress.map(|events| {
-        move |event: Value| {
-            events.push(event);
-            if Some(events.len() as u64) == pause_after {
-                Flow::Pause
-            } else {
-                Flow::Continue
-            }
-        }
-    });
+    let mut seen = progress.map(|events| move |event: Value| events.push(event));
     let name = format!("{}.{}", text(&call["resource"], "resource"), text(&call["method"], "method"));
     match name.as_str() {
         "videos.get" => Ok(json!({ "id": client.videos().get(arg("video_id")).await?.id })),
@@ -294,7 +283,8 @@ async fn make_call(
         "audioTracks.upload" => {
             let file = folder.join("in").join(arg("file"));
             let duration = args["duration_seconds"].as_i64().expect("duration_seconds is a whole number");
-            Ok(json!({ "id": client.audio_tracks().upload(arg("video_id"), file, duration).await?.id }))
+            let track = client.audio_tracks().upload(arg("video_id"), file, arg("content_type"), duration).await?;
+            Ok(json!({ "id": track.id }))
         }
         "videos.renditions" => Ok(ids(&client.videos().renditions(arg("video_id")).await?, |rendition| &rendition.id)),
         "videos.list" => {
@@ -325,11 +315,8 @@ async fn make_call(
             let file = folder.join("in").join(arg("file"));
             let mut upload = match args.get("upload_session_id") {
                 Some(session_id) => client.uploads().resume(text(session_id, "upload_session_id"), file),
-                None => client.uploads().start(file),
+                None => client.uploads().start(file, arg("content_type")),
             };
-            if let Some(content_type) = args.get("content_type") {
-                upload = upload.content_type(text(content_type, "content_type"));
-            }
             if let Some(source_metadata) = args.get("source_metadata") {
                 upload =
                     upload.source_metadata(source_metadata.as_object().expect("source_metadata is an object").clone());
@@ -348,7 +335,7 @@ async fn make_call(
                 });
             }
             let result = upload.await?;
-            Ok(json!({ "complete": result.complete, "session_id": result.session_id, "video_id": result.video_id() }))
+            Ok(json!({ "session_id": result.session_id, "video_id": result.video.id }))
         }
         other => panic!("the Calls table has no `{other}`"),
     }
@@ -394,7 +381,7 @@ pub(super) async fn play(case: &Value, client: impl FnOnce(&Fake) -> Client) -> 
     let exchanges = case["exchanges"].as_array().expect("a call case has exchanges");
     let fake = Fake::new(exchanges.iter().map(|exchange| answer(&exchange["response"])).collect());
     let client = client(&fake);
-    let with_progress = case["expect"].get("progress").is_some() || case["call"]["args"].get("pause_after").is_some();
+    let with_progress = case["expect"].get("progress").is_some();
     let mut progress = Vec::new();
     let outcome = make_call(&client, &case["call"], folder.path(), with_progress.then_some(&mut progress)).await;
     Played { fake, folder, outcome, progress }

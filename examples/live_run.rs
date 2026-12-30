@@ -10,18 +10,25 @@ use lakeview::models::{BroadcastSource, UpdateLiveEventRegistrationMode};
 use lakeview::params::{AddLiveEventRegistration, StoreLiveEvent, UpdateLiveEvent};
 use lakeview::{Client, Error};
 
+/// A client builder at `LAKEVIEW_BASE_URL`, or at Lakeview's own address without it.
+fn builder(token: &str) -> lakeview::ClientBuilder {
+    match std::env::var("LAKEVIEW_BASE_URL") {
+        Ok(base_url) => Client::builder(token).base_url(base_url),
+        Err(_) => Client::builder(token),
+    }
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Error> {
-    let base_url = std::env::var("LAKEVIEW_BASE_URL").unwrap_or_else(|_| lakeview::DEFAULT_BASE_URL.to_owned());
     let token = match std::env::var("LAKEVIEW_API_TOKEN") {
         Ok(token) if !token.is_empty() => token,
         _ => {
-            let account = Client::builder("").base_url(&base_url).build()?.test_accounts().create().await?;
+            let account = builder("").build()?.test_accounts().create().await?;
             println!("test account {} made, expires {}", account.id, account.expires_at);
             account.token.expose().to_owned()
         }
     };
-    let lakeview = Client::builder(token).base_url(&base_url).build()?;
+    let lakeview = builder(&token).build()?;
     let events = lakeview.live_events();
 
     let start = time_in_a_week();

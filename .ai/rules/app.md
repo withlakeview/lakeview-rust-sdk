@@ -9,7 +9,7 @@ These rules are for the hand-written code. `src/generated/` follows them by chan
 
 ## One rule, one place
 
-A wire rule, a mapping or a default is written once, and every other site calls it. An error code maps to its `ApiErrorKind` in one table; a backoff or a clamp is one constant.
+A wire rule, a mapping or a default is written once, and every other site calls it. An error code's `ApiErrorKind` comes from the generator, which reads the codes from `api.json`; a backoff or a clamp is one constant.
 
 ## Code earns its place
 

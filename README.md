@@ -25,8 +25,8 @@ async fn main() -> Result<(), lakeview::Error> {
     let lakeview = lakeview::Client::new(token)?;
 
     // Upload the file. The SDK splits it into parts and finishes the upload.
-    let upload = lakeview.uploads().start("intro.mp4").await?;
-    let video_id = upload.video_id().expect("the upload was not paused");
+    let upload = lakeview.uploads().start("intro.mp4", "video/mp4").await?;
+    let video_id = &upload.video.id;
 
     // Lakeview now processes the video. Ask every two seconds until it is done.
     let mut video = lakeview.videos().get(video_id).await?;
@@ -83,21 +83,35 @@ async fn list_videos(lakeview: &lakeview::Client) -> Result<(), lakeview::Error>
 
 ### Show upload progress
 
-`on_progress` is called after each part. Return `Flow::Pause` from it to pause the upload, and continue later with `uploads().resume()`.
+`on_progress` is called after each part. The second argument of `start` is the file's content type, which Lakeview checks: the SDK reads nothing from the file's name.
 
 ```rust,no_run
-use lakeview::Flow;
-
 async fn upload_with_progress(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> {
     let upload = lakeview
         .uploads()
-        .start("intro.mp4")
-        .on_progress(|progress| {
-            println!("{} of {} bytes", progress.bytes_uploaded, progress.total_bytes);
-            Flow::Continue
-        })
+        .start("intro.mp4", "video/mp4")
+        .on_progress(|progress| println!("{} of {} bytes", progress.bytes_uploaded, progress.total_bytes))
         .await?;
-    println!("{:?}", upload.video_id());
+    println!("{}", upload.video.id);
+    Ok(())
+}
+```
+
+### Continue an upload that failed
+
+An upload runs to its end or fails. To be able to go on after a failure, make the Upload Session yourself and keep its id; `resume` sends only the parts Lakeview does not have yet, so call it again with the same file.
+
+```rust,no_run
+use lakeview::models::VideoMimeType;
+use lakeview::params::CreateUploadSession;
+
+async fn upload_that_can_continue(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> {
+    let size = std::fs::metadata("intro.mp4")?.len() as i64;
+    let body = CreateUploadSession::new("intro.mp4", size, VideoMimeType::VideoMp4);
+    let session = lakeview.uploads().create_session(&body).await?;
+    // Store session.id. After a failure, this same call goes on where the upload stopped.
+    let upload = lakeview.uploads().resume(&session.id, "intro.mp4").await?;
+    println!("{}", upload.video.id);
     Ok(())
 }
 ```
@@ -268,7 +282,7 @@ Inside the 5 minutes a captured delivery still passes, and Lakeview itself can d
 
 ### Everything else
 
-Folders, search, screenings, imports, stats, captions and cost previews work the same way. Each is a method of the client, and the [crate reference](https://docs.rs/lakeview) lists every call.
+Folders, search, screenings, imports, stats, captions and dry runs work the same way. Each is a method of the client, and the [crate reference](https://docs.rs/lakeview) lists every call.
 
 ## Good to know
 
@@ -284,7 +298,7 @@ async fn remove(lakeview: &lakeview::Client, video_id: &str) -> Result<(), lakev
 }
 ```
 
-A key is for one write, not for an upload in parts, which is several.
+A key is for one write, not for an upload in parts, which is several. A few writes are not protected by any key, such as making a test account: Lakeview reads none for them, yours included.
 
 ### Trace ids
 
