@@ -21,7 +21,7 @@ A constant, parameter, function or type that no caller reads is deleted, not kep
 
 ## Read what the server sent
 
-When the server sends a fact, the model reads that field instead of working it out again. A field the spec always sends is read as required; only a field the spec declares nullable is an `Option`.
+When the server sends a fact, the model reads that field instead of working it out again. A field the spec always sends is not an `Option`. If the server leaves it out, it reads as the type's empty value; the call does not fail.
 
 ## Every line reads once
 

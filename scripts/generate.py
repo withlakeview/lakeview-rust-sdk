@@ -265,7 +265,7 @@ class Gen:
             lines.append(f"            Self::{variant} => {json.dumps(value)},\n")
         lines.append("            Self::Unknown(value) => value,\n        }\n    }\n}\n\n")
         lines.append(f"impl std::fmt::Display for {name} {{\n    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {{\n        f.write_str(self.as_str())\n    }}\n}}\n\n")
-        lines.append(f"impl FromWire for {name} {{\n    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {{\n        Ok(match wire::text(v)? {{\n")
+        lines.append(f"impl FromWire for {name} {{\n    fn empty() -> Result<Self, WireError> {{\n        Ok(Self::Unknown(String::new()))\n    }}\n\n    fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {{\n        Ok(match wire::text(v)? {{\n")
         for variant, value in variants:
             lines.append(f"            {json.dumps(value)} => Self::{variant},\n")
         lines.append("            other => Self::Unknown(other.to_owned()),\n        })\n    }\n}\n\n")
@@ -293,7 +293,9 @@ class Gen:
             lines.append("        let _ = doc;\n        Ok(Self {\n")
             for f in fields:
                 key, wire_key = ident(f["key"]), json.dumps(f.get("wire", f["key"]))
-                if f["where"] == "related_many":
+                if f["where"] == "resource":
+                    expr = "wire::resource_id(o)?"
+                elif f["where"] == "related_many":
                     expr = f"wire::related_many(o, {wire_key}, doc)?"
                 elif f["where"] == "related_one":
                     expr = f"wire::related_one(o, {wire_key}, doc)?"

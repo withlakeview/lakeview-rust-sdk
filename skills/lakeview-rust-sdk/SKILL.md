@@ -31,6 +31,7 @@ fn make_client() -> Result<lakeview::Client, lakeview::Error> {
 - A `Client` is cheap to clone; clones share one connection pool. Each try allows 8 seconds for a GET answer, 30 seconds for writes and export reads, and 300 seconds for requests carrying a file.
 - By default, calls return `Result<_, lakeview::Error>`. Ids are `&str` in and `String` out.
 - Answers are in `lakeview::models`, request bodies and filters in `lakeview::params`. A params type starts from the required fields as the arguments of `new` and has one method per optional field; an unset field is left out, and a method taking an `Option` sends null for `None`, which clears the field.
+- When a successful answer leaves out a field the API always sends or sends it as null, read it as the type's empty value. For example, a Video's `search_listing` reads as `false` and its `status` as `VideoStatus::Unknown("")`. Optional fields read as `None`.
 - Enums with a closed set of values (`VideoStatus`, `OperationStatus`, ...) have an `Unknown(String)` variant for values added later; keep a catch-all arm.
 - Whatever lets its holder in is a `lakeview::Secret`: `{:?}` hides the value, `.expose()` returns it. That is a token, a stream key, a signing secret, and a link that carries one: a join link, a guest link, a watch link, a Folder share link, a playback address, and a test account's `claim_url` and `claude_mcp_add`. A presigned URL is a `lakeview::PresignedUrl`, which hides its query string the same way.
 - The SDK only sends calls. It does not poll, wait or download: read a status and loop yourself.
@@ -217,7 +218,8 @@ async fn show_title(lakeview: &lakeview::Client, video_id: &str) -> Result<(), E
 
 - `ApiError` fields: `kind`, `code` (as sent), `status`, `category: Option<ErrorCategory>`, `title`, `detail`, `remediation`, `retryable`, `retry_after_seconds`, `docs_url`, `trace_id`, `errors: Vec<ApiErrorEntry>`.
 - `ApiErrorKind` covers each API code (`ResourceNotFound`, `ValidationFailed`, `Unauthenticated`, `Forbidden`, `RateLimited`, `StorageQuotaExceeded`, `OverageBudgetExceeded`, ...) plus `Unknown`; `kind.as_str()` gives the code. `category` is the group the answer names.
-- Other variants: `Transport` (no answer), `Storage`, `ListPaging { retryable, .. }`, `MissingField`, `InvalidField`, `InvalidArgument` (bad input, nothing sent), `Io`.
+- Only missing required `data`, a resource's `id` or a list's paging fields give `Error::MissingField`. The SDK does not retry the call.
+- Other variants: `Transport` (no answer), `Storage`, `ListPaging { retryable, .. }`, `InvalidField`, `InvalidArgument` (bad input, nothing sent), `Io`.
 - Helpers: `error.is_retryable()`, `error.as_api()`, `error.trace_id()` (the id Lakeview gave the request, on an API error: quote it to support).
 
 ## Retries and idempotency

@@ -24,10 +24,6 @@ fn properties(schema: &Value) -> impl Iterator<Item = (&String, &Value)> {
     schema.get("properties").and_then(Value::as_object).into_iter().flatten()
 }
 
-fn required(schema: &Value) -> Vec<&str> {
-    schema.get("required").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect()
-}
-
 /// The schema without its null: the one other option of an `anyOf`, or the one other type.
 fn without_null(schema: &Value) -> Value {
     if let Some(options) = schema.get("anyOf").and_then(Value::as_array) {
@@ -41,12 +37,6 @@ fn without_null(schema: &Value) -> Value {
         }
         None => schema.clone(),
     }
-}
-
-fn nullable(schema: &Value) -> bool {
-    let in_types = schema.get("type").and_then(Value::as_array).is_some_and(|types| types.contains(&json!("null")));
-    let mut options = schema.get("anyOf").and_then(Value::as_array).into_iter().flatten();
-    in_types || options.any(|option| option.get("type") == Some(&json!("null")))
 }
 
 /// How a sample fills a string that has an example in the spec.
@@ -280,61 +270,13 @@ fn every_model_reads_a_sample_of_its_schema() {
 }
 
 #[test]
-fn a_required_field_left_out_or_null_is_a_missing_field_naming_it() {
+fn every_model_reads_an_empty_answer() {
     let spec = spec();
     let schemas = schemas(&spec);
-    let mut failures = Vec::new();
-    let mut checked = 0;
     for (name, _, decode) in MODELS {
-        let schema = &schemas[*name];
-        let whole = sample(schema, schemas, Fill::ByType);
-        // A resource's fields are its `id`, its attributes and its own meta; a plain object's are its properties.
-        let resource = is_resource(schema);
-        let (owner, inside) =
-            if resource { (attributes_of(schema, schemas), Some("attributes")) } else { (schema, None) };
-        let always_sent = |key: &&str| {
-            let property = &owner["properties"][*key];
-            !nullable(property) && (resource || !is_type_tag(key, property))
-        };
-        let mut fields: Vec<(&str, Option<&str>)> =
-            required(owner).into_iter().filter(always_sent).map(|key| (key, inside)).collect();
-        if resource {
-            fields.push(("id", None));
-            // The meta a resource carries itself, when the spec says it is always there.
-            let meta = &schema["properties"]["meta"];
-            if required(schema).contains(&"meta") {
-                let always = required(meta).into_iter().filter(|key| !nullable(&meta["properties"][*key]));
-                fields.extend(always.map(|key| (key, Some("meta"))));
-            }
-        }
-        for (key, inside) in fields {
-            for null in [false, true] {
-                let mut broken = whole.clone();
-                let holder = match inside {
-                    Some(inside) => &mut broken[inside],
-                    None => &mut broken,
-                };
-                let holder = holder.as_object_mut().expect("a sample is an object");
-                if null {
-                    holder.insert(key.to_owned(), Value::Null);
-                } else {
-                    holder.remove(key);
-                }
-                checked += 1;
-                let how = if null { "null" } else { "left out" };
-                match decode(&broken) {
-                    Err(error) if error.missing && error.field == key => {}
-                    Err(error) => {
-                        let (field, missing) = (error.field, error.missing);
-                        failures.push(format!("{name}: `{key}` {how} is reported as `{field}` (missing: {missing})"));
-                    }
-                    Ok(_) => failures.push(format!("{name}: `{key}` {how} is accepted")),
-                }
-            }
-        }
+        let answer = if is_resource(&schemas[*name]) { json!({"id": "x"}) } else { json!({}) };
+        assert!(decode(&answer).is_ok(), "{name} refused {answer}");
     }
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
-    assert!(checked > 0, "no required field was checked");
 }
 
 /// The spec's own examples have signed URLs in them; a model's `Debug` must not print
