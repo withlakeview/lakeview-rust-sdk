@@ -99,13 +99,34 @@ async fn upload_with_progress(lakeview: &lakeview::Client) -> Result<(), lakevie
 
 ### Continue an upload that failed
 
-An upload runs to its end or fails. To be able to go on after a failure, make the Upload Session yourself and keep its id; `resume` sends only the parts Lakeview does not have yet, so call it again with the same file.
+Call `send_with_session_id()` to keep the Upload Session id. Until the SDK reads the session, errors return `Err((error, None))`. Every later error returns `Err((error, Some(id)))`. This includes a successful finalization whose response the SDK could not read.
+
+Check `uploads().get(&id).await?` first. If the status is `completed`, read the session's `video_id`. If it is `uploading`, call `uploads().resume(&id, file).await` with the same file. It sends the missing parts and asks Lakeview to finalize even if no parts were missing.
+
+```rust,no_run
+async fn upload_that_can_continue(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> {
+    let file = "intro.mp4";
+    match lakeview.uploads().start(file, "video/mp4").send_with_session_id().await {
+        Ok(upload) => println!("{}", upload.video.id),
+        Err((error, session_id)) => {
+            if let Some(id) = session_id {
+                // Check lakeview.uploads().get(&id).await before resuming.
+                println!("Upload Session {id}");
+            }
+            return Err(error);
+        }
+    }
+    Ok(())
+}
+```
+
+You can also create the session yourself and keep its id before sending the file.
 
 ```rust,no_run
 use lakeview::models::VideoMimeType;
 use lakeview::params::CreateUploadSession;
 
-async fn upload_that_can_continue(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> {
+async fn upload_with_saved_session(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> {
     let size = std::fs::metadata("intro.mp4")?.len() as i64;
     let body = CreateUploadSession::new("intro.mp4", size, VideoMimeType::VideoMp4);
     let session = lakeview.uploads().create_session(&body).await?;
@@ -118,7 +139,7 @@ async fn upload_that_can_continue(lakeview: &lakeview::Client) -> Result<(), lak
 
 ### Handle an error
 
-Every call returns `Result<_, lakeview::Error>`, one enum. An error answer from the API is `Error::Api`, and its `kind` is the API's error code.
+Calls return `Result<_, lakeview::Error>` by default. An error answer from the API is `Error::Api`, and its `kind` is the API's error code.
 
 ```rust,no_run
 use lakeview::{ApiErrorKind, Error};
@@ -333,7 +354,7 @@ async fn rename_screening(lakeview: &lakeview::Client, screening_id: &str) -> Re
 |---|---|
 | `Client::builder(token).base_url(url).build()` | The API address, version included. Defaults to `https://withlakeview.com/api/v1`. |
 
-A `Client` is cheap to clone, and the clones share one connection pool. An API request may take 8 seconds for its answer, 30 seconds when it finalizes an upload or replaces a Video's Source, and 300 seconds when it carries a file.
+A `Client` is cheap to clone, and the clones share one connection pool. Each try allows 8 seconds for a GET answer and 30 seconds for a write. Both `exports().get()` and `exports().manifest_for_video()` also get 30 seconds. A request carrying a file has 300 seconds.
 
 ### Testing your app
 

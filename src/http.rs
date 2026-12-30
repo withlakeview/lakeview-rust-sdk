@@ -63,14 +63,13 @@ impl Sleeper for TokioSleeper {
     }
 }
 
-/// Seconds to connect to the API, and for its whole answer.
+/// Seconds to connect to the API, and for a typical GET answer.
 pub(crate) const API_TIME_LIMITS: (u64, u64) = (3, 8);
 /// For the whole answer to an API request that carries a file: the file has to travel,
 /// and Lakeview may check it before it answers.
 const API_FILE_TIME_LIMIT: Duration = Duration::from_secs(300);
-/// For the whole answer to a call that finishes an upload: Lakeview answers it when storage
-/// has put the parts together, which it waits up to 25 seconds for.
-const API_FINISH_TIME_LIMIT: Duration = Duration::from_secs(30);
+/// Lakeview can wait up to 25 seconds to join upload parts or list an export's files.
+const API_WRITE_OR_EXPORT_TIME_LIMIT: Duration = Duration::from_secs(30);
 /// Seconds to connect to storage, and for the whole upload of a part.
 pub(crate) const STORAGE_TIME_LIMITS: (u64, u64) = (10, 300);
 /// Two reqwest clients, because the API and part uploads have different time
@@ -230,11 +229,10 @@ impl ApiRequest {
 
     /// The time for the whole answer, when it is not the API's usual one.
     fn time_limit(&self) -> Option<Duration> {
-        let finishes_upload =
-            self.method == "POST" && (self.path.ends_with("/finalize") || self.path.ends_with("/replace-source"));
+        let export = self.path.ends_with("/export") || self.path.starts_with("/exports/");
         match self.body {
             Some(ApiBody::Multipart(_)) => Some(API_FILE_TIME_LIMIT),
-            _ if finishes_upload => Some(API_FINISH_TIME_LIMIT),
+            _ if self.method != "GET" || export => Some(API_WRITE_OR_EXPORT_TIME_LIMIT),
             _ => None,
         }
     }

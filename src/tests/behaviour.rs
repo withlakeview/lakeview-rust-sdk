@@ -4,14 +4,15 @@
 use super::conformance::{play, Played};
 use super::spec::sample_of;
 use super::{case, case_response, video_json, Answer, Fake, BASE_URL};
-use crate::generated::models::{ExportManifest, UploadSession};
+use crate::generated::models::{ExportManifest, ExportsManifestForVideoQueryTier, UploadSession};
 use crate::http::{
     jitter, ApiResponse, BoxFuture, HttpRequest, HttpResponse, NoAnswer, Target, Transport, API_TIME_LIMITS,
     STORAGE_TIME_LIMITS,
 };
 use crate::params::{
-    CreateImport, FinalizeAudioTrackUpload, FinalizeAudioTrackUploadPart, FinalizeUploadSession,
-    FinalizeUploadSessionPart, ReplaceVideoSource, ReplaceVideoSourcePart, RequestCaptionTranslation, UploadEventFile,
+    CreateExport, CreateImport, ExportsManifestForVideoQuery, FinalizeAudioTrackUpload, FinalizeAudioTrackUploadPart,
+    FinalizeUploadSession, FinalizeUploadSessionPart, ReplaceVideoSource, ReplaceVideoSourcePart,
+    RequestCaptionTranslation, UploadEventFile,
 };
 use crate::{ApiErrorKind, Client, Error, FilePart, PresignedUrl, Secret};
 use futures_util::StreamExt;
@@ -243,6 +244,35 @@ fn a_key_of_the_callers_own_that_cannot_be_sent_is_refused() {
 }
 
 #[tokio::test]
+async fn start_reports_the_session_id_only_after_creation() {
+    let file = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(file.path(), "0123456789").unwrap();
+    let fake = Fake::new(vec![
+        Answer::empty(403),
+        Answer::json(201, case_response("uploads/whole-file", 0)),
+        Answer::empty(403),
+        Answer::json(201, case_response("uploads/whole-file", 0)),
+        Answer::empty(200).header("ETag", "\"a\""),
+        Answer::empty(200).header("ETag", "\"b\""),
+        Answer::empty(200).header("ETag", "\"c\""),
+        Answer::empty(403),
+    ]);
+    let client = fake.client();
+    let start = || client.uploads().start(file.path(), "video/mp4");
+    let (error, id) = start().send_with_session_id().await.expect_err("creation failed");
+    assert!(matches!(error, Error::Api(_)));
+    assert_eq!(id, None);
+
+    let (error, id) = start().send_with_session_id().await.expect_err("storage refused the part");
+    assert!(matches!(error, Error::Storage { status: Some(403), .. }));
+    assert_eq!(id.as_deref(), Some("u-1"));
+
+    let (error, id) = start().send_with_session_id().await.expect_err("finalization failed");
+    assert!(matches!(error, Error::Api(_)));
+    assert_eq!(id.as_deref(), Some("u-1"));
+}
+
+#[tokio::test]
 async fn an_upload_takes_no_key_of_the_callers_own() {
     let fake = Fake::new(vec![]);
     let client = fake.client().with_idempotency_key("my-key").expect("the key can be sent");
@@ -296,6 +326,27 @@ async fn a_wait_the_server_asked_for_gets_a_random_extra_below_one_second() {
 }
 
 #[tokio::test]
+async fn long_server_waits_are_slept_in_full_up_to_300_seconds() {
+    let limited = Answer::json(429, error_json("rate_limited", "Try later.")).header("Retry-After", "45");
+    let unavailable = |seconds: u64| {
+        let mut error = error_json("service_unavailable", "Try later.");
+        error["errors"][0]["meta"] = json!({ "retryable": true, "retry_after_seconds": seconds });
+        Answer::json(503, error)
+    };
+
+    for (answer, seconds) in [(limited, 45), (unavailable(1000), 300), (unavailable(9_000_000_000), 300)] {
+        let fake = Fake::new(vec![answer, video_answer("vid-1")]);
+        fake.client().videos().get("vid-1").await.expect("the second try answers");
+        let slept: Duration = fake.sleeps().iter().sum();
+        let minimum = Duration::from_secs(seconds) + Duration::from_millis(250);
+        assert!(
+            slept >= minimum && slept < minimum + Duration::from_secs(1),
+            "expected {seconds}s plus backoff and jitter, slept {slept:?}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn a_wait_the_sdk_chose_itself_gets_no_random_extra() {
     let fake = Fake::new(vec![Answer::NoAnswer, Answer::text(502, ""), video_answer("vid-1")]);
     fake.client().videos().get("vid-1").await.expect("the third try answers");
@@ -334,7 +385,27 @@ impl Transport for SlowApi {
 }
 
 #[tokio::test]
-async fn only_a_call_that_finishes_an_upload_waits_for_a_slow_answer() {
+async fn writes_and_export_reads_have_thirty_seconds_per_try() {
+    let fake = Fake::new((0..6).map(|_| Answer::json(404, json!({}))).collect());
+    let client = fake.client();
+    client.videos().delete("vid-1").await.expect_err("missing Video");
+    client.exports().create(&CreateExport::new()).await.expect_err("export refused");
+    client.exports().get("exp-1").await.expect_err("missing Export");
+    client.exports().manifest_for_video("vid-1").await.expect_err("missing Video");
+
+    let query = ExportsManifestForVideoQuery::new().tiers(vec![ExportsManifestForVideoQueryTier::Assets]);
+    client.exports().manifest_for_video_with("vid-1", &query).await.expect_err("missing Video");
+    client.videos().get("vid-1").await.expect_err("missing Video");
+
+    let requests = fake.requests();
+    assert_eq!(requests[5].time_limit, None);
+    for sent in &requests[..5] {
+        assert_eq!(sent.time_limit, Some(Duration::from_secs(30)), "{}", sent.url);
+    }
+}
+
+#[tokio::test]
+async fn finishing_an_upload_allows_more_time_than_reading_a_video() {
     // Lakeview may take 25 seconds to finalize a large upload.
     let fake = Fake::new((0..6).map(|_| video_answer("vid-1")).collect());
     let slow = SlowApi { takes: Duration::from_secs(26), answers: fake.clone() };

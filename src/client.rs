@@ -32,12 +32,11 @@ const DEFAULT_BASE_URL: &str = "https://withlakeview.com/api/v1";
 ///
 /// # Time limits
 ///
-/// The client allows 3 seconds to connect to the API and 8 seconds for its answer,
-/// 30 seconds when the call finalizes an upload or replaces a Video's Source, or 300
-/// seconds when the request carries a file. Each try has this time. To give a whole call less, wrap it in
-/// `tokio::time::timeout`; Lakeview can take 25 seconds to finalize a large file, and
-/// may still finish the upload after you stop waiting.
-/// The upload of one part may take 300 seconds.
+/// Each try has 3 seconds to connect to the API. A GET has 8 seconds for its answer.
+/// Reading an export or a Video's export manifest and all writes have 30 seconds.
+/// Requests carrying a file and part uploads have 300 seconds each.
+/// To limit the whole call, wrap it in `tokio::time::timeout`. Lakeview may still
+/// finish a write after you stop waiting.
 #[derive(Clone)]
 pub struct Client {
     pub(crate) connection: Arc<Connection>,
