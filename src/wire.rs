@@ -180,10 +180,6 @@ impl FromWire for bool {
 }
 
 impl FromWire for Value {
-    fn empty() -> Result<Self, WireError> {
-        Ok(Self::default())
-    }
-
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(v.clone())
     }

@@ -269,6 +269,16 @@ fn every_model_reads_a_sample_of_its_schema() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+#[test]
+fn every_model_reads_an_empty_answer() {
+    let spec = spec();
+    let schemas = schemas(&spec);
+    for (name, _, decode) in MODELS {
+        let answer = if is_resource(&schemas[*name]) { json!({"id": "x"}) } else { json!({}) };
+        assert!(decode(&answer).is_ok(), "{name} refused {answer}");
+    }
+}
+
 /// The spec's own examples have signed URLs in them; a model's `Debug` must not print
 /// the signature.
 #[test]
