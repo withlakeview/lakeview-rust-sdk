@@ -853,7 +853,7 @@ impl ToWire for ExportManifestObjectKind {
     }
 }
 
-/// One of the values the API names for `export_manifest_skipped_reason`.
+/// Why Engine refused the files: the Video is archived, so its renditions are not exported (`video_archived`), has no processed version (`no_edition`) or is deleted (`video_deleted`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum ExportManifestSkippedReason {
@@ -1130,7 +1130,7 @@ impl ToWire for ExportOperationManifestObjectKind {
     }
 }
 
-/// One of the values the API names for `export_operation_manifest_skipped_reason`.
+/// Why Engine refused the files: the Video is archived, so its renditions are not exported (`video_archived`), has no processed version (`no_edition`) or is deleted (`video_deleted`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum ExportOperationManifestSkippedReason {
@@ -5985,11 +5985,11 @@ impl FromWire for ExportManifestObject {
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct ExportManifestSkipped {
-    /// `video_id`
+    /// The id of the Video.
     pub video_id: String,
-    /// `title`
+    /// The title of the Video.
     pub title: String,
-    /// `reason`
+    /// Why Engine refused the files: the Video is archived, so its renditions are not exported (`video_archived`), has no processed version (`no_edition`) or is deleted (`video_deleted`).
     pub reason: ExportManifestSkippedReason,
 }
 
@@ -6200,11 +6200,11 @@ impl FromWire for ExportOperationManifestObject {
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct ExportOperationManifestSkipped {
-    /// `video_id`
+    /// The id of the Video.
     pub video_id: String,
-    /// `title`
+    /// The title of the Video.
     pub title: String,
-    /// `reason`
+    /// Why Engine refused the files: the Video is archived, so its renditions are not exported (`video_archived`), has no processed version (`no_edition`) or is deleted (`video_deleted`).
     pub reason: ExportOperationManifestSkippedReason,
 }
 
