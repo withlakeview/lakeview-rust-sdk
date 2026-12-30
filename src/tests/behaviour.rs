@@ -296,6 +296,24 @@ async fn a_wait_the_server_asked_for_gets_a_random_extra_below_one_second() {
 }
 
 #[tokio::test]
+async fn long_retry_waits_are_capped_at_300_seconds_before_backoff_and_jitter() {
+    let limited = Answer::json(429, error_json("rate_limited", "Try later.")).header("Retry-After", "45");
+    let mut unavailable = error_json("service_unavailable", "Try later.");
+    unavailable["errors"][0]["meta"] = json!({ "retryable": true, "retry_after_seconds": 1000 });
+
+    for (answer, seconds) in [(limited, 45), (Answer::json(503, unavailable), 300)] {
+        let fake = Fake::new(vec![answer, video_answer("vid-1")]);
+        fake.client().videos().get("vid-1").await.expect("the second try answers");
+        let slept: Duration = fake.sleeps().iter().sum();
+        let minimum = Duration::from_secs(seconds) + Duration::from_millis(250);
+        assert!(
+            slept >= minimum && slept < minimum + Duration::from_secs(1),
+            "expected {seconds}s plus backoff and jitter, slept {slept:?}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn a_wait_the_sdk_chose_itself_gets_no_random_extra() {
     let fake = Fake::new(vec![Answer::NoAnswer, Answer::text(502, ""), video_answer("vid-1")]);
     fake.client().videos().get("vid-1").await.expect("the third try answers");
