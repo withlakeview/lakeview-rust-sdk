@@ -444,6 +444,39 @@ async fn a_resource_has_the_related_resources_its_answer_includes() {
     assert!(without.subfolders.is_empty() && without.videos.is_empty() && without.parent.is_none());
 }
 
+#[tokio::test]
+async fn a_listed_video_reads_its_search_markup_by_the_schema_org_keys() {
+    let mut video = video_json("vid-1");
+    video["attributes"]["search_listing"] = json!(true);
+    video["attributes"]["search_markup"] = json!({
+        "video_object": {
+            "@context": "https://schema.org",
+            "@type": "VideoObject",
+            "name": "Intro",
+            "thumbnailUrl": "https://cdn.example.test/poster.jpg",
+            "uploadDate": "2026-01-01T00:00:00Z",
+            "embedUrl": "https://example.test/embed/vid-1",
+            "contentUrl": "https://example.test/search/vid-1.m3u8",
+        },
+        "key_moments": [{ "name": "Start", "start_offset": 0, "end_offset": 30 }],
+    });
+    let fake = Fake::new(vec![Answer::json(200, json!({ "data": video }))]);
+
+    let video = fake.client().videos().get("vid-1").await.expect("the Video is read");
+    assert!(video.search_listing);
+    let markup = video.search_markup.expect("a listed Video has its markup");
+    let object = &markup.video_object;
+    assert_eq!((object.context.as_str(), object.r#type.as_str()), ("https://schema.org", "VideoObject"));
+    assert_eq!(object.content_url, "https://example.test/search/vid-1.m3u8");
+    assert!(object.description.is_none() && object.duration.is_none());
+    let moments: Vec<_> = markup
+        .key_moments
+        .iter()
+        .map(|moment| (moment.name.as_str(), moment.start_offset, moment.end_offset))
+        .collect();
+    assert_eq!(moments, [("Start", 0, 30)]);
+}
+
 // --- Webhooks ---------------------------------------------------------------
 
 fn signature(secret: &str, body: &[u8]) -> String {

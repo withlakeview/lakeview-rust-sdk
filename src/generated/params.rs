@@ -4927,6 +4927,11 @@ pub struct VideoMetadata {
     /// 422 that names the field. A value the Video already holds is accepted unchanged.
     /// Required when you send `field_schema_id`.
     pub custom_fields: Option<serde_json::Map<String, serde_json::Value>>,
+    /// Whether the Video gives its `search_markup`, so search engines can find it on the
+    /// pages that embed it. Only the owner or an admin may send it, and an API Token only
+    /// when the person who made it was the owner or an admin then; anyone else gets a 403.
+    /// Leave it out to keep the switch as it is.
+    pub search_listing: Option<bool>,
 }
 
 impl VideoMetadata {
@@ -4939,6 +4944,7 @@ impl VideoMetadata {
             orientation: None,
             field_schema_id: None,
             custom_fields: None,
+            search_listing: None,
         }
     }
 
@@ -4969,6 +4975,13 @@ impl VideoMetadata {
         self.custom_fields = Some(value);
         self
     }
+
+    /// Sets `search_listing`.
+    #[must_use]
+    pub fn search_listing(mut self, value: bool) -> Self {
+        self.search_listing = Some(value);
+        self
+    }
 }
 
 impl ToWire for VideoMetadata {
@@ -4987,6 +5000,9 @@ impl ToWire for VideoMetadata {
         }
         if let Some(value) = &self.custom_fields {
             o.insert("custom_fields".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.search_listing {
+            o.insert("search_listing".to_owned(), value.to_wire());
         }
         Value::Object(o)
     }
