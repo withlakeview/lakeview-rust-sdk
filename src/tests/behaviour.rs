@@ -4,14 +4,15 @@
 use super::conformance::{play, Played};
 use super::spec::sample_of;
 use super::{case, case_response, video_json, Answer, Fake, BASE_URL};
-use crate::generated::models::{ExportManifest, UploadSession};
+use crate::generated::models::{ExportManifest, ExportsManifestForVideoQueryTier, UploadSession};
 use crate::http::{
     jitter, ApiResponse, BoxFuture, HttpRequest, HttpResponse, NoAnswer, Target, Transport, API_TIME_LIMITS,
     STORAGE_TIME_LIMITS,
 };
 use crate::params::{
-    CreateImport, FinalizeAudioTrackUpload, FinalizeAudioTrackUploadPart, FinalizeUploadSession,
-    FinalizeUploadSessionPart, ReplaceVideoSource, ReplaceVideoSourcePart, RequestCaptionTranslation, UploadEventFile,
+    CreateExport, CreateImport, ExportsManifestForVideoQuery, FinalizeAudioTrackUpload, FinalizeAudioTrackUploadPart,
+    FinalizeUploadSession, FinalizeUploadSessionPart, ReplaceVideoSource, ReplaceVideoSourcePart,
+    RequestCaptionTranslation, UploadEventFile,
 };
 use crate::{ApiErrorKind, Client, Error, FilePart, PresignedUrl, Secret};
 use futures_util::StreamExt;
@@ -250,6 +251,11 @@ async fn start_reports_the_session_id_only_after_creation() {
         Answer::empty(403),
         Answer::json(201, case_response("uploads/whole-file", 0)),
         Answer::empty(403),
+        Answer::json(201, case_response("uploads/whole-file", 0)),
+        Answer::empty(200).header("ETag", "\"a\""),
+        Answer::empty(200).header("ETag", "\"b\""),
+        Answer::empty(200).header("ETag", "\"c\""),
+        Answer::empty(403),
     ]);
     let client = fake.client();
     let start = || client.uploads().start(file.path(), "video/mp4");
@@ -259,6 +265,10 @@ async fn start_reports_the_session_id_only_after_creation() {
 
     let (error, id) = start().send_with_session_id().await.expect_err("storage refused the part");
     assert!(matches!(error, Error::Storage { status: Some(403), .. }));
+    assert_eq!(id.as_deref(), Some("u-1"));
+
+    let (error, id) = start().send_with_session_id().await.expect_err("finalization failed");
+    assert!(matches!(error, Error::Api(_)));
     assert_eq!(id.as_deref(), Some("u-1"));
 }
 
@@ -316,12 +326,15 @@ async fn a_wait_the_server_asked_for_gets_a_random_extra_below_one_second() {
 }
 
 #[tokio::test]
-async fn long_retry_waits_are_capped_at_300_seconds_before_backoff_and_jitter() {
+async fn long_server_waits_are_slept_in_full_up_to_300_seconds() {
     let limited = Answer::json(429, error_json("rate_limited", "Try later.")).header("Retry-After", "45");
-    let mut unavailable = error_json("service_unavailable", "Try later.");
-    unavailable["errors"][0]["meta"] = json!({ "retryable": true, "retry_after_seconds": 1000 });
+    let unavailable = |seconds: u64| {
+        let mut error = error_json("service_unavailable", "Try later.");
+        error["errors"][0]["meta"] = json!({ "retryable": true, "retry_after_seconds": seconds });
+        Answer::json(503, error)
+    };
 
-    for (answer, seconds) in [(limited, 45), (Answer::json(503, unavailable), 300)] {
+    for (answer, seconds) in [(limited, 45), (unavailable(1000), 300), (unavailable(9_000_000_000), 300)] {
         let fake = Fake::new(vec![answer, video_answer("vid-1")]);
         fake.client().videos().get("vid-1").await.expect("the second try answers");
         let slept: Duration = fake.sleeps().iter().sum();
@@ -373,13 +386,20 @@ impl Transport for SlowApi {
 
 #[tokio::test]
 async fn writes_and_export_reads_have_thirty_seconds_per_try() {
-    let fake = Fake::new((0..3).map(|_| Answer::json(404, json!({}))).collect());
+    let fake = Fake::new((0..6).map(|_| Answer::json(404, json!({}))).collect());
     let client = fake.client();
     client.videos().delete("vid-1").await.expect_err("missing Video");
+    client.exports().create(&CreateExport::new()).await.expect_err("export refused");
     client.exports().get("exp-1").await.expect_err("missing Export");
     client.exports().manifest_for_video("vid-1").await.expect_err("missing Video");
 
-    for sent in fake.requests() {
+    let query = ExportsManifestForVideoQuery::new().tiers(vec![ExportsManifestForVideoQueryTier::Assets]);
+    client.exports().manifest_for_video_with("vid-1", &query).await.expect_err("missing Video");
+    client.videos().get("vid-1").await.expect_err("missing Video");
+
+    let requests = fake.requests();
+    assert_eq!(requests[5].time_limit, None);
+    for sent in &requests[..5] {
         assert_eq!(sent.time_limit, Some(Duration::from_secs(30)), "{}", sent.url);
     }
 }
