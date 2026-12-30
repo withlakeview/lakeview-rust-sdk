@@ -68,7 +68,8 @@ async fn upload(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> {
 
 - `Upload` options: `source_metadata(serde_json::Map)`, `folder_id(..)`, `on_progress(..)`.
 - `UploadResult` has `session_id` and `video`.
-- An upload runs to its end or fails; it has no pause. Use `uploads().start(path, content_type).send_with_session_id().await` to get `Err((error, Some(session_id)))` if sending parts or finalizing fails. You can also make the session first with `uploads().create_session(..)`, store its id, and send the file with `uploads().resume(session_id, path)`, which sends only the missing parts and can be called again.
+- An upload runs to its end or fails. Use `uploads().start(path, content_type).send_with_session_id().await` to get `Err((error, Some(id)))` for every error after the SDK reads the session. Lakeview may have finalized the upload even if the SDK could not read the response.
+- Check `uploads().get(&id).await?` first. For `completed`, read `video_id`. For `uploading`, use `uploads().resume(&id, path)` with the same file. It sends the missing parts and requests finalization even if no parts were missing. You can also create the session with `uploads().create_session(..)` and save its id before sending the file.
 - Other upload calls: `uploads().get(session_id)`, `uploads().cancel(session_id)`, `uploads().check_duplicate(content_hash)`.
 - The single steps, when you send the parts yourself: `uploads().create_session(&CreateUploadSession::new(file_name, file_size, VideoMimeType::VideoMp4))`, `uploads().resume_session(session_id)`, `uploads().finalize(session_id, &FinalizeUploadSession::new(parts))`. A session's `presigned_urls` say where each part goes.
 - From a URL instead: `imports().create_from_url(&CreateImport::new(Secret::new(url)))`, then poll `imports().get(id)` (its `video_ids` are the new videos); `imports().retry(id)` retries one that failed.

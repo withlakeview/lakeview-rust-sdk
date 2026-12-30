@@ -99,7 +99,9 @@ async fn upload_with_progress(lakeview: &lakeview::Client) -> Result<(), lakevie
 
 ### Continue an upload that failed
 
-Call `send_with_session_id()` on the upload to keep the session id if a part or finalization fails. It returns `Err((error, None))` if the session could not be opened. With the id, call `resume` with the same file to send only the missing parts.
+Call `send_with_session_id()` to keep the Upload Session id. Until the SDK reads the session, errors return `Err((error, None))`. Every later error returns `Err((error, Some(id)))`. This includes a successful finalization whose response the SDK could not read.
+
+Check `uploads().get(&id).await?` first. If the status is `completed`, read the session's `video_id`. If it is `uploading`, call `uploads().resume(&id, file).await` with the same file. It sends the missing parts and asks Lakeview to finalize even if no parts were missing.
 
 ```rust,no_run
 async fn upload_that_can_continue(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> {
@@ -108,7 +110,7 @@ async fn upload_that_can_continue(lakeview: &lakeview::Client) -> Result<(), lak
         Ok(upload) => println!("{}", upload.video.id),
         Err((error, session_id)) => {
             if let Some(id) = session_id {
-                // Keep the id for lakeview.uploads().resume(id, file).await.
+                // Check lakeview.uploads().get(&id).await before resuming.
                 println!("Upload Session {id}");
             }
             return Err(error);

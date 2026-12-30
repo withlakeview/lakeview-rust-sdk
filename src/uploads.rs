@@ -87,9 +87,13 @@ impl<'a> Upload<'a> {
         self
     }
 
-    /// Sends the file and returns the original error alongside the Upload Session id
-    /// on failure. The id is `None` if the session could not be opened.
-    /// Pass the id and the same file to [`Uploads::resume`] to send the missing parts.
+    /// Sends the file. Errors carry `None` until the SDK reads the Upload Session.
+    /// Every later error carries `Some(id)`, even if Lakeview finalized the upload
+    /// and the SDK could not read the response.
+    ///
+    /// Check [`Uploads::get`] first. For `completed`, read the session's `video_id`.
+    /// For `uploading`, call [`Uploads::resume`] with the same file. It requests
+    /// finalization even when there are no missing parts.
     pub async fn send_with_session_id(self) -> Result<UploadResult, (Error, Option<String>)> {
         let mut session_id = None;
         self.run(&mut session_id).await.map_err(|error| (error, session_id))
@@ -150,7 +154,7 @@ impl<'a> Uploads<'a> {
     /// ```
     ///
     /// The upload runs to its end or fails.
-    /// To get the session id if sending parts or finalizing fails, call
+    /// To keep the session id on errors after the SDK reads the session, call
     /// [`Upload::send_with_session_id`] before awaiting the upload.
     /// You can also create the Upload Session with [`create_session`](Self::create_session),
     /// keep its id, and send the file with [`resume`](Self::resume).
@@ -158,9 +162,8 @@ impl<'a> Uploads<'a> {
         self.upload(file, Session::New { content_type: content_type.into() })
     }
 
-    /// Sends a file to an Upload Session that exists: one made with `create_session`,
-    /// or one whose upload failed part-way. Only the parts the API does not have yet are
-    /// sent, so it can be called again after a failure, with the same file.
+    /// Sends the missing parts of the same file to an Upload Session in `uploading`
+    /// status. Check [`Uploads::get`] first if finalization may have succeeded.
     pub fn resume(&self, upload_session_id: impl Into<String>, file: impl AsRef<Path>) -> Upload<'a> {
         self.upload(file, Session::Existing { id: upload_session_id.into() })
     }
