@@ -4,9 +4,11 @@ All notable changes to this crate are listed here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+The next release needs the same version of Lakeview as 0.8.0.
+
 ### Added
 
-- `uploads().start(file, content_type).send_with_session_id().await` returns the session id alongside the error if sending parts or finalizing fails. Pass the id to `uploads().resume()` with the same file.
+- `uploads().start(file, content_type).send_with_session_id().await` returns the session id with every error after the SDK reads the session. Lakeview may already have finalized the upload. Check `uploads().get(&id)` before resuming.
 
 ### Changed
 
@@ -16,7 +18,9 @@ All notable changes to this crate are listed here. The format follows [Keep a Ch
 
 The four Lakeview SDKs now follow one set of rules, and what they did beyond the API is gone. Every change marked Breaking needs a change in code that used the old form.
 
-This version needs a Lakeview that sends a Video's `search_listing` and `search_markup`, and Lakeview does not send them yet. Until it does, every read and write that returns a Video, including `videos().get()` and `videos().update()`, fails with `Error::MissingField` for `search_listing`; a write may still have taken effect. Stay on 0.6.0 until then (0.7.0 also needs a field Lakeview does not send yet, see below).
+The deployed Lakeview omits `search_listing` and `search_markup` from Videos. Every read or write that returns a Video, including `videos().get()` and `videos().update()`, fails with `Error::MissingField` for `search_listing`. A write may still have taken effect.
+
+Every nonempty Video list fails. One Video with the missing field fails the whole page. When Lakeview creates a Video at finalization, `uploads().start()` and `uploads().resume()` fail while reading that Video. Stay on 0.6.0 until Lakeview sends the required fields.
 
 ### Added
 
@@ -42,7 +46,7 @@ This version needs a Lakeview that sends a Video's `search_listing` and `search_
 
 The videos an Export skipped, and the error kind for the Overage limit.
 
-This version needs a Lakeview that sends `skipped` in an Export Manifest, and Lakeview does not send it yet. Until it does, reading a finished Export fails with `Error::MissingField` for `skipped`. Stay on 0.6.0 for exports until then.
+The deployed Lakeview omits `skipped` from Export Manifests. `exports().manifest_for_video()` always fails with `Error::MissingField` for `skipped`. `exports().get()` fails with the same error once the Export finishes and returns its manifest. Stay on 0.6.0 for exports until Lakeview sends `skipped`.
 
 ### Added
 
