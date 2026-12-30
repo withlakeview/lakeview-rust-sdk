@@ -6,6 +6,10 @@ All notable changes to this crate are listed here. The format follows [Keep a Ch
 
 The four Lakeview SDKs now follow one set of rules, and what they did beyond the API is gone. Every change marked Breaking needs a change in code that used the old form.
 
+### Added
+
+- A Video has `search_listing`, the switch that lets search engines list it, and `search_markup`, the schema.org `VideoObject` and the key moments a page that embeds the Video prints, or `None` while the Video is not listed. `VideoMetadata`, the body of `videos().update()`, takes `search_listing`; only the owner or an admin may send it.
+
 ### Changed
 
 - Breaking: a dry run is the call's name and `_dry_run`, as in every Lakeview SDK. `preview_create_session` is `create_session_dry_run`, `preview_reprocess` is `reprocess_dry_run`, `preview_retry_failed` is `retry_failed_dry_run`, `preview_retranscribe` is `retranscribe_dry_run`, `preview_transcribe_anyway` is `transcribe_anyway_dry_run`, and `preview_request_caption_translations` is `request_caption_translations_dry_run`.

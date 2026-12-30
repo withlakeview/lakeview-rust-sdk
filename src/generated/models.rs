@@ -8677,6 +8677,20 @@ pub struct Video {
     /// If several jobs report the same stage, the newest one wins. Returns null when no
     /// jobs qualify and an empty object when the jobs have no stages.
     pub processing_stages: Option<std::collections::BTreeMap<String, String>>,
+    /// Whether the Video gives its `search_markup`, so search engines can find it on the
+    /// pages that embed it. Off until the owner or an admin turns it on.
+    pub search_listing: bool,
+    /// What a page that embeds the Video prints so a search engine can list it, or null
+    /// when `search_listing` is off, when the Video can't play, when it is the Replay of
+    /// an embed-only Event, and when it is deleted, taken down or archived.
+    /// `video_object` is a schema.org `VideoObject`: print it in the page as JSON-LD, with
+    /// each `\<` written as `\u003c`. Its `contentUrl` is the Video's Search file
+    /// address, which only Google's crawler can fetch. `key_moments` lists the Video's
+    /// Chapters in seconds, and is empty for a Video under 30 seconds, with no Chapters,
+    /// or with two Chapters that start at the same second. Add each key moment to the
+    /// `VideoObject` as a `Clip` in `hasPart`, with the address of your page and the time
+    /// in it.
+    pub search_markup: Option<VideoSearchMarkup>,
     /// When the Video was created.
     pub created_at: String,
     /// When the Video was last changed.
@@ -8727,6 +8741,8 @@ impl FromWire for Video {
             folder_id: wire::opt(a, "folder_id")?,
             processing_status: wire::opt(a, "processing_status")?,
             processing_stages: wire::opt(a, "processing_stages")?,
+            search_listing: wire::req(a, "search_listing")?,
+            search_markup: wire::opt(a, "search_markup")?,
             created_at: wire::req(a, "created_at")?,
             updated_at: wire::req(a, "updated_at")?,
             renditions: wire::related_many(o, "renditions", doc)?,
@@ -8735,6 +8751,99 @@ impl FromWire for Video {
             latest_processing_job: wire::related_one(o, "latest_processing_job", doc)?,
             folder: wire::related_one(o, "folder", doc)?,
             available_actions: wire::req(m, "available_actions")?,
+        })
+    }
+}
+
+/// What a page that embeds the Video prints so a search engine can list it, or null
+/// when `search_listing` is off, when the Video can't play, when it is the Replay of
+/// an embed-only Event, and when it is deleted, taken down or archived.
+/// `video_object` is a schema.org `VideoObject`: print it in the page as JSON-LD, with
+/// each `\<` written as `\u003c`. Its `contentUrl` is the Video's Search file
+/// address, which only Google's crawler can fetch. `key_moments` lists the Video's
+/// Chapters in seconds, and is empty for a Video under 30 seconds, with no Chapters,
+/// or with two Chapters that start at the same second. Add each key moment to the
+/// `VideoObject` as a `Clip` in `hasPart`, with the address of your page and the time
+/// in it.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideoSearchMarkup {
+    /// A schema.org `VideoObject` for the Video. Print it as JSON-LD, with each `\<` written as `\u003c`.
+    pub video_object: VideoSearchMarkupVideoObject,
+    /// The Video's Chapters as key moments, in the order they play. Empty for a Video under 30 seconds, with no Chapters, or with two Chapters that start at the same second.
+    pub key_moments: Vec<VideoSearchMarkupKeyMoment>,
+}
+
+impl FromWire for VideoSearchMarkup {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self { video_object: wire::req(o, "video_object")?, key_moments: wire::req(o, "key_moments")? })
+    }
+}
+
+/// Video search markup key moment.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideoSearchMarkupKeyMoment {
+    /// The Chapter's title.
+    pub name: String,
+    /// Where the key moment starts, in whole seconds from the start of the Video.
+    pub start_offset: i64,
+    /// Where the key moment ends: where the next one starts, or the end of the Video for the last one.
+    pub end_offset: i64,
+}
+
+impl FromWire for VideoSearchMarkupKeyMoment {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            name: wire::req(o, "name")?,
+            start_offset: wire::req(o, "start_offset")?,
+            end_offset: wire::req(o, "end_offset")?,
+        })
+    }
+}
+
+/// A schema.org `VideoObject` for the Video. Print it as JSON-LD, with each `\<` written as `\u003c`.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct VideoSearchMarkupVideoObject {
+    /// Always `https://schema.org`.
+    pub context: String,
+    /// Always `VideoObject`.
+    pub r#type: String,
+    /// The Video's title.
+    pub name: String,
+    /// The Video's description as plain text. Left out when the Video has none.
+    pub description: Option<String>,
+    /// The Video's poster. Unlike `thumbnail_url`, the address does not expire, so a search engine can keep it.
+    pub thumbnail_url: String,
+    /// When the Video was added, in ISO 8601 with a time zone.
+    pub upload_date: String,
+    /// The Video's length in ISO 8601, in whole seconds. Left out until the length is known.
+    pub duration: Option<String>,
+    /// The Video's embed address, the one the iframe loads.
+    pub embed_url: String,
+    /// The Video's Search file address, an HLS playlist that Google fetches to show previews and key moments. It never expires. Only Google's crawler can fetch it, and only while the Video is listed; a request that is not from Google gets a 403. What Google fetches counts toward your monthly delivery amount, never as a view.
+    pub content_url: String,
+}
+
+impl FromWire for VideoSearchMarkupVideoObject {
+    fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
+        let o = wire::object(v)?;
+        let _ = doc;
+        Ok(Self {
+            context: wire::req(o, "@context")?,
+            r#type: wire::req(o, "@type")?,
+            name: wire::req(o, "name")?,
+            description: wire::opt(o, "description")?,
+            thumbnail_url: wire::req(o, "thumbnailUrl")?,
+            upload_date: wire::req(o, "uploadDate")?,
+            duration: wire::opt(o, "duration")?,
+            embed_url: wire::req(o, "embedUrl")?,
+            content_url: wire::req(o, "contentUrl")?,
         })
     }
 }
@@ -9581,6 +9690,8 @@ pub(crate) const MODELS: &[ModelRow] = &[
             "folder_id",
             "processing_status",
             "processing_stages",
+            "search_listing",
+            "search_markup",
             "created_at",
             "updated_at",
             "relationships.renditions",
