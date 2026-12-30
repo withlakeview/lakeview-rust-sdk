@@ -27,8 +27,9 @@ pub enum Error {
     #[error(transparent)]
     Api(Box<ApiError>),
 
-    /// A successful answer left out, or sent as null, a field the API always sends.
-    #[error("the API's answer (HTTP {status}) has no `{field}`, a field it always sends")]
+    /// A successful answer lacks required `data`, a resource's `id` or a list's paging field.
+    /// The SDK does not retry the call.
+    #[error("the API's answer (HTTP {status}) has no `{field}`")]
     #[non_exhaustive]
     MissingField {
         /// The field's name, without its parents.

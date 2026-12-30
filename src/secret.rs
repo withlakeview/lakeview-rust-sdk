@@ -42,6 +42,10 @@ impl From<&str> for Secret {
 }
 
 impl FromWire for Secret {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self(String::new()))
+    }
+
     fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
         String::from_wire(v, doc).map(Self)
     }
@@ -93,6 +97,10 @@ impl fmt::Display for PresignedUrl {
 }
 
 impl FromWire for PresignedUrl {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         wire::text(v).map(|url| Self(url.to_owned()))
     }

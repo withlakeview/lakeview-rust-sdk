@@ -999,6 +999,46 @@ async fn a_real_upload_sends_storage_nothing_of_the_api() {
     assert_eq!(etags, ["\"etag-of-1\"", "\"etag-of-2\"", "\"etag-of-3\""]);
 }
 
+#[tokio::test]
+async fn updating_a_video_returns_it_even_when_the_answer_leaves_out_fields() {
+    let fake = Fake::new(vec![Answer::json(
+        200,
+        json!({ "data": {
+            "id": "vid-1", "type": "videos", "attributes": { "title": "Launch" }
+        }}),
+    )]);
+    let changes = crate::params::VideoMetadata::new("Launch", vec![]);
+    let video = fake.client().videos().update("vid-1", &changes).await.expect("the write succeeded");
+    assert_eq!(video.id, "vid-1");
+    assert_eq!(video.title, "Launch");
+    assert!(!video.search_listing);
+    assert_eq!(video.status, crate::models::VideoStatus::Unknown(String::new()));
+    assert!(video.available_actions.is_empty());
+}
+
+#[tokio::test]
+async fn a_manifest_without_skipped_has_no_skipped_videos() {
+    let fake = Fake::new(vec![Answer::json(
+        200,
+        json!({ "data": {
+            "id": "vid-1", "type": "export-manifests", "attributes": { "counts": null }
+        }}),
+    )]);
+    let manifest = fake.client().exports().manifest_for_video("vid-1").await.expect("the manifest can be read");
+    assert_eq!(manifest.id, "vid-1");
+    assert!(manifest.skipped.is_empty());
+    assert_eq!(manifest.counts.videos, 0);
+}
+
+#[tokio::test]
+async fn a_video_answer_needs_data_and_an_id() {
+    for (field, body) in [("data", json!({})), ("id", json!({ "data": { "type": "videos" } }))] {
+        let fake = Fake::new(vec![Answer::json(200, body)]);
+        let error = fake.client().videos().get("vid-1").await.expect_err("the answer is incomplete");
+        assert!(matches!(&error, Error::MissingField { field: name, status: 200, .. } if name == field), "{error:?}");
+    }
+}
+
 #[test]
 fn a_resource_reads_the_meta_it_carries_itself() {
     use crate::generated::models::{Folder, Video};
@@ -1008,11 +1048,6 @@ fn a_resource_reads_the_meta_it_carries_itself() {
     video["meta"] = json!({ "available_actions": ["show_video", "archive_video"] });
     let read = Video::from_wire(&video, &Doc::none()).expect("the Video is whole");
     assert_eq!(read.available_actions, ["show_video", "archive_video"]);
-
-    // The API always sends a Video's actions.
-    video.as_object_mut().expect("a resource").remove("meta");
-    let error = Video::from_wire(&video, &Doc::none()).expect_err("the Video has no actions");
-    assert!(format!("{error:?}").contains("available_actions"), "{error:?}");
 
     let mut folder = json!({ "id": "9", "type": "folders", "attributes": {
         "team_id": "42", "created_by": null, "name": "Webinars", "parent_id": null,

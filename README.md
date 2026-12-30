@@ -336,7 +336,11 @@ async fn show_trace_id(lakeview: &lakeview::Client, video_id: &str) -> Result<()
 
 ### Optional and null fields
 
-In an answer, a field the API has no value for is `None`. A request starts from the fields the API requires and has one method for each of the others: a field you do not set stays as it is, and passing `None` clears a field that can be cleared.
+In an answer, an optional field that is absent or null reads as `None`. If an older Lakeview leaves out a field the API always sends or sends it as null, the field reads as its type's empty value. For example, a Video's `search_listing` reads as `false`, its `status` as `VideoStatus::Unknown("")` and an Export Manifest's `skipped` as an empty list. The same rule applies inside nested objects and in `meta`.
+
+Only missing required `data`, a resource's `id` or a list's paging fields give `Error::MissingField`. The SDK does not retry the call.
+
+A request starts from the fields the API requires and has one method for each of the others: a field you do not set stays as it is, and passing `None` clears a field that can be cleared.
 
 ```rust,no_run
 use lakeview::params::UpdateScreening;

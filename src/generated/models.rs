@@ -33,6 +33,10 @@ impl std::fmt::Display for AssetOrigin {
 }
 
 impl FromWire for AssetOrigin {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "auto" => Self::Auto,
@@ -82,6 +86,10 @@ impl std::fmt::Display for AssetStatus {
 }
 
 impl FromWire for AssetStatus {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "pending" => Self::Pending,
@@ -170,6 +178,10 @@ impl std::fmt::Display for AssetType {
 }
 
 impl FromWire for AssetType {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "poster" => Self::Poster,
@@ -235,6 +247,10 @@ impl std::fmt::Display for AudioTrackMimeType {
 }
 
 impl FromWire for AudioTrackMimeType {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "audio/aac" => Self::AudioAac,
@@ -288,6 +304,10 @@ impl std::fmt::Display for BroadcastSource {
 }
 
 impl FromWire for BroadcastSource {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "meeting" => Self::Meeting,
@@ -380,6 +400,10 @@ impl std::fmt::Display for CapabilityActionAbility {
 }
 
 impl FromWire for CapabilityActionAbility {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "videos:read" => Self::VideosRead,
@@ -449,6 +473,10 @@ impl std::fmt::Display for CapabilityActionFeature {
 }
 
 impl FromWire for CapabilityActionFeature {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "semantic_search" => Self::SemanticSearch,
@@ -500,6 +528,10 @@ impl std::fmt::Display for CaptionTranslationStatus {
 }
 
 impl FromWire for CaptionTranslationStatus {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "queued" => Self::Queued,
@@ -549,6 +581,10 @@ impl std::fmt::Display for CostEstimateVerdict {
 }
 
 impl FromWire for CostEstimateVerdict {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "allowed" => Self::Allowed,
@@ -595,6 +631,10 @@ impl std::fmt::Display for CreateExportTier {
 }
 
 impl FromWire for CreateExportTier {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "renditions" => Self::Renditions,
@@ -644,6 +684,10 @@ impl std::fmt::Display for CreatedFolderShareLinkStatus {
 }
 
 impl FromWire for CreatedFolderShareLinkStatus {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "active" => Self::Active,
@@ -694,6 +738,10 @@ impl std::fmt::Display for CreatedWatchLinkStatus {
 }
 
 impl FromWire for CreatedWatchLinkStatus {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "active" => Self::Active,
@@ -740,6 +788,10 @@ impl std::fmt::Display for ExportManifestExportScope {
 }
 
 impl FromWire for ExportManifestExportScope {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "video" => Self::Video,
@@ -785,6 +837,10 @@ impl std::fmt::Display for ExportManifestExportTier {
 }
 
 impl FromWire for ExportManifestExportTier {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "renditions" => Self::Renditions,
@@ -836,6 +892,10 @@ impl std::fmt::Display for ExportManifestObjectKind {
 }
 
 impl FromWire for ExportManifestObjectKind {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "source" => Self::Source,
@@ -886,6 +946,10 @@ impl std::fmt::Display for ExportManifestSkippedReason {
 }
 
 impl FromWire for ExportManifestSkippedReason {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "video_archived" => Self::VideoArchived,
@@ -930,6 +994,10 @@ impl std::fmt::Display for ExportOperationErrorClass {
 }
 
 impl FromWire for ExportOperationErrorClass {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "rejected" => Self::Rejected,
@@ -973,6 +1041,10 @@ impl std::fmt::Display for ExportOperationErrorReason {
 }
 
 impl FromWire for ExportOperationErrorReason {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "too_many_objects" => Self::TooManyObjects,
@@ -1017,6 +1089,10 @@ impl std::fmt::Display for ExportOperationManifestExportScope {
 }
 
 impl FromWire for ExportOperationManifestExportScope {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "video" => Self::Video,
@@ -1062,6 +1138,10 @@ impl std::fmt::Display for ExportOperationManifestExportTier {
 }
 
 impl FromWire for ExportOperationManifestExportTier {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "renditions" => Self::Renditions,
@@ -1113,6 +1193,10 @@ impl std::fmt::Display for ExportOperationManifestObjectKind {
 }
 
 impl FromWire for ExportOperationManifestObjectKind {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "source" => Self::Source,
@@ -1163,6 +1247,10 @@ impl std::fmt::Display for ExportOperationManifestSkippedReason {
 }
 
 impl FromWire for ExportOperationManifestSkippedReason {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "video_archived" => Self::VideoArchived,
@@ -1218,6 +1306,10 @@ impl std::fmt::Display for ExportOperationStatus {
 }
 
 impl FromWire for ExportOperationStatus {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "queued" => Self::Queued,
@@ -1266,6 +1358,10 @@ impl std::fmt::Display for ExportsManifestForVideoQueryTier {
 }
 
 impl FromWire for ExportsManifestForVideoQueryTier {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "renditions" => Self::Renditions,
@@ -1315,6 +1411,10 @@ impl std::fmt::Display for FolderShareLinkStatus {
 }
 
 impl FromWire for FolderShareLinkStatus {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "active" => Self::Active,
@@ -1358,6 +1458,10 @@ impl std::fmt::Display for FoldersCreateQueryInclude {
 }
 
 impl FromWire for FoldersCreateQueryInclude {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "parent" => Self::Parent,
@@ -1405,6 +1509,10 @@ impl std::fmt::Display for FoldersGetQueryInclude {
 }
 
 impl FromWire for FoldersGetQueryInclude {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "parent" => Self::Parent,
@@ -1448,6 +1556,10 @@ impl std::fmt::Display for FoldersListQueryInclude {
 }
 
 impl FromWire for FoldersListQueryInclude {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "parent" => Self::Parent,
@@ -1489,6 +1601,10 @@ impl std::fmt::Display for FoldersMoveQueryInclude {
 }
 
 impl FromWire for FoldersMoveQueryInclude {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "parent" => Self::Parent,
@@ -1530,6 +1646,10 @@ impl std::fmt::Display for FoldersUpdateQueryInclude {
 }
 
 impl FromWire for FoldersUpdateQueryInclude {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "parent" => Self::Parent,
@@ -1578,6 +1698,10 @@ impl std::fmt::Display for HlsLinkStatus {
 }
 
 impl FromWire for HlsLinkStatus {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "active" => Self::Active,
@@ -1633,6 +1757,10 @@ impl std::fmt::Display for ImportOperationStatus {
 }
 
 impl FromWire for ImportOperationStatus {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "queued" => Self::Queued,
@@ -1689,6 +1817,10 @@ impl std::fmt::Display for LiveEventSource {
 }
 
 impl FromWire for LiveEventSource {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "encoder" => Self::Encoder,
@@ -1761,6 +1893,10 @@ impl std::fmt::Display for LiveEventState {
 }
 
 impl FromWire for LiveEventState {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "scheduled" => Self::Scheduled,
@@ -1834,6 +1970,10 @@ impl std::fmt::Display for LiveEventsListQueryState {
 }
 
 impl FromWire for LiveEventsListQueryState {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "scheduled" => Self::Scheduled,
@@ -1887,6 +2027,10 @@ impl std::fmt::Display for LiveStreamCredentialFeederKind {
 }
 
 impl FromWire for LiveStreamCredentialFeederKind {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "encoder" => Self::Encoder,
@@ -1945,6 +2089,10 @@ impl std::fmt::Display for LiveStreamCredentialStatus {
 }
 
 impl FromWire for LiveStreamCredentialStatus {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "scheduled" => Self::Scheduled,
@@ -1994,6 +2142,10 @@ impl std::fmt::Display for LiveStreamFeederKind {
 }
 
 impl FromWire for LiveStreamFeederKind {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "encoder" => Self::Encoder,
@@ -2039,6 +2191,10 @@ impl std::fmt::Display for LiveStreamLatencyTier {
 }
 
 impl FromWire for LiveStreamLatencyTier {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "normal" => Self::Normal,
@@ -2084,6 +2240,10 @@ impl std::fmt::Display for LiveStreamReserveSource {
 }
 
 impl FromWire for LiveStreamReserveSource {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "encoder" => Self::Encoder,
@@ -2142,6 +2302,10 @@ impl std::fmt::Display for LiveStreamStatus {
 }
 
 impl FromWire for LiveStreamStatus {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "scheduled" => Self::Scheduled,
@@ -2190,6 +2354,10 @@ impl std::fmt::Display for MakerType {
 }
 
 impl FromWire for MakerType {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "user" => Self::User,
@@ -2235,6 +2403,10 @@ impl std::fmt::Display for MeetingBridgeLayout {
 }
 
 impl FromWire for MeetingBridgeLayout {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "speaker" => Self::Speaker,
@@ -2283,6 +2455,10 @@ impl std::fmt::Display for MeetingBridgeScreenShare {
 }
 
 impl FromWire for MeetingBridgeScreenShare {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "overlap" => Self::Overlap,
@@ -2329,6 +2505,10 @@ impl std::fmt::Display for MeetingLayout {
 }
 
 impl FromWire for MeetingLayout {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "speaker" => Self::Speaker,
@@ -2374,6 +2554,10 @@ impl std::fmt::Display for MeetingStart {
 }
 
 impl FromWire for MeetingStart {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "now" => Self::Now,
@@ -2422,6 +2606,10 @@ impl std::fmt::Display for OperationCostVerdict {
 }
 
 impl FromWire for OperationCostVerdict {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "allowed" => Self::Allowed,
@@ -2477,6 +2665,10 @@ impl std::fmt::Display for OperationStatus {
 }
 
 impl FromWire for OperationStatus {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "queued" => Self::Queued,
@@ -2528,6 +2720,10 @@ impl std::fmt::Display for OperationStatusReason {
 }
 
 impl FromWire for OperationStatusReason {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "awaiting_capacity" => Self::AwaitingCapacity,
@@ -2571,6 +2767,10 @@ impl std::fmt::Display for OperationsCancelQueryInclude {
 }
 
 impl FromWire for OperationsCancelQueryInclude {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "subject" => Self::Subject,
@@ -2612,6 +2812,10 @@ impl std::fmt::Display for OperationsGetQueryInclude {
 }
 
 impl FromWire for OperationsGetQueryInclude {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "subject" => Self::Subject,
@@ -2661,6 +2865,10 @@ impl std::fmt::Display for ProcessingJobKind {
 }
 
 impl FromWire for ProcessingJobKind {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "media.transcode_hls" => Self::MediaTranscodeHls,
@@ -2724,6 +2932,10 @@ impl std::fmt::Display for ProcessingJobStatus {
 }
 
 impl FromWire for ProcessingJobStatus {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "queued" => Self::Queued,
@@ -2774,6 +2986,10 @@ impl std::fmt::Display for RenditionKind {
 }
 
 impl FromWire for RenditionKind {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "video" => Self::Video,
@@ -2823,6 +3039,10 @@ impl std::fmt::Display for RenditionStatus {
 }
 
 impl FromWire for RenditionStatus {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "pending" => Self::Pending,
@@ -2875,6 +3095,10 @@ impl std::fmt::Display for RestreamDestinationDelivery {
 }
 
 impl FromWire for RestreamDestinationDelivery {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "applied" => Self::Applied,
@@ -2925,6 +3149,10 @@ impl std::fmt::Display for RestreamDestinationDeliveryRefusal {
 }
 
 impl FromWire for RestreamDestinationDeliveryRefusal {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "stale" => Self::Stale,
@@ -2976,6 +3204,10 @@ impl std::fmt::Display for RestreamDestinationPlatform {
 }
 
 impl FromWire for RestreamDestinationPlatform {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "linkedin" => Self::Linkedin,
@@ -3030,6 +3262,10 @@ impl std::fmt::Display for RestreamDestinationState {
 }
 
 impl FromWire for RestreamDestinationState {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "idle" => Self::Idle,
@@ -3082,6 +3318,10 @@ impl std::fmt::Display for RestreamPlatform {
 }
 
 impl FromWire for RestreamPlatform {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "linkedin" => Self::Linkedin,
@@ -3294,6 +3534,10 @@ impl std::fmt::Display for RetranscribeLanguage {
 }
 
 impl FromWire for RetranscribeLanguage {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "af" => Self::Af,
@@ -3397,6 +3641,10 @@ impl std::fmt::Display for ScreenShareLayout {
 }
 
 impl FromWire for ScreenShareLayout {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "overlap" => Self::Overlap,
@@ -3451,6 +3699,10 @@ impl std::fmt::Display for ScreeningStatus {
 }
 
 impl FromWire for ScreeningStatus {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "scheduled" => Self::Scheduled,
@@ -3500,6 +3752,10 @@ impl std::fmt::Display for SearchIndexStatus {
 }
 
 impl FromWire for SearchIndexStatus {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "available" => Self::Available,
@@ -3556,6 +3812,10 @@ impl std::fmt::Display for TeamOverageBudgetState {
 }
 
 impl FromWire for TeamOverageBudgetState {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "off" => Self::Off,
@@ -3615,6 +3875,10 @@ impl std::fmt::Display for TeamUsageBudgetState {
 }
 
 impl FromWire for TeamUsageBudgetState {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "off" => Self::Off,
@@ -3669,6 +3933,10 @@ impl std::fmt::Display for TranscriptFormat {
 }
 
 impl FromWire for TranscriptFormat {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "txt" => Self::Txt,
@@ -3721,6 +3989,10 @@ impl std::fmt::Display for UpdateLiveEventRegistrationMode {
 }
 
 impl FromWire for UpdateLiveEventRegistrationMode {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "open" => Self::Open,
@@ -3768,6 +4040,10 @@ impl std::fmt::Display for UploadSessionPurpose {
 }
 
 impl FromWire for UploadSessionPurpose {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "video" => Self::Video,
@@ -3823,6 +4099,10 @@ impl std::fmt::Display for UploadSessionStatus {
 }
 
 impl FromWire for UploadSessionStatus {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "uploading" => Self::Uploading,
@@ -3880,6 +4160,10 @@ impl std::fmt::Display for UploadsFinalizeQueryInclude {
 }
 
 impl FromWire for UploadsFinalizeQueryInclude {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "renditions" => Self::Renditions,
@@ -3937,6 +4221,10 @@ impl std::fmt::Display for VideoMimeType {
 }
 
 impl FromWire for VideoMimeType {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "video/mp4" => Self::VideoMp4,
@@ -3988,6 +4276,10 @@ impl std::fmt::Display for VideoOrientation {
 }
 
 impl FromWire for VideoOrientation {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "landscape" => Self::Landscape,
@@ -4038,6 +4330,10 @@ impl std::fmt::Display for VideoOrigin {
 }
 
 impl FromWire for VideoOrigin {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "uploaded" => Self::Uploaded,
@@ -4106,6 +4402,10 @@ impl std::fmt::Display for VideoStatus {
 }
 
 impl FromWire for VideoStatus {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "pending" => Self::Pending,
@@ -4166,6 +4466,10 @@ impl std::fmt::Display for VideosArchiveQueryInclude {
 }
 
 impl FromWire for VideosArchiveQueryInclude {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "renditions" => Self::Renditions,
@@ -4223,6 +4527,10 @@ impl std::fmt::Display for VideosCreateQueryInclude {
 }
 
 impl FromWire for VideosCreateQueryInclude {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "renditions" => Self::Renditions,
@@ -4280,6 +4588,10 @@ impl std::fmt::Display for VideosGetQueryInclude {
 }
 
 impl FromWire for VideosGetQueryInclude {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "renditions" => Self::Renditions,
@@ -4337,6 +4649,10 @@ impl std::fmt::Display for VideosListQueryInclude {
 }
 
 impl FromWire for VideosListQueryInclude {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "renditions" => Self::Renditions,
@@ -4388,6 +4704,10 @@ impl std::fmt::Display for VideosListQueryOrigin {
 }
 
 impl FromWire for VideosListQueryOrigin {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "uploaded" => Self::Uploaded,
@@ -4431,6 +4751,10 @@ impl std::fmt::Display for VideosListQueryStatus {
 }
 
 impl FromWire for VideosListQueryStatus {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "ready" => Self::Ready,
@@ -4484,6 +4808,10 @@ impl std::fmt::Display for VideosMoveToFolderQueryInclude {
 }
 
 impl FromWire for VideosMoveToFolderQueryInclude {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "renditions" => Self::Renditions,
@@ -4529,6 +4857,10 @@ impl std::fmt::Display for VideosReplaceSourceQueryInclude {
 }
 
 impl FromWire for VideosReplaceSourceQueryInclude {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "subject" => Self::Subject,
@@ -4570,6 +4902,10 @@ impl std::fmt::Display for VideosReprocessQueryInclude {
 }
 
 impl FromWire for VideosReprocessQueryInclude {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "subject" => Self::Subject,
@@ -4623,6 +4959,10 @@ impl std::fmt::Display for VideosRetranscribeQueryInclude {
 }
 
 impl FromWire for VideosRetranscribeQueryInclude {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "renditions" => Self::Renditions,
@@ -4668,6 +5008,10 @@ impl std::fmt::Display for VideosRetryFailedQueryInclude {
 }
 
 impl FromWire for VideosRetryFailedQueryInclude {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "subject" => Self::Subject,
@@ -4721,6 +5065,10 @@ impl std::fmt::Display for VideosTranscribeAnywayQueryInclude {
 }
 
 impl FromWire for VideosTranscribeAnywayQueryInclude {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "renditions" => Self::Renditions,
@@ -4778,6 +5126,10 @@ impl std::fmt::Display for VideosUpdateQueryInclude {
 }
 
 impl FromWire for VideosUpdateQueryInclude {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "renditions" => Self::Renditions,
@@ -4835,6 +5187,10 @@ impl std::fmt::Display for WatchLinkExpiry {
 }
 
 impl FromWire for WatchLinkExpiry {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "1h" => Self::V1h,
@@ -4887,6 +5243,10 @@ impl std::fmt::Display for WatchLinkStatus {
 }
 
 impl FromWire for WatchLinkStatus {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "active" => Self::Active,
@@ -4935,6 +5295,10 @@ impl std::fmt::Display for WebhookEndpointStatus {
 }
 
 impl FromWire for WebhookEndpointStatus {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "active" => Self::Active,
@@ -5118,6 +5482,10 @@ impl std::fmt::Display for WebhookSubscription {
 }
 
 impl FromWire for WebhookSubscription {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::Unknown(String::new()))
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "*" => Self::V,
@@ -5221,7 +5589,7 @@ impl FromWire for AddedLiveEventRegistration {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             live_event_id: wire::req(a, "live_event_id")?,
             first_name: wire::opt(a, "first_name")?,
             last_name: wire::opt(a, "last_name")?,
@@ -5258,7 +5626,7 @@ impl FromWire for ApiToken {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             name: wire::req(a, "name")?,
             abilities: wire::req(a, "abilities")?,
             last_used_at: wire::opt(a, "last_used_at")?,
@@ -5295,7 +5663,7 @@ impl FromWire for Asset {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             r#type: wire::req(a, "type")?,
             language: wire::opt(a, "language")?,
             ordinal: wire::opt(a, "ordinal")?,
@@ -5333,7 +5701,7 @@ impl FromWire for AudioTrack {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             key: wire::req(a, "key")?,
             label: wire::opt(a, "label")?,
             language: wire::opt(a, "language")?,
@@ -5363,7 +5731,7 @@ impl FromWire for Capability {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             actions: wire::req(a, "actions")?,
             plan: wire::req(a, "plan")?,
             test_account: wire::opt(a, "test_account")?,
@@ -5509,7 +5877,7 @@ impl FromWire for CaptionTranslation {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             language: wire::req(a, "language")?,
             status: wire::req(a, "status")?,
             detail: wire::opt(a, "detail")?,
@@ -5532,7 +5900,7 @@ impl FromWire for Chapters {
         let o = wire::object(v)?;
         let a = wire::attributes(o);
         let _ = doc;
-        Ok(Self { id: wire::req(o, "id")?, chapters: wire::req(a, "chapters")? })
+        Ok(Self { id: wire::resource_id(o)?, chapters: wire::req(a, "chapters")? })
     }
 }
 
@@ -5589,7 +5957,7 @@ impl FromWire for CostEstimate {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             meters: wire::req(a, "meters")?,
             would_incur_overage: wire::req(a, "would_incur_overage")?,
             would_cross_budget: wire::req(a, "would_cross_budget")?,
@@ -5664,7 +6032,7 @@ impl FromWire for CreatedFolderShareLink {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             team_id: wire::req(a, "team_id")?,
             created_by: wire::opt(a, "created_by")?,
             label: wire::opt(a, "label")?,
@@ -5720,7 +6088,7 @@ impl FromWire for CreatedWatchLink {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             team_id: wire::req(a, "team_id")?,
             created_by: wire::opt(a, "created_by")?,
             label: wire::opt(a, "label")?,
@@ -5772,7 +6140,7 @@ impl FromWire for DailyRow {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             video_id: wire::req(a, "video_id")?,
             date: wire::req(a, "date")?,
             plays: wire::req(a, "plays")?,
@@ -5806,7 +6174,7 @@ impl FromWire for DuplicateContent {
         let o = wire::object(v)?;
         let a = wire::attributes(o);
         let _ = doc;
-        Ok(Self { id: wire::req(o, "id")?, duplicate: wire::req(a, "duplicate")?, video: wire::opt(a, "video")? })
+        Ok(Self { id: wire::resource_id(o)?, duplicate: wire::req(a, "duplicate")?, video: wire::opt(a, "video")? })
     }
 }
 
@@ -5860,7 +6228,7 @@ impl FromWire for EventFile {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             live_event_id: wire::req(a, "live_event_id")?,
             name: wire::req(a, "name")?,
             size_bytes: wire::req(a, "size_bytes")?,
@@ -5896,7 +6264,7 @@ impl FromWire for ExportManifest {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             export: wire::req(a, "export")?,
             counts: wire::req(a, "counts")?,
             videos: wire::req(a, "videos")?,
@@ -6056,7 +6424,7 @@ impl FromWire for ExportOperation {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             team_id: wire::req(a, "team_id")?,
             created_by: wire::opt(a, "created_by")?,
             r#type: wire::req(a, "type")?,
@@ -6283,7 +6651,7 @@ impl FromWire for FieldSchema {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             team_id: wire::req(a, "team_id")?,
             name: wire::req(a, "name")?,
             is_default: wire::req(a, "is_default")?,
@@ -6363,7 +6731,7 @@ impl FromWire for Folder {
         let m = wire::own_meta(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             team_id: wire::req(a, "team_id")?,
             created_by: wire::opt(a, "created_by")?,
             name: wire::req(a, "name")?,
@@ -6415,7 +6783,7 @@ impl FromWire for FolderShareLink {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             team_id: wire::req(a, "team_id")?,
             created_by: wire::opt(a, "created_by")?,
             label: wire::opt(a, "label")?,
@@ -6468,7 +6836,7 @@ impl FromWire for HlsLink {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             team_id: wire::req(a, "team_id")?,
             created_by: wire::opt(a, "created_by")?,
             screening_id: wire::req(a, "screening_id")?,
@@ -6526,7 +6894,7 @@ impl FromWire for ImportOperation {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             team_id: wire::req(a, "team_id")?,
             created_by: wire::opt(a, "created_by")?,
             r#type: wire::req(a, "type")?,
@@ -6646,7 +7014,7 @@ impl FromWire for LiveEvent {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             title: wire::req(a, "title")?,
             source: wire::req(a, "source")?,
             state: wire::req(a, "state")?,
@@ -6723,7 +7091,7 @@ impl FromWire for LiveEventRegistration {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             live_event_id: wire::req(a, "live_event_id")?,
             first_name: wire::opt(a, "first_name")?,
             last_name: wire::opt(a, "last_name")?,
@@ -6757,7 +7125,7 @@ impl FromWire for LiveHostPreviewGrant {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             grant: wire::req(a, "grant")?,
             exp: wire::req(a, "exp")?,
             pass_url: wire::req(a, "pass_url")?,
@@ -6814,7 +7182,7 @@ impl FromWire for LivePlayback {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             playable: wire::req(a, "playable")?,
             full: wire::req(a, "full")?,
             overflow: wire::req(a, "overflow")?,
@@ -6916,7 +7284,7 @@ impl FromWire for LiveRow {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             live_stream_id: wire::req(a, "live_stream_id")?,
             recording_video_id: wire::opt(a, "recording_video_id")?,
             date: wire::req(a, "date")?,
@@ -7052,7 +7420,7 @@ impl FromWire for LiveStream {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             team_id: wire::req(a, "team_id")?,
             created_by: wire::opt(a, "created_by")?,
             title: wire::req(a, "title")?,
@@ -7264,7 +7632,7 @@ impl FromWire for LiveStreamCredential {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             team_id: wire::req(a, "team_id")?,
             created_by: wire::opt(a, "created_by")?,
             title: wire::req(a, "title")?,
@@ -7427,7 +7795,7 @@ impl FromWire for Operation {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             r#type: wire::req(a, "type")?,
             status: wire::req(a, "status")?,
             status_reason: wire::opt(a, "status_reason")?,
@@ -7632,7 +8000,7 @@ impl FromWire for Playback {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             playable: wire::req(a, "playable")?,
             playlist_url: wire::opt(a, "playlist_url")?,
             storyboard_url: wire::opt(a, "storyboard_url")?,
@@ -7722,7 +8090,7 @@ impl FromWire for ProcessingJob {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             kind: wire::req(a, "kind")?,
             status: wire::req(a, "status")?,
             stages: wire::req(a, "stages")?,
@@ -7756,7 +8124,7 @@ impl FromWire for PublicLink {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             team_id: wire::req(a, "team_id")?,
             created_by: wire::opt(a, "created_by")?,
             url: wire::req(a, "url")?,
@@ -7789,7 +8157,7 @@ impl FromWire for Rendition {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             kind: wire::req(a, "kind")?,
             resolution_label: wire::opt(a, "resolution_label")?,
             bitrate: wire::opt(a, "bitrate")?,
@@ -7839,7 +8207,7 @@ impl FromWire for RestreamDestination {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             label: wire::req(a, "label")?,
             platform: wire::req(a, "platform")?,
             url: wire::req(a, "url")?,
@@ -7887,7 +8255,7 @@ impl FromWire for Screening {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             title: wire::req(a, "title")?,
             label: wire::opt(a, "label")?,
             status: wire::req(a, "status")?,
@@ -7937,7 +8305,7 @@ impl FromWire for ScreeningPlayback {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             screening_id: wire::req(a, "screening_id")?,
             pass_url: wire::req(a, "pass_url")?,
         })
@@ -7968,7 +8336,7 @@ impl FromWire for Search {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             index_status: wire::req(a, "index_status")?,
             overage: wire::req(a, "overage")?,
             moments: wire::req(a, "moments")?,
@@ -8048,7 +8416,7 @@ impl FromWire for StorageSyncStatus {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             level_bytes: wire::req(a, "level_bytes")?,
             ledger_bytes: wire::req(a, "ledger_bytes")?,
             drift_bytes: wire::req(a, "drift_bytes")?,
@@ -8075,7 +8443,7 @@ impl FromWire for StudioGuestLink {
         let o = wire::object(v)?;
         let a = wire::attributes(o);
         let _ = doc;
-        Ok(Self { id: wire::req(o, "id")?, url: wire::req(a, "url")?, expires_at: wire::opt(a, "expires_at")? })
+        Ok(Self { id: wire::resource_id(o)?, url: wire::req(a, "url")?, expires_at: wire::opt(a, "expires_at")? })
     }
 }
 
@@ -8101,7 +8469,7 @@ impl FromWire for Tag {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             team_id: wire::req(a, "team_id")?,
             created_by: wire::opt(a, "created_by")?,
             name: wire::req(a, "name")?,
@@ -8125,7 +8493,7 @@ impl FromWire for TeamEmbedOrigins {
         let o = wire::object(v)?;
         let a = wire::attributes(o);
         let _ = doc;
-        Ok(Self { id: wire::req(o, "id")?, origins: wire::req(a, "origins")? })
+        Ok(Self { id: wire::resource_id(o)?, origins: wire::req(a, "origins")? })
     }
 }
 
@@ -8154,7 +8522,7 @@ impl FromWire for TeamOverageBudget {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             budget_cents: wire::opt(a, "budget_cents")?,
             projected_overage_cents: wire::req(a, "projected_overage_cents")?,
             headroom_cents: wire::opt(a, "headroom_cents")?,
@@ -8204,7 +8572,7 @@ impl FromWire for TeamUsage {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             meters: wire::req(a, "meters")?,
             entitlements: wire::req(a, "entitlements")?,
             budget: wire::req(a, "budget")?,
@@ -8386,7 +8754,7 @@ impl FromWire for TestAccount {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             token: wire::req(a, "token")?,
             expires_at: wire::req(a, "expires_at")?,
             claim_url: wire::req(a, "claim_url")?,
@@ -8421,7 +8789,7 @@ impl FromWire for Transcript {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             language: wire::req(a, "language")?,
             version: wire::req(a, "version")?,
             rebuilds_captions: wire::req(a, "rebuilds_captions")?,
@@ -8450,7 +8818,7 @@ impl FromWire for TranscriptExport {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             format: wire::req(a, "format")?,
             filename: wire::req(a, "filename")?,
             content: wire::req(a, "content")?,
@@ -8543,7 +8911,7 @@ impl FromWire for UploadSession {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             team_id: wire::req(a, "team_id")?,
             created_by: wire::opt(a, "created_by")?,
             file_name: wire::req(a, "file_name")?,
@@ -8716,7 +9084,7 @@ impl FromWire for Video {
         let m = wire::own_meta(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             team_id: wire::req(a, "team_id")?,
             created_by: wire::opt(a, "created_by")?,
             title: wire::req(a, "title")?,
@@ -8878,7 +9246,7 @@ impl FromWire for VideoTotals {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             whole: wire::req(a, "whole")?,
             live: wire::req(a, "live")?,
             on_demand: wire::req(a, "on_demand")?,
@@ -9012,7 +9380,7 @@ impl FromWire for ViewerRow {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             viewer_ref: wire::req(a, "viewer_ref")?,
             live_seconds_watched: wire::req(a, "live_seconds_watched")?,
             on_demand_seconds_watched: wire::req(a, "on_demand_seconds_watched")?,
@@ -9059,7 +9427,7 @@ impl FromWire for WatchLink {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             team_id: wire::req(a, "team_id")?,
             created_by: wire::opt(a, "created_by")?,
             label: wire::opt(a, "label")?,
@@ -9103,7 +9471,7 @@ impl FromWire for WebhookDeadLetter {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             event_id: wire::req(a, "event_id")?,
             event_type: wire::req(a, "event_type")?,
             attempt_count: wire::req(a, "attempt_count")?,
@@ -9171,7 +9539,7 @@ impl FromWire for WebhookDeliveryAttempt {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             event_id: wire::req(a, "event_id")?,
             event: wire::req(a, "event")?,
             attempt_number: wire::req(a, "attempt_number")?,
@@ -9219,7 +9587,7 @@ impl FromWire for WebhookEndpoint {
         let a = wire::attributes(o);
         let _ = doc;
         Ok(Self {
-            id: wire::req(o, "id")?,
+            id: wire::resource_id(o)?,
             url: wire::req(a, "url")?,
             subscriptions: wire::req(a, "subscriptions")?,
             status: wire::req(a, "status")?,

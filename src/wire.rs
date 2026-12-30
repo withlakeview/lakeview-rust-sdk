@@ -45,6 +45,11 @@ impl Doc<'_> {
 }
 
 pub(crate) trait FromWire: Sized {
+    /// Reading an empty object gives each nested field its own empty value.
+    fn empty() -> Result<Self, WireError> {
+        Self::from_wire(&Value::Object(Obj::new()), &Doc::none())
+    }
+
     fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError>;
 }
 
@@ -56,25 +61,28 @@ pub(crate) fn object(v: &Value) -> Result<&Obj, WireError> {
     v.as_object().ok_or_else(WireError::wrong_type)
 }
 
-/// The `attributes` of a resource; an empty object when it has none, so each
-/// required attribute is then reported as missing by name.
+/// The `attributes` of a resource, or an empty object when it has none.
 pub(crate) fn attributes(resource: &Obj) -> &Obj {
     static EMPTY: OnceLock<Obj> = OnceLock::new();
     resource.get("attributes").and_then(Value::as_object).unwrap_or_else(|| EMPTY.get_or_init(Obj::new))
 }
 
-/// The `meta` a resource carries itself; an empty object when it has none, so
-/// a key the API always sends is then reported as missing by name.
+/// The `meta` a resource carries itself, or an empty object when it has none.
 pub(crate) fn own_meta(resource: &Obj) -> &Obj {
     static EMPTY: OnceLock<Obj> = OnceLock::new();
     resource.get("meta").and_then(Value::as_object).unwrap_or_else(|| EMPTY.get_or_init(Obj::new))
 }
 
-/// A field the API always sends. Absent or null is an error.
+/// Every resource needs its own id, even when it has no attributes.
+pub(crate) fn resource_id(o: &Obj) -> Result<String, WireError> {
+    opt(o, "id")?.ok_or_else(|| WireError::missing("id"))
+}
+
+/// A field the API always sends. An older server may leave it out or send null.
 pub(crate) fn req<T: FromWire>(o: &Obj, key: &str) -> Result<T, WireError> {
-    match o.get(key) {
-        None | Some(Value::Null) => Err(WireError::missing(key)),
-        Some(v) => T::from_wire(v, &Doc::none()).map_err(|e| e.within(key)),
+    match opt(o, key)? {
+        Some(value) => Ok(value),
+        None => T::empty(),
     }
 }
 
@@ -118,6 +126,10 @@ pub(crate) fn text(v: &Value) -> Result<&str, WireError> {
 }
 
 impl FromWire for String {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::default())
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         text(v).map(str::to_owned)
     }
@@ -127,6 +139,10 @@ impl FromWire for String {
 // These reads take either form, as the PHP SDK's casts do.
 
 impl FromWire for i64 {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::default())
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         match v {
             Value::Number(n) => n
@@ -140,6 +156,10 @@ impl FromWire for i64 {
 }
 
 impl FromWire for f64 {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::default())
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         match v {
             Value::Number(n) => n.as_f64().ok_or_else(WireError::wrong_type),
@@ -150,12 +170,20 @@ impl FromWire for f64 {
 }
 
 impl FromWire for bool {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::default())
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         v.as_bool().ok_or_else(WireError::wrong_type)
     }
 }
 
 impl FromWire for Value {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::default())
+    }
+
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(v.clone())
     }
@@ -168,6 +196,10 @@ impl FromWire for Obj {
 }
 
 impl<T: FromWire> FromWire for Option<T> {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::default())
+    }
+
     fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
         if v.is_null() {
             Ok(None)
@@ -178,6 +210,10 @@ impl<T: FromWire> FromWire for Option<T> {
 }
 
 impl<T: FromWire> FromWire for Vec<T> {
+    fn empty() -> Result<Self, WireError> {
+        Ok(Self::default())
+    }
+
     fn from_wire(v: &Value, doc: &Doc<'_>) -> Result<Self, WireError> {
         v.as_array().ok_or_else(WireError::wrong_type)?.iter().map(|item| T::from_wire(item, doc)).collect()
     }

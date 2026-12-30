@@ -4,7 +4,7 @@ All notable changes to this crate are listed here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
-The next release needs the same version of Lakeview as 0.8.0.
+The next release reads answers from older Lakeview servers. A field an older Lakeview does not send yet reads as empty instead of failing the call with `Error::MissingField`. A Video's `search_listing` reads as `false`, an Export Manifest's `skipped` as an empty list and a field with a closed set of words as `Unknown("")`. Only an answer without required `data`, a resource without `id` or a list page without its paging fields still gives `Error::MissingField`.
 
 ### Added
 
@@ -12,6 +12,7 @@ The next release needs the same version of Lakeview as 0.8.0.
 
 ### Changed
 
+- A successful write returns the resource even when Lakeview leaves out an attribute or sends it as null.
 - Writes and both export reads have 30 seconds per try. Other GET requests still have 8 seconds and file transfers have 300 seconds.
 
 ## [0.8.0] - 2026-12-30
@@ -21,6 +22,8 @@ The four Lakeview SDKs now follow one set of rules, and what they did beyond the
 The deployed Lakeview omits `search_listing` and `search_markup` from Videos. Every read or write that returns a Video, including `videos().get()` and `videos().update()`, fails with `Error::MissingField` for `search_listing`. A write may still have taken effect.
 
 Every nonempty Video list fails. One Video with the missing field fails the whole page. When Lakeview creates a Video at finalization, `uploads().start()` and `uploads().resume()` fail while reading that Video. Stay on 0.6.0 until Lakeview sends the required fields.
+
+Needs Lakeview as deployed after 30 Dec 2026; use the next release, which reads these fields as empty.
 
 ### Added
 
@@ -47,6 +50,8 @@ Every nonempty Video list fails. One Video with the missing field fails the whol
 The videos an Export skipped, and the error kind for the Overage limit.
 
 The deployed Lakeview omits `skipped` from Export Manifests. `exports().manifest_for_video()` always fails with `Error::MissingField` for `skipped`. `exports().get()` fails with the same error once the Export finishes and returns its manifest. Stay on 0.6.0 for exports until Lakeview sends `skipped`.
+
+Needs Lakeview as deployed after 30 Dec 2026; use the next release, which reads these fields as empty.
 
 ### Added
 
