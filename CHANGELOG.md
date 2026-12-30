@@ -4,7 +4,7 @@ All notable changes to this crate are listed here. The format follows [Keep a Ch
 
 ## [0.8.0] - 2026-12-30
 
-The four Lakeview SDKs now follow one set of rules, and what they did beyond the API is gone. Every change below except the last breaks code that used the old form.
+The four Lakeview SDKs now follow one set of rules, and what they did beyond the API is gone. Every change marked Breaking needs a change in code that used the old form.
 
 ### Changed
 

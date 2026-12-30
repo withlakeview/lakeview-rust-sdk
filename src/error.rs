@@ -77,7 +77,8 @@ pub enum Error {
     },
 
     /// The caller's input cannot work: a missing or empty file, a file of another size
-    /// than its Upload Session, an id that is empty, `.` or `..`.
+    /// than its Upload Session, an id that is empty, `.` or `..`, an idempotency key of
+    /// the caller's that Lakeview does not take, or an upload in parts given such a key.
     #[error("{0}")]
     InvalidArgument(String),
 
