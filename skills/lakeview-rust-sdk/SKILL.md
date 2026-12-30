@@ -28,8 +28,8 @@ fn make_client() -> Result<lakeview::Client, lakeview::Error> {
 ```
 
 - Each group of calls is a method of the client: `api_tokens()`, `assets()`, `audio_tracks()`, `capabilities()`, `exports()`, `field_schemas()`, `folders()`, `imports()`, `live_events()`, `live_streams()`, `operations()`, `renditions()`, `screenings()`, `search()`, `stats()`, `team()`, `test_accounts()`, `uploads()`, `videos()`, `viewers()`, `webhook_endpoints()`.
-- A `Client` is cheap to clone; clones share one connection pool. An API request may take 8 seconds for its answer, and 30 seconds when it finalizes an upload or replaces a Source.
-- Every call returns `Result<_, lakeview::Error>`. Ids are `&str` in and `String` out.
+- A `Client` is cheap to clone; clones share one connection pool. Each try allows 8 seconds for a GET answer, 30 seconds for writes and export reads, and 300 seconds for requests carrying a file.
+- By default, calls return `Result<_, lakeview::Error>`. Ids are `&str` in and `String` out.
 - Answers are in `lakeview::models`, request bodies and filters in `lakeview::params`. A params type starts from the required fields as the arguments of `new` and has one method per optional field; an unset field is left out, and a method taking an `Option` sends null for `None`, which clears the field.
 - Enums with a closed set of values (`VideoStatus`, `OperationStatus`, ...) have an `Unknown(String)` variant for values added later; keep a catch-all arm.
 - Whatever lets its holder in is a `lakeview::Secret`: `{:?}` hides the value, `.expose()` returns it. That is a token, a stream key, a signing secret, and a link that carries one: a join link, a guest link, a watch link, a Folder share link, a playback address, and a test account's `claim_url` and `claude_mcp_add`. A presigned URL is a `lakeview::PresignedUrl`, which hides its query string the same way.

@@ -333,7 +333,7 @@ async fn rename_screening(lakeview: &lakeview::Client, screening_id: &str) -> Re
 |---|---|
 | `Client::builder(token).base_url(url).build()` | The API address, version included. Defaults to `https://withlakeview.com/api/v1`. |
 
-A `Client` is cheap to clone, and the clones share one connection pool. An API request may take 8 seconds for its answer, 30 seconds when it finalizes an upload or replaces a Video's Source, and 300 seconds when it carries a file.
+A `Client` is cheap to clone, and the clones share one connection pool. Each try allows 8 seconds for a GET answer and 30 seconds for a write. Both `exports().get()` and `exports().manifest_for_video()` also get 30 seconds. A request carrying a file has 300 seconds.
 
 ### Testing your app
 

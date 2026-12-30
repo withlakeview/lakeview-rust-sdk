@@ -2,6 +2,12 @@
 
 All notable changes to this crate are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org). While the version is 0.x, a breaking change raises the minor version.
 
+## [Unreleased]
+
+### Changed
+
+- Writes and both export reads have 30 seconds per try. Other GET requests still have 8 seconds and file transfers have 300 seconds.
+
 ## [0.8.0] - 2026-12-30
 
 The four Lakeview SDKs now follow one set of rules, and what they did beyond the API is gone. Every change marked Breaking needs a change in code that used the old form.

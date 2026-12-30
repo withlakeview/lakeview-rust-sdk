@@ -334,7 +334,20 @@ impl Transport for SlowApi {
 }
 
 #[tokio::test]
-async fn only_a_call_that_finishes_an_upload_waits_for_a_slow_answer() {
+async fn writes_and_export_reads_have_thirty_seconds_per_try() {
+    let fake = Fake::new((0..3).map(|_| Answer::json(404, json!({}))).collect());
+    let client = fake.client();
+    client.videos().delete("vid-1").await.expect_err("missing Video");
+    client.exports().get("exp-1").await.expect_err("missing Export");
+    client.exports().manifest_for_video("vid-1").await.expect_err("missing Video");
+
+    for sent in fake.requests() {
+        assert_eq!(sent.time_limit, Some(Duration::from_secs(30)), "{}", sent.url);
+    }
+}
+
+#[tokio::test]
+async fn finishing_an_upload_allows_more_time_than_reading_a_video() {
     // Lakeview may take 25 seconds to finalize a large upload.
     let fake = Fake::new((0..6).map(|_| video_answer("vid-1")).collect());
     let slow = SlowApi { takes: Duration::from_secs(26), answers: fake.clone() };
