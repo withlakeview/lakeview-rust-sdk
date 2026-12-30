@@ -99,13 +99,32 @@ async fn upload_with_progress(lakeview: &lakeview::Client) -> Result<(), lakevie
 
 ### Continue an upload that failed
 
-An upload runs to its end or fails. To be able to go on after a failure, make the Upload Session yourself and keep its id; `resume` sends only the parts Lakeview does not have yet, so call it again with the same file.
+Call `send_with_session_id()` on the upload to keep the session id if a part or finalization fails. It returns `Err((error, None))` if the session could not be opened. With the id, call `resume` with the same file to send only the missing parts.
+
+```rust,no_run
+async fn upload_that_can_continue(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> {
+    let file = "intro.mp4";
+    match lakeview.uploads().start(file, "video/mp4").send_with_session_id().await {
+        Ok(upload) => println!("{}", upload.video.id),
+        Err((error, session_id)) => {
+            if let Some(id) = session_id {
+                // Keep the id for lakeview.uploads().resume(id, file).await.
+                println!("Upload Session {id}");
+            }
+            return Err(error);
+        }
+    }
+    Ok(())
+}
+```
+
+You can also create the session yourself and keep its id before sending the file.
 
 ```rust,no_run
 use lakeview::models::VideoMimeType;
 use lakeview::params::CreateUploadSession;
 
-async fn upload_that_can_continue(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> {
+async fn upload_with_saved_session(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> {
     let size = std::fs::metadata("intro.mp4")?.len() as i64;
     let body = CreateUploadSession::new("intro.mp4", size, VideoMimeType::VideoMp4);
     let session = lakeview.uploads().create_session(&body).await?;
@@ -118,7 +137,7 @@ async fn upload_that_can_continue(lakeview: &lakeview::Client) -> Result<(), lak
 
 ### Handle an error
 
-Every call returns `Result<_, lakeview::Error>`, one enum. An error answer from the API is `Error::Api`, and its `kind` is the API's error code.
+Calls return `Result<_, lakeview::Error>` by default. An error answer from the API is `Error::Api`, and its `kind` is the API's error code.
 
 ```rust,no_run
 use lakeview::{ApiErrorKind, Error};

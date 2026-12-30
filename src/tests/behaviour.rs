@@ -243,6 +243,26 @@ fn a_key_of_the_callers_own_that_cannot_be_sent_is_refused() {
 }
 
 #[tokio::test]
+async fn start_reports_the_session_id_only_after_creation() {
+    let file = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(file.path(), "0123456789").unwrap();
+    let fake = Fake::new(vec![
+        Answer::empty(403),
+        Answer::json(201, case_response("uploads/whole-file", 0)),
+        Answer::empty(403),
+    ]);
+    let client = fake.client();
+    let start = || client.uploads().start(file.path(), "video/mp4");
+    let (error, id) = start().send_with_session_id().await.expect_err("creation failed");
+    assert!(matches!(error, Error::Api(_)));
+    assert_eq!(id, None);
+
+    let (error, id) = start().send_with_session_id().await.expect_err("storage refused the part");
+    assert!(matches!(error, Error::Storage { status: Some(403), .. }));
+    assert_eq!(id.as_deref(), Some("u-1"));
+}
+
+#[tokio::test]
 async fn an_upload_takes_no_key_of_the_callers_own() {
     let fake = Fake::new(vec![]);
     let client = fake.client().with_idempotency_key("my-key").expect("the key can be sent");

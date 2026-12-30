@@ -4,6 +4,10 @@ All notable changes to this crate are listed here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+### Added
+
+- `uploads().start(file, content_type).send_with_session_id().await` returns the session id alongside the error if sending parts or finalizing fails. Pass the id to `uploads().resume()` with the same file.
+
 ### Changed
 
 - Writes and both export reads have 30 seconds per try. Other GET requests still have 8 seconds and file transfers have 300 seconds.
