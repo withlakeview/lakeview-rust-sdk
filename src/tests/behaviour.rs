@@ -10,8 +10,8 @@ use crate::http::{
     STORAGE_TIME_LIMITS,
 };
 use crate::params::{
-    FinalizeAudioTrackUpload, FinalizeAudioTrackUploadPart, FinalizeUploadSession, FinalizeUploadSessionPart,
-    ReplaceVideoSource, ReplaceVideoSourcePart, UploadEventFile,
+    CreateImport, FinalizeAudioTrackUpload, FinalizeAudioTrackUploadPart, FinalizeUploadSession,
+    FinalizeUploadSessionPart, ReplaceVideoSource, ReplaceVideoSourcePart, RequestCaptionTranslation, UploadEventFile,
 };
 use crate::{ApiErrorKind, Client, Error, FilePart, PresignedUrl, Secret};
 use futures_util::StreamExt;
@@ -76,7 +76,7 @@ async fn the_api_token_is_in_no_error_and_no_debug_output() {
     for text in [
         format!("{client:?}"),
         format!("{:?}", client.videos()),
-        format!("{:?}", client.uploads().start("clip.mp4")),
+        format!("{:?}", client.uploads().start("clip.mp4", "video/mp4")),
         format!("{:?}", Client::builder(SECRET_TOKEN)),
         format!("{:?}", Client::new(SECRET_TOKEN).expect("the client can be built")),
     ] {
@@ -247,9 +247,9 @@ async fn an_upload_takes_no_key_of_the_callers_own() {
     let fake = Fake::new(vec![]);
     let client = fake.client().with_idempotency_key("my-key").expect("the key can be sent");
     let failures = [
-        client.uploads().start("Cargo.toml").content_type("video/mp4").await.err(),
+        client.uploads().start("Cargo.toml", "video/mp4").await.err(),
         client.uploads().resume("u-1", "Cargo.toml").await.err(),
-        client.audio_tracks().upload("vid-1", "Cargo.toml", 142).await.err(),
+        client.audio_tracks().upload("vid-1", "Cargo.toml", "audio/mpeg", 142).await.err(),
     ];
     for failure in failures {
         assert!(
@@ -836,7 +836,7 @@ async fn real_storage_follows_no_redirect_and_gets_no_token() {
     let folder = tempfile::tempdir().expect("a temporary folder");
     let file = folder.path().join("clip.mp4");
     std::fs::write(&file, "0123456789").expect("the file can be written");
-    let upload = server.client(SECRET_TOKEN).uploads().start(&file).await;
+    let upload = server.client(SECRET_TOKEN).uploads().start(&file, "video/mp4").await;
     let error = upload.expect_err("a redirect is a failure");
 
     assert!(matches!(error, Error::Storage { status: Some(302), .. }), "{error:?}");
@@ -870,8 +870,8 @@ async fn a_real_upload_sends_storage_nothing_of_the_api() {
     std::fs::write(&file, "0123456789").expect("the file can be written");
     let client = server.client(SECRET_TOKEN);
 
-    let upload = client.uploads().start(&file).await.expect("the upload completes");
-    assert_eq!((upload.complete, upload.video_id()), (true, Some("vid-1")));
+    let upload = client.uploads().start(&file, "video/mp4").await.expect("the upload completes");
+    assert_eq!((upload.session_id.as_str(), upload.video.id.as_str()), ("u-1", "vid-1"));
 
     let seen = server.seen();
     let (storage, api): (Vec<&Seen>, Vec<&Seen>) =
@@ -918,4 +918,49 @@ fn a_resource_reads_the_meta_it_carries_itself() {
     assert_eq!(Folder::from_wire(&folder, &Doc::none()).expect("the Folder is whole").videos_count, None);
     folder["meta"] = json!({ "videos_count": 12 });
     assert_eq!(Folder::from_wire(&folder, &Doc::none()).expect("the Folder is whole").videos_count, Some(12));
+}
+
+#[tokio::test]
+async fn a_dry_run_sends_the_calls_own_request_marked_as_one_and_reads_the_cost() {
+    let cost = sample_of("CostEstimateResource", "est-1");
+    let fake = Fake::new(vec![Answer::json(200, json!({ "data": cost }))]);
+
+    let estimate = fake.client().videos().reprocess_dry_run("vid-1").await.expect("the dry run answers");
+
+    assert_eq!(estimate.id, "est-1");
+    let sent = fake.requests();
+    assert_eq!(sent.len(), 1);
+    assert_eq!(
+        (sent[0].method.as_str(), sent[0].url.as_str()),
+        ("POST", &*format!("{BASE_URL}/videos/vid-1/reprocess"))
+    );
+    assert_eq!(sent[0].header("Prefer"), Some("dry-run"));
+}
+
+#[tokio::test]
+async fn a_write_that_answers_with_a_list_is_sent_once_and_returns_every_record() {
+    let rows = [sample_of("CaptionTranslationResource", "cap-1"), sample_of("CaptionTranslationResource", "cap-2")];
+    let fake = Fake::new(vec![Answer::json(202, json!({ "data": rows }))]);
+    let body = RequestCaptionTranslation::new(vec!["de".to_owned(), "fr".to_owned()]);
+
+    let translations =
+        fake.client().videos().request_caption_translations("vid-1", &body).await.expect("the call answers");
+
+    let ids: Vec<&str> = translations.iter().map(|translation| translation.id.as_str()).collect();
+    assert_eq!(ids, ["cap-1", "cap-2"]);
+    let sent = fake.requests();
+    assert_eq!(sent.len(), 1, "a write is never asked for a second page");
+    assert_eq!(sent[0].method, "POST");
+    assert_eq!(sent[0].header("Prefer"), None);
+}
+
+#[test]
+fn a_request_field_marked_secret_stays_out_of_debug_output_and_is_sent_whole() {
+    use crate::wire::ToWire;
+
+    let address = "https://media.example.test/talk.mp4?signature=do-not-print";
+    let import = CreateImport::new(Secret::new(address));
+
+    assert!(!format!("{import:?}").contains("do-not-print"), "{import:?}");
+    assert_eq!(import.to_wire()["url"], address);
 }

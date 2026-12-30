@@ -5,6 +5,7 @@
 mod client;
 mod error;
 mod generated {
+    pub(crate) mod errors;
     pub(crate) mod models;
     pub(crate) mod params;
     pub(crate) mod resources;
@@ -29,7 +30,7 @@ mod tests;
 #[doc = include_str!("../skills/lakeview-rust-sdk/SKILL.md")]
 pub struct SkillExamples;
 
-pub use client::{Client, ClientBuilder, DEFAULT_BASE_URL};
+pub use client::{Client, ClientBuilder};
 pub use error::{ApiError, ApiErrorEntry, ApiErrorKind, Error, ErrorCategory};
 pub use http::FilePart;
 pub use list::ListStream;
@@ -54,13 +55,4 @@ pub mod params {
 /// The groups of calls, each reached from a [`Client`] method of the same name.
 pub mod resources {
     pub use crate::generated::resources::*;
-}
-
-/// What a progress callback asks for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Flow {
-    /// Go on.
-    Continue,
-    /// Stop after the part just finished. The upload can be resumed.
-    Pause,
 }

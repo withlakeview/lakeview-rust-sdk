@@ -1,6 +1,6 @@
 ---
 name: lakeview-rust-sdk
-description: 'Use when writing Rust that calls Lakeview through the `lakeview` crate: uploading a video, listing or changing videos and folders, reading an Operation until it ends, previewing what a call costs, live streams, live events, exports, stats, or verifying a Lakeview webhook. Also when Rust code uses `lakeview::Client` or a task says to use the Lakeview SDK from Rust. Do NOT use for the PHP, TypeScript or Go SDKs, or for raw HTTP calls to /api/v1 without the SDK.'
+description: 'Use when writing Rust that calls Lakeview through the `lakeview` crate: uploading a video, listing or changing videos and folders, reading an Operation until it ends, asking what a call costs, live streams, live events, exports, stats, or verifying a Lakeview webhook. Also when Rust code uses `lakeview::Client` or a task says to use the Lakeview SDK from Rust. Do NOT use for the PHP, TypeScript or Go SDKs, or for raw HTTP calls to /api/v1 without the SDK.'
 license: MIT
 metadata:
   author: withlakeview
@@ -51,39 +51,28 @@ A test account lasts 12 hours. Its videos carry a TEST mark and play only in emb
 
 ## Uploads
 
-`uploads().start(path)` returns an `Upload` builder; set what you need, then `.await` it. It creates the Upload Session, sends the parts and finalizes.
+`uploads().start(path, content_type)` returns an `Upload` builder; set what you need, then `.await` it. It creates the Upload Session, sends the parts and finalizes. The content type is the file's own, such as `video/mp4`; the SDK reads nothing from the file's name, and Lakeview says which types it takes.
 
 ```rust,no_run
-use lakeview::Flow;
-
 async fn upload(lakeview: &lakeview::Client) -> Result<(), lakeview::Error> {
     let result = lakeview
         .uploads()
-        .start("intro.mp4")
+        .start("intro.mp4", "video/mp4")
         .folder_id("folder-id") // optional
-        .on_session(|session_id| println!("store {session_id} to resume later"))
-        .on_progress(|progress| {
-            println!("{} of {} bytes", progress.bytes_uploaded, progress.total_bytes);
-            Flow::Continue // Flow::Pause stops after this part
-        })
+        .on_progress(|progress| println!("{} of {} bytes", progress.bytes_uploaded, progress.total_bytes))
         .await?;
-    if !result.complete {
-        // Paused: continue with only the missing parts.
-        let resumed = lakeview.uploads().resume(&result.session_id, "intro.mp4").await?;
-        println!("{:?}", resumed.video_id());
-        return Ok(());
-    }
-    println!("{:?}", result.video_id());
+    println!("{}", result.video.id);
     Ok(())
 }
 ```
 
-- `Upload` options: `content_type(..)` (else taken from the file ending), `source_metadata(serde_json::Map)`, `folder_id(..)`, `on_progress(..)`, `on_session(..)`.
-- `UploadResult` has `complete`, `session_id`, `video: Option<Video>` and `video_id()`.
+- `Upload` options: `source_metadata(serde_json::Map)`, `folder_id(..)`, `on_progress(..)`.
+- `UploadResult` has `session_id` and `video`.
+- An upload runs to its end or fails; it has no pause. To be able to continue after a failure, make the session first with `uploads().create_session(..)`, store its id, and send the file with `uploads().resume(session_id, path)`, which sends only the missing parts and can be called again.
 - Other upload calls: `uploads().get(session_id)`, `uploads().cancel(session_id)`, `uploads().check_duplicate(content_hash)`.
 - The single steps, when you send the parts yourself: `uploads().create_session(&CreateUploadSession::new(file_name, file_size, VideoMimeType::VideoMp4))`, `uploads().resume_session(session_id)`, `uploads().finalize(session_id, &FinalizeUploadSession::new(parts))`. A session's `presigned_urls` say where each part goes.
 - From a URL instead: `imports().create_from_url(&CreateImport::new(Secret::new(url)))`, then poll `imports().get(id)` (its `video_ids` are the new videos); `imports().retry(id)` retries one that failed.
-- An audio track: `audio_tracks().upload(video_id, "spanish.mp3", duration_seconds)`, for an aac, mp3 or wav file.
+- An audio track: `audio_tracks().upload(video_id, "spanish.mp3", "audio/mpeg", duration_seconds)`; Lakeview takes aac, mp3 and wav.
 
 ### Waiting for the video
 
@@ -167,24 +156,24 @@ async fn export(lakeview: &lakeview::Client, video_id: &str) -> Result<(), lakev
 - A `key` comes from the API: check that it stays inside your folder before you write to it.
 - `manifest_for_video_with(id, &ExportsManifestForVideoQuery::new().tiers(vec![ExportsManifestForVideoQueryTier::Renditions]))` adds the encoded Renditions.
 
-## Cost previews (dry runs)
+## Dry runs: what a call would cost
 
-Before work that uses metered quota, ask what it would cost. A preview changes nothing and returns `lakeview::models::CostEstimate`.
+Before work that uses metered quota, ask what it would cost. A dry run changes nothing and returns `lakeview::models::CostEstimate`.
 
-| Preview | Real call |
+| Dry run | Real call |
 |---|---|
-| `uploads().preview_create_session(&CreateUploadSession::new(..))` | `uploads().start(path)` |
-| `videos().preview_reprocess(id)` | `videos().reprocess(id)` |
-| `videos().preview_retry_failed(id)` | `videos().retry_failed(id)` |
-| `videos().preview_retranscribe(id, &Retranscribe::new())` | `videos().retranscribe(..)` |
-| `videos().preview_transcribe_anyway(id)` | `videos().transcribe_anyway(id)` |
-| `videos().preview_request_caption_translations(id, &body)` | `videos().request_caption_translations(..)` |
+| `uploads().create_session_dry_run(&CreateUploadSession::new(..))` | `uploads().start(path, content_type)` |
+| `videos().reprocess_dry_run(id)` | `videos().reprocess(id)` |
+| `videos().retry_failed_dry_run(id)` | `videos().retry_failed(id)` |
+| `videos().retranscribe_dry_run(id, &Retranscribe::new())` | `videos().retranscribe(..)` |
+| `videos().transcribe_anyway_dry_run(id)` | `videos().transcribe_anyway(id)` |
+| `videos().request_caption_translations_dry_run(id, &body)` | `videos().request_caption_translations(..)` |
 
 ```rust,no_run
 use lakeview::models::CostEstimateVerdict;
 
-async fn preview(lakeview: &lakeview::Client, video_id: &str) -> Result<bool, lakeview::Error> {
-    let cost = lakeview.videos().preview_reprocess(video_id).await?;
+async fn dry_run(lakeview: &lakeview::Client, video_id: &str) -> Result<bool, lakeview::Error> {
+    let cost = lakeview.videos().reprocess_dry_run(video_id).await?;
     if cost.verdict == CostEstimateVerdict::Denied {
         eprintln!("would be refused: {:?}", cost.reason);
         return Ok(false);
@@ -226,14 +215,14 @@ async fn show_title(lakeview: &lakeview::Client, video_id: &str) -> Result<(), E
 ```
 
 - `ApiError` fields: `kind`, `code` (as sent), `status`, `category: Option<ErrorCategory>`, `title`, `detail`, `remediation`, `retryable`, `retry_after_seconds`, `docs_url`, `trace_id`, `errors: Vec<ApiErrorEntry>`.
-- `ApiErrorKind` covers each API code (`ResourceNotFound`, `ValidationFailed`, `Unauthenticated`, `Forbidden`, `RateLimited`, `StorageQuotaExceeded`, `OverageBudgetExceeded`, ...) plus `Unknown`; `kind.as_str()` gives the code, `kind.category()` its group.
+- `ApiErrorKind` covers each API code (`ResourceNotFound`, `ValidationFailed`, `Unauthenticated`, `Forbidden`, `RateLimited`, `StorageQuotaExceeded`, `OverageBudgetExceeded`, ...) plus `Unknown`; `kind.as_str()` gives the code. `category` is the group the answer names.
 - Other variants: `Transport` (no answer), `Storage`, `ListPaging { retryable, .. }`, `MissingField`, `InvalidField`, `InvalidArgument` (bad input, nothing sent), `Io`.
 - Helpers: `error.is_retryable()`, `error.as_api()`, `error.trace_id()` (the id Lakeview gave the request, on an API error: quote it to support).
 
 ## Retries and idempotency
 
 - A request is tried up to 3 times when the API says the error can be retried, or when no answer arrives. Only the last failure is returned. Do not add your own retry loop around a call.
-- Every write carries one idempotency key across its tries, so a retry never applies a change twice. A second call is a second change, unless both carry the same key of your own: `lakeview.with_idempotency_key("order-42")?.videos().delete(id)` (1 to 255 printable ASCII characters). One key is for one write; the uploads in parts are several and refuse it.
+- Every write carries one idempotency key across its tries, so a retry never applies a change twice. A second call is a second change, unless both carry the same key of your own: `lakeview.with_idempotency_key("order-42")?.videos().delete(id)` (1 to 255 printable ASCII characters). One key is for one write; the uploads in parts are several and refuse it. Lakeview reads no key for a few writes, such as making a test account, and ignores yours there.
 
 ## Lists and pagination
 

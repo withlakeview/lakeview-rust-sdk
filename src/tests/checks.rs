@@ -1,11 +1,10 @@
 //! What the client checks before it sends, and what it keeps out of sight.
 
 use super::spec::sample_of;
-use super::{case_response, video_json, Answer, Fake};
+use super::{video_json, Answer, Fake};
 use crate::params::{AllowsDownload, LiveStreamsPlaybackQuery, SearchQuery};
 use crate::{Client, Error};
 use serde_json::json;
-use std::sync::Mutex;
 
 #[test]
 fn a_boolean_filter_is_sent_as_1_or_0() {
@@ -91,22 +90,4 @@ async fn a_list_answer_whose_data_is_no_list_is_a_missing_field() {
     let fake = Fake::new(vec![Answer::json(200, json!({ "data": { "id": "vid-1" } }))]);
     let error = fake.client().folders().share_links("12").await.expect_err("`data` is no list");
     assert!(matches!(&error, Error::MissingField { field, status: 200, .. } if field == "data"), "{error:?}");
-}
-
-#[tokio::test]
-async fn an_upload_names_its_session_before_the_first_part_so_a_failed_one_can_be_resumed() {
-    let folder = tempfile::tempdir().expect("a temporary folder");
-    let file = folder.path().join("clip.mp4");
-    std::fs::write(&file, "0123456789").expect("the file can be written");
-    // The session is created, then storage refuses the first part for good.
-    let created = case_response("uploads/part-403-is-not-retried", 0);
-    let fake = Fake::new(vec![Answer::json(201, created), Answer::empty(403)]);
-    let seen = Mutex::new(None);
-
-    let client = fake.client();
-    let result =
-        client.uploads().start(&file).on_session(|id| *seen.lock().expect("the lock") = Some(id.to_owned())).await;
-
-    assert!(matches!(result, Err(Error::Storage { status: Some(403), .. })), "{result:?}");
-    assert_eq!(seen.lock().expect("the lock").as_deref(), Some("u-1"));
 }

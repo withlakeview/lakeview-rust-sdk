@@ -1,5 +1,6 @@
 //! Everything a call can fail with.
 
+pub use crate::generated::errors::ApiErrorKind;
 use serde_json::Value;
 use std::fmt;
 
@@ -75,9 +76,9 @@ pub enum Error {
         url: String,
     },
 
-    /// The caller's input cannot work: a missing or empty file, a file ending with no
-    /// known content type, a file of another size than its Upload Session, an id that is
-    /// empty, `.` or `..`.
+    /// The caller's input cannot work: a missing or empty file, a file of another size
+    /// than its Upload Session, an id that is empty, `.` or `..`, an idempotency key of
+    /// the caller's that Lakeview does not take, or an upload in parts given such a key.
     #[error("{0}")]
     InvalidArgument(String),
 
@@ -124,7 +125,8 @@ pub struct ApiError {
     pub code: String,
     /// The HTTP status.
     pub status: u16,
-    /// The group the error belongs to.
+    /// The group the error belongs to, as the answer names it in `meta.category`.
+    /// `None` when the answer names none.
     pub category: Option<ErrorCategory>,
     /// A short name for the error.
     pub title: Option<String>,
@@ -175,76 +177,6 @@ impl fmt::Display for ApiError {
 }
 
 impl std::error::Error for ApiError {}
-
-macro_rules! kinds {
-    ($($variant:ident $code:literal $category:ident,)*) => {
-        /// The error codes of the API. Each has a category of its own, used when the
-        /// answer names none.
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-        #[non_exhaustive]
-        pub enum ApiErrorKind {
-            $(#[doc = concat!("`", $code, "`")] $variant,)*
-            /// A code this version of the SDK does not know, no code, or an answer
-            /// that is not an error document.
-            Unknown,
-        }
-
-        impl ApiErrorKind {
-            pub(crate) const ALL: &'static [(&'static str, ApiErrorKind)] = &[$(($code, ApiErrorKind::$variant),)*];
-
-            /// The code as the API writes it; `unknown` for [`ApiErrorKind::Unknown`].
-            pub fn as_str(&self) -> &'static str {
-                match self {
-                    $(Self::$variant => $code,)*
-                    Self::Unknown => "unknown",
-                }
-            }
-
-            /// The category of this kind of error.
-            pub fn category(&self) -> Option<ErrorCategory> {
-                match self {
-                    $(Self::$variant => Some(ErrorCategory::$category),)*
-                    Self::Unknown => None,
-                }
-            }
-        }
-    };
-}
-
-kinds! {
-    ValidationFailed "validation_failed" InvalidRequest,
-    ResourceNotFound "resource_not_found" InvalidRequest,
-    MethodNotAllowed "method_not_allowed" InvalidRequest,
-    IdempotencyKeyReused "idempotency_key_reused" InvalidRequest,
-    IdempotencyConflictInFlight "idempotency_conflict_in_flight" InvalidRequest,
-    LiveStreamStateConflict "live_stream_state_conflict" InvalidRequest,
-    LiveEventNotLive "live_event_not_live" InvalidRequest,
-    EventFileWrongType "event_file_wrong_type" InvalidRequest,
-    EventFileTooLarge "event_file_too_large" InvalidRequest,
-    EventFileLimitReached "event_file_limit_reached" InvalidRequest,
-    EventFileInfected "event_file_infected" InvalidRequest,
-    Conflict "conflict" InvalidRequest,
-    RequestRejected "request_rejected" InvalidRequest,
-    Forbidden "forbidden" Authorization,
-    MissingAbility "missing_ability" Authorization,
-    TeamBlocked "team_blocked" Authorization,
-    Unauthenticated "unauthenticated" Authentication,
-    RateLimited "rate_limited" RateLimit,
-    StorageQuotaExceeded "storage_quota_exceeded" Quota,
-    FeatureNotOnPlan "feature_not_on_plan" Quota,
-    AllowanceExceeded "allowance_exceeded" Quota,
-    OverageBudgetExceeded "overage_budget_exceeded" Quota,
-    OverageLimitReached "overage_limit_reached" Quota,
-    LiveAllowanceExhausted "live_allowance_exhausted" Quota,
-    LiveConcurrencyLimitReached "live_concurrency_limit_reached" Quota,
-    ProviderBudgetExhausted "provider_budget_exhausted" Provider,
-    LiveCapacityUnavailable "live_capacity_unavailable" Provider,
-    LiveBridgeDispatchFailed "live_bridge_dispatch_failed" Provider,
-    UploadSizeUnverified "upload_size_unverified" Server,
-    EventFileCheckUnavailable "event_file_check_unavailable" Server,
-    ServiceUnavailable "service_unavailable" Server,
-    ServerError "server_error" Server,
-}
 
 /// The group an API error belongs to.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -324,9 +256,7 @@ impl ApiError {
         Self {
             kind,
             status,
-            category: text(meta.and_then(|m| m.get("category")))
-                .map(|c| ErrorCategory::parse(&c))
-                .or_else(|| kind.category()),
+            category: text(meta.and_then(|m| m.get("category"))).map(|c| ErrorCategory::parse(&c)),
             title: text(first.and_then(|e| e.get("title"))),
             detail: text(first.and_then(|e| e.get("detail"))),
             remediation: text(meta.and_then(|m| m.get("remediation"))),

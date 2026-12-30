@@ -366,8 +366,68 @@ fn the_error_kinds_are_the_codes_of_the_spec() {
     assert_eq!(ApiErrorKind::ALL.len(), in_spec.len(), "a code is listed twice");
     for (code, kind) in ApiErrorKind::ALL {
         assert_eq!(kind.as_str(), *code);
-        assert!(kind.category().is_some(), "{code} has no category of its own");
     }
     assert_eq!(ApiErrorKind::Unknown.as_str(), "unknown");
-    assert_eq!(ApiErrorKind::Unknown.category(), None);
+}
+
+/// The body of `pub struct <name>` in the generated sources.
+fn struct_body<'a>(sources: &[&'a str], name: &str) -> Option<&'a str> {
+    let opening = format!("pub struct {name} {{\n");
+    sources.iter().find_map(|source| {
+        let start = source.find(&opening)? + opening.len();
+        Some(&source[start..start + source[start..].find("\n}")?])
+    })
+}
+
+/// A credential is told by api.json's mark, in a request as in an answer, and a field's
+/// name says nothing: a marked field is a `Secret`, and no unmarked text field is one.
+#[test]
+fn a_field_is_a_secret_exactly_when_api_json_marks_it() {
+    let sources = [include_str!("../generated/models.rs"), include_str!("../generated/params.rs")];
+    let api = read("api.json");
+    let mut marked = BTreeSet::new();
+    for schema in api["schemas"].as_array().expect("api.json has schemas") {
+        let name = schema["name"].as_str().expect("a schema has a name");
+        let stem = ["Resource", "Data", "Request"].iter().find_map(|ending| name.strip_suffix(ending)).unwrap_or(name);
+        let fields = schema["fields"].as_array().map(Vec::as_slice).unwrap_or_default();
+        let attributes = fields.iter().find(|field| field["name"] == "attributes");
+        let attributes = attributes.and_then(|field| field["fields"].as_array()).map(Vec::as_slice).unwrap_or_default();
+        for field in fields.iter().chain(attributes).filter(|field| field["kind"] == "string") {
+            let key = field["name"].as_str().expect("a field has a name");
+            let body = struct_body(&sources, stem).or_else(|| struct_body(&sources, &format!("{stem}Input")));
+            let Some(body) = body else { continue };
+            let Some(line) = body.lines().find(|line| line.trim_start().starts_with(&format!("pub {key}: "))) else {
+                continue;
+            };
+            let is_secret = field["secret"] == true;
+            assert_eq!(line.contains("crate::Secret"), is_secret, "{name}.{key} is written as `{}`", line.trim());
+            if is_secret {
+                marked.insert(format!("{name}.{key}"));
+            }
+        }
+    }
+    for known in ["CreateMeetingBridgeData.meeting_url", "StoreLiveEventRequest.meeting_url", "CreateImportData.url"] {
+        assert!(marked.contains(known), "{known} was not checked; {marked:?}");
+    }
+}
+
+/// A dry run has the call's own name and `_dry_run`, and nothing has a second name.
+#[test]
+fn every_dry_run_is_the_calls_name_and_dry_run() {
+    let methods = methods_in(&[include_str!("../generated/resources.rs")]);
+    let api = read("api.json");
+    let mut dry_runs = BTreeSet::new();
+    for operation in api["operations"].as_array().expect("api.json has operations") {
+        if operation["dry_run"] == true {
+            let name = |key: &str| folded(operation[key].as_str().expect("an operation has names"));
+            dry_runs.insert((name("resource"), format!("{}dryrun", name("method"))));
+        }
+    }
+    assert!(!dry_runs.is_empty(), "no operation of api.json has a dry run any more; this test checks nothing");
+    let written: BTreeSet<(String, String)> = methods
+        .iter()
+        .flat_map(|(resource, names)| names.iter().map(move |name| (resource.clone(), name.clone())))
+        .filter(|(_, name)| name.ends_with("dryrun") || name.starts_with("preview"))
+        .collect();
+    assert_eq!(written, dry_runs);
 }

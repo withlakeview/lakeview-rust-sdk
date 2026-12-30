@@ -2,6 +2,26 @@
 
 All notable changes to this crate are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org). While the version is 0.x, a breaking change raises the minor version.
 
+## [0.8.0] - 2026-12-30
+
+The four Lakeview SDKs now follow one set of rules, and what they did beyond the API is gone. Every change marked Breaking needs a change in code that used the old form.
+
+### Changed
+
+- Breaking: a dry run is the call's name and `_dry_run`, as in every Lakeview SDK. `preview_create_session` is `create_session_dry_run`, `preview_reprocess` is `reprocess_dry_run`, `preview_retry_failed` is `retry_failed_dry_run`, `preview_retranscribe` is `retranscribe_dry_run`, `preview_transcribe_anyway` is `transcribe_anyway_dry_run`, and `preview_request_caption_translations` is `request_caption_translations_dry_run`.
+- Breaking: `uploads().start(file, content_type)` and `audio_tracks().upload(video_id, file, content_type, duration_seconds)` take the file's content type, such as `"video/mp4"` or `"audio/mpeg"`, and send it as it is. The SDK no longer reads a type from the file's ending, and `Upload::content_type` is gone. A type Lakeview does not take is now refused by Lakeview, as an `Error::Api`, not by the SDK as `Error::InvalidArgument`.
+- Breaking: an upload runs to its end or fails. The closure given to `on_progress` returns nothing, so it can no longer pause the upload.
+- Breaking: `UploadResult::video` is the `Video`, not an `Option`. Read the id as `upload.video.id`.
+- Breaking: `ApiError::category` is the `meta.category` of the error answer and nothing else. It is `None` when the answer names no category; the SDK no longer fills in a category of its own for the code. Lakeview sends the category with every error.
+- `ApiErrorKind` is written from the error codes of the API spec. Its variants and `as_str()` are unchanged.
+
+### Removed
+
+- Breaking: `Flow`, which only paused an upload, and `UploadResult::complete` and `UploadResult::video_id()`, which only told a paused upload from a finished one.
+- Breaking: `Upload::on_session`. To be able to continue an upload after a failure, make the Upload Session with `uploads().create_session()`, keep its id, and send the file with `uploads().resume(session_id, file)`. `resume` sends only the parts Lakeview does not have yet and can be called again.
+- Breaking: `ApiErrorKind::category()`. Read `ApiError::category`.
+- Breaking: `DEFAULT_BASE_URL`. A client made without `ClientBuilder::base_url` still talks to `https://withlakeview.com/api/v1`.
+
 ## [0.7.0] - 2026-12-30
 
 The videos an Export skipped, and the error kind for the Overage limit.

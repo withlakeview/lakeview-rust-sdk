@@ -6,7 +6,7 @@ use std::fmt;
 use std::sync::Arc;
 
 /// The API address used unless [`ClientBuilder::base_url`] sets another.
-pub const DEFAULT_BASE_URL: &str = "https://withlakeview.com/api/v1";
+const DEFAULT_BASE_URL: &str = "https://withlakeview.com/api/v1";
 
 /// A Lakeview API client. Cloning is cheap, and the clones share one connection pool.
 ///

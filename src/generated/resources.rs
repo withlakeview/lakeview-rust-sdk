@@ -1651,7 +1651,7 @@ impl Uploads<'_> {
     }
 
     /// What `create_session` would cost, without doing it.
-    pub async fn preview_create_session(&self, body: &CreateUploadSession) -> Result<models::CostEstimate, Error> {
+    pub async fn create_session_dry_run(&self, body: &CreateUploadSession) -> Result<models::CostEstimate, Error> {
         self.client.send(ApiRequest::new("POST", "/uploads".to_owned()).json(body.to_wire()).dry_run()).await?.one()
     }
 }
@@ -1739,7 +1739,7 @@ impl Videos<'_> {
     }
 
     /// What `request_caption_translations` would cost, without doing it.
-    pub async fn preview_request_caption_translations(
+    pub async fn request_caption_translations_dry_run(
         &self,
         video_id: &str,
         body: &RequestCaptionTranslation,
@@ -2001,7 +2001,7 @@ impl Videos<'_> {
     }
 
     /// What `reprocess` would cost, without doing it.
-    pub async fn preview_reprocess(&self, video_id: &str) -> Result<models::CostEstimate, Error> {
+    pub async fn reprocess_dry_run(&self, video_id: &str) -> Result<models::CostEstimate, Error> {
         self.client.send(ApiRequest::new("POST", format!("/videos/{}/reprocess", enc(video_id))).dry_run()).await?.one()
     }
 
@@ -2047,7 +2047,7 @@ impl Videos<'_> {
     }
 
     /// What `retranscribe` would cost, without doing it.
-    pub async fn preview_retranscribe(
+    pub async fn retranscribe_dry_run(
         &self,
         video_id: &str,
         body: &Retranscribe,
@@ -2090,7 +2090,7 @@ impl Videos<'_> {
     }
 
     /// What `retry_failed` would cost, without doing it.
-    pub async fn preview_retry_failed(&self, video_id: &str) -> Result<models::CostEstimate, Error> {
+    pub async fn retry_failed_dry_run(&self, video_id: &str) -> Result<models::CostEstimate, Error> {
         self.client
             .send(ApiRequest::new("POST", format!("/videos/{}/retry-failed", enc(video_id))).dry_run())
             .await?
@@ -2171,7 +2171,7 @@ impl Videos<'_> {
     }
 
     /// What `transcribe_anyway` would cost, without doing it.
-    pub async fn preview_transcribe_anyway(&self, video_id: &str) -> Result<models::CostEstimate, Error> {
+    pub async fn transcribe_anyway_dry_run(&self, video_id: &str) -> Result<models::CostEstimate, Error> {
         self.client
             .send(ApiRequest::new("POST", format!("/videos/{}/transcribe-anyway", enc(video_id))).dry_run())
             .await?
