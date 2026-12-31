@@ -2254,9 +2254,8 @@ pub struct CreateUploadSession {
     pub file_size: i64,
     /// The file's MIME type.
     pub content_type: VideoMimeType,
-    /// The frame rate your client read from the file. Optional. It is used only to refuse a
-    /// file that is clearly over your Plan's limits before you upload it, and never approves a
-    /// file. Zero counts as not sent.
+    /// Optional. Lakeview accepts this number for compatibility and ignores it.
+    /// A frame rate above your plan's limit does not prevent an upload.
     pub declared_frame_rate: Option<Option<f64>>,
     /// The length your client read from the file, in whole seconds. Optional. It refuses a
     /// file that is clearly over your Plan's limits before you upload it, and never approves a
@@ -2266,6 +2265,8 @@ pub struct CreateUploadSession {
     pub declared_duration_seconds: Option<Option<i64>>,
     /// The SHA-256 of the file, as 64 lowercase hex characters. Optional. The Video keeps it.
     pub content_hash: Option<Option<String>>,
+    /// The Video whose Source this upload will replace. Only the change in size counts against the storage Quota.
+    pub replace_video_id: Option<Option<String>>,
 }
 
 impl CreateUploadSession {
@@ -2278,6 +2279,7 @@ impl CreateUploadSession {
             declared_frame_rate: None,
             declared_duration_seconds: None,
             content_hash: None,
+            replace_video_id: None,
         }
     }
 
@@ -2301,6 +2303,13 @@ impl CreateUploadSession {
         self.content_hash = Some(value);
         self
     }
+
+    /// Sets `replace_video_id`. Pass `None` to send null.
+    #[must_use]
+    pub fn replace_video_id(mut self, value: Option<String>) -> Self {
+        self.replace_video_id = Some(value);
+        self
+    }
 }
 
 impl ToWire for CreateUploadSession {
@@ -2317,6 +2326,9 @@ impl ToWire for CreateUploadSession {
         }
         if let Some(value) = &self.content_hash {
             o.insert("content_hash".to_owned(), value.to_wire());
+        }
+        if let Some(value) = &self.replace_video_id {
+            o.insert("replace_video_id".to_owned(), value.to_wire());
         }
         Value::Object(o)
     }

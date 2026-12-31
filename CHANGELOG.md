@@ -2,6 +2,13 @@
 
 All notable changes to this crate are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org). While the version is 0.x, a breaking change raises the minor version.
 
+## [Unreleased]
+
+### Added
+
+- Set `replace_video_id` on `CreateUploadSession` to replace a Video's Source. The session's purpose is `replace_source`. Only the change in size counts against your storage Quota.
+- Export manifests and operations can report `trim_pending` as the reason for skipping a Video. Read the export again once the cut plays.
+
 ## [0.8.1] - 2026-12-31
 
 This release reads answers from older Lakeview servers. A field an older Lakeview does not send yet reads as empty instead of failing the call with `Error::MissingField`. A Video's `search_listing` reads as `false`, an Export Manifest's `skipped` as an empty list and a field with a closed set of words as `Unknown("")`. Only an answer without required `data`, a resource without `id` or a list page without its paging fields still gives `Error::MissingField`.

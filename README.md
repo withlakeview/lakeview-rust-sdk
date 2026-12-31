@@ -120,7 +120,7 @@ async fn upload_that_can_continue(lakeview: &lakeview::Client) -> Result<(), lak
 }
 ```
 
-You can also create the session yourself and keep its id before sending the file.
+You can also create the session yourself and keep its id before sending the file. To replace an existing Video's Source, chain `.replace_video_id(Some(video_id.to_owned()))` onto `CreateUploadSession::new(...)` before calling `create_session`.
 
 ```rust,no_run
 use lakeview::models::VideoMimeType;

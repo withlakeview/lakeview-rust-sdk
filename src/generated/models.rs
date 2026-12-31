@@ -913,7 +913,7 @@ impl ToWire for ExportManifestObjectKind {
     }
 }
 
-/// Why Engine refused the files: the Video is archived, so its renditions are not exported (`video_archived`), has no processed version (`no_edition`) or is deleted (`video_deleted`).
+/// An archived Video has no Renditions (`video_archived`). A Video can also have no processed version (`no_edition`) or be deleted (`video_deleted`). For `trim_pending`, read the export again once the cut plays.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum ExportManifestSkippedReason {
@@ -923,6 +923,8 @@ pub enum ExportManifestSkippedReason {
     NoEdition,
     /// `video_deleted`
     VideoDeleted,
+    /// `trim_pending`
+    TrimPending,
     /// A value this version of the SDK does not know.
     Unknown(String),
 }
@@ -934,6 +936,7 @@ impl ExportManifestSkippedReason {
             Self::VideoArchived => "video_archived",
             Self::NoEdition => "no_edition",
             Self::VideoDeleted => "video_deleted",
+            Self::TrimPending => "trim_pending",
             Self::Unknown(value) => value,
         }
     }
@@ -955,6 +958,7 @@ impl FromWire for ExportManifestSkippedReason {
             "video_archived" => Self::VideoArchived,
             "no_edition" => Self::NoEdition,
             "video_deleted" => Self::VideoDeleted,
+            "trim_pending" => Self::TrimPending,
             other => Self::Unknown(other.to_owned()),
         })
     }
@@ -1013,8 +1017,8 @@ impl ToWire for ExportOperationErrorClass {
 }
 
 /// Why it was turned down: `too_many_objects` when the library holds more files
-/// than one export may list. Export per Video, or in smaller batches. Null when it
-/// failed for an unexpected reason.
+/// than one export may list. Export without `renditions`, or export each Video
+/// by itself. Null when it failed for an unexpected reason.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum ExportOperationErrorReason {
@@ -1214,7 +1218,7 @@ impl ToWire for ExportOperationManifestObjectKind {
     }
 }
 
-/// Why Engine refused the files: the Video is archived, so its renditions are not exported (`video_archived`), has no processed version (`no_edition`) or is deleted (`video_deleted`).
+/// An archived Video has no Renditions (`video_archived`). A Video can also have no processed version (`no_edition`) or be deleted (`video_deleted`). For `trim_pending`, read the export again once the cut plays.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum ExportOperationManifestSkippedReason {
@@ -1224,6 +1228,8 @@ pub enum ExportOperationManifestSkippedReason {
     NoEdition,
     /// `video_deleted`
     VideoDeleted,
+    /// `trim_pending`
+    TrimPending,
     /// A value this version of the SDK does not know.
     Unknown(String),
 }
@@ -1235,6 +1241,7 @@ impl ExportOperationManifestSkippedReason {
             Self::VideoArchived => "video_archived",
             Self::NoEdition => "no_edition",
             Self::VideoDeleted => "video_deleted",
+            Self::TrimPending => "trim_pending",
             Self::Unknown(value) => value,
         }
     }
@@ -1256,6 +1263,7 @@ impl FromWire for ExportOperationManifestSkippedReason {
             "video_archived" => Self::VideoArchived,
             "no_edition" => Self::NoEdition,
             "video_deleted" => Self::VideoDeleted,
+            "trim_pending" => Self::TrimPending,
             other => Self::Unknown(other.to_owned()),
         })
     }
@@ -4009,13 +4017,15 @@ impl ToWire for UpdateLiveEventRegistrationMode {
     }
 }
 
-/// `video` for a new Video, or `audio_track` for an extra Audio Track on an existing
-/// one.
+/// `video` for a new Video, `replace_source` for a new Source on an existing Video,
+/// or `audio_track` for an extra Audio Track.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum UploadSessionPurpose {
     /// `video`
     Video,
+    /// `replace_source`
+    ReplaceSource,
     /// `audio_track`
     AudioTrack,
     /// A value this version of the SDK does not know.
@@ -4027,6 +4037,7 @@ impl UploadSessionPurpose {
     pub fn as_str(&self) -> &str {
         match self {
             Self::Video => "video",
+            Self::ReplaceSource => "replace_source",
             Self::AudioTrack => "audio_track",
             Self::Unknown(value) => value,
         }
@@ -4047,6 +4058,7 @@ impl FromWire for UploadSessionPurpose {
     fn from_wire(v: &Value, _: &Doc<'_>) -> Result<Self, WireError> {
         Ok(match wire::text(v)? {
             "video" => Self::Video,
+            "replace_source" => Self::ReplaceSource,
             "audio_track" => Self::AudioTrack,
             other => Self::Unknown(other.to_owned()),
         })
@@ -6254,7 +6266,7 @@ pub struct ExportManifest {
     pub videos: Vec<ExportManifestVideo>,
     /// One entry per stored file, each with a presigned download URL.
     pub objects: Vec<ExportManifestObject>,
-    /// Videos for which Engine refused requested files on this read. Empty when no files were skipped.
+    /// Videos with requested files skipped on this read. Empty when no files were skipped.
     pub skipped: Vec<ExportManifestSkipped>,
 }
 
@@ -6357,7 +6369,7 @@ pub struct ExportManifestSkipped {
     pub video_id: String,
     /// The title of the Video.
     pub title: String,
-    /// Why Engine refused the files: the Video is archived, so its renditions are not exported (`video_archived`), has no processed version (`no_edition`) or is deleted (`video_deleted`).
+    /// An archived Video has no Renditions (`video_archived`). A Video can also have no processed version (`no_edition`) or be deleted (`video_deleted`). For `trim_pending`, read the export again once the cut plays.
     pub reason: ExportManifestSkippedReason,
 }
 
@@ -6446,8 +6458,8 @@ pub struct ExportOperationError {
     /// unexpected reason.
     pub class: Option<ExportOperationErrorClass>,
     /// Why it was turned down: `too_many_objects` when the library holds more files
-    /// than one export may list. Export per Video, or in smaller batches. Null when it
-    /// failed for an unexpected reason.
+    /// than one export may list. Export without `renditions`, or export each Video
+    /// by itself. Null when it failed for an unexpected reason.
     pub reason: Option<ExportOperationErrorReason>,
 }
 
@@ -6471,7 +6483,7 @@ pub struct ExportOperationManifest {
     pub videos: Vec<ExportOperationManifestVideo>,
     /// One entry per stored file, each with a presigned download URL.
     pub objects: Vec<ExportOperationManifestObject>,
-    /// Videos for which Engine refused requested files on this read. Empty when no files were skipped.
+    /// Videos with requested files skipped on this read. Empty when no files were skipped.
     pub skipped: Vec<ExportOperationManifestSkipped>,
 }
 
@@ -6572,7 +6584,7 @@ pub struct ExportOperationManifestSkipped {
     pub video_id: String,
     /// The title of the Video.
     pub title: String,
-    /// Why Engine refused the files: the Video is archived, so its renditions are not exported (`video_archived`), has no processed version (`no_edition`) or is deleted (`video_deleted`).
+    /// An archived Video has no Renditions (`video_archived`). A Video can also have no processed version (`no_edition`) or be deleted (`video_deleted`). For `trim_pending`, read the export again once the cut plays.
     pub reason: ExportOperationManifestSkippedReason,
 }
 
@@ -8886,10 +8898,10 @@ pub struct UploadSession {
     /// The Video this upload belongs to. For a new Video it is null until the upload is
     /// finalized.
     pub video_id: Option<String>,
-    /// `video` for a new Video, or `audio_track` for an extra Audio Track on an existing
-    /// one.
+    /// `video` for a new Video, `replace_source` for a new Source on an existing Video,
+    /// or `audio_track` for an extra Audio Track.
     pub purpose: UploadSessionPurpose,
-    /// The existing Video an `audio_track` upload adds to. Null for a `video` upload.
+    /// The Video for a new Source or Audio Track. Null for a `video` upload.
     pub target_video_id: Option<String>,
     /// Where to send each part that is not stored yet: `PUT` the part's bytes to its `url`
     /// and keep the `ETag` header of the answer for the finalize call. Set only on the
