@@ -4,9 +4,9 @@
 # pull request (.github/workflows/ci.yml), and scripts/release.sh runs it before
 # a release.
 #
-#   hub        api.json, openapi/v1.json, names.json, conformance/ and the two
-#              shared scripts equal the hub's copies. Skipped with a note when
-#              the hub checkout (lakeview-sdks) is not beside this one.
+#   hub        the files copied from the hub equal the hub's main on GitHub.
+#              Skipped with a note when the hub checkout (lakeview-sdks) is not
+#              beside this one.
 #   generated  src/generated/ is what scripts/generate.py writes
 #   fmt, clippy, doc, test
 #   tests ran  the crate's own tests were compiled in, not only the doc tests
